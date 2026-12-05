@@ -110,17 +110,27 @@ final class KnowledgeSearchEngine implements SearchEngine {
     final vars = <Object>[folded, '$folded\uffff'];
     final where = StringBuffer('l.folded_lemma >= ? AND l.folded_lemma < ?');
     _addFilters(where, vars, source, target);
-    vars.add(limit);
+    final qLower = q.toLowerCase();
+    // Rank by match class before LIMIT. Many lemmas can share one folded
+    // form (Vietnamese "chay" folds 15 lexemes), so cutting on
+    // `folded_lemma, lemma` alone could drop the exact match (Req 5.1).
+    // SQLite lower() only folds ASCII, so compare the raw query as well.
+    vars.addAll([q, qLower, folded, q.length, q, q.length, qLower, limit]);
     final rows = await _select(
         'SELECT l.stable_id, l.lemma, l.folded_lemma, l.language_code, '
         '(SELECT ws.definition_text FROM word_sense ws '
         'WHERE ws.lexeme_id = l.stable_id ORDER BY ws.sense_order LIMIT 1) '
         'AS gloss '
         'FROM lexeme l WHERE $where '
-        'ORDER BY l.folded_lemma, l.lemma LIMIT ?',
+        'ORDER BY CASE '
+        'WHEN l.lemma = ? OR lower(l.lemma) = ? THEN 0 '
+        'WHEN l.folded_lemma = ? THEN 1 '
+        'WHEN substr(l.lemma, 1, ?) = ? '
+        'OR substr(lower(l.lemma), 1, ?) = ? THEN 2 '
+        'ELSE 3 END, '
+        'length(l.folded_lemma), l.folded_lemma, l.lemma LIMIT ?',
         vars);
 
-    final qLower = q.toLowerCase();
     return [
       for (final r in rows)
         () {
