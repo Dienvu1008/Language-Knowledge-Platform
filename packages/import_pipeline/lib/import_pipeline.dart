@@ -10,4 +10,5 @@ export 'src/pipeline.dart';
 export 'src/publish.dart';
 export 'src/record_schema.dart';
 export 'src/stages.dart';
+export 'src/streaming.dart';
 export 'src/text_normalization.dart';

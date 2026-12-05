@@ -1,0 +1,655 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:lexicon_core/lexicon_core.dart';
+// ignore: implementation_imports
+import 'package:lexicon_data/src/knowledge/knowledge_database.dart'
+    show KnowledgeDatabase;
+import 'package:sqlite3/sqlite3.dart' as sqlite;
+
+import 'license_gate.dart';
+import 'model.dart';
+import 'pipeline.dart';
+import 'publish.dart';
+import 'record_schema.dart';
+import 'stages.dart';
+
+/// Progress of a streaming run, reported after every batch.
+final class StreamingProgress {
+  const StreamingProgress({
+    required this.sourceName,
+    required this.recordsRead,
+    required this.recordsPublished,
+    required this.excluded,
+  });
+
+  final String sourceName;
+  final int recordsRead;
+  final int recordsPublished;
+  final int excluded;
+}
+
+/// Outcome of [StreamingImportPipeline.run].
+final class StreamingRunResult {
+  const StreamingRunResult({
+    required this.published,
+    required this.rejections,
+    required this.excludedCount,
+    required this.validationSample,
+    required this.validationReportFile,
+    required this.stagesRun,
+  });
+
+  final PublishResult published;
+  final List<SourceRejection> rejections;
+
+  /// Number of records excluded by Validate or as duplicates.
+  final int excludedCount;
+
+  /// The first excluded records (at most [StreamingImportPipeline.sampleSize]).
+  final List<ValidationReportEntry> validationSample;
+
+  /// Every exclusion, one JSON object per line.
+  final File validationReportFile;
+  final List<PipelineStage> stagesRun;
+}
+
+/// Runs the same stages as [ImportPipeline] over sources too large to hold in
+/// memory. Records are processed in batches that end at a lexeme boundary
+/// (adapters emit a lexeme before the records that reference it), written to
+/// a staging database, and published in Stable_Identifier order, so the
+/// release bytes do not depend on batch size or input order (Requirement 4.9).
+final class StreamingImportPipeline {
+  StreamingImportPipeline({
+    required this.licenseManifest,
+    required this.publishConfig,
+    this.policy = const EnrichmentPolicy(),
+    this.previous,
+    this.batchSize = 20000,
+    this.sampleSize = 1000,
+    this.stagingDirectory,
+    this.onProgress,
+  }) : assert(batchSize > 0);
+
+  final SourceLicenseManifest licenseManifest;
+  final PublishConfig publishConfig;
+  final EnrichmentPolicy policy;
+  final PreviousReleaseLookup? previous;
+  final int batchSize;
+  final int sampleSize;
+
+  /// Directory for the temporary staging database (default: system temp).
+  final Directory? stagingDirectory;
+  final void Function(StreamingProgress)? onProgress;
+
+  Future<StreamingRunResult> run({
+    required List<ImportAdapter> adapters,
+    required Map<String, SourceConfig> configs,
+  }) async {
+    final ran = <PipelineStage>[PipelineStage.source];
+    final rejections = <SourceRejection>[];
+    final accepted = <(ImportAdapter, SourceConfig, SourceLicenseEntry)>[];
+    for (final adapter in adapters) {
+      final decision = checkLicense(licenseManifest, adapter.sourceName);
+      if (!decision.isAccepted) {
+        rejections.add(decision.rejection!);
+        continue;
+      }
+      final config = configs[adapter.sourceName];
+      if (config == null) {
+        rejections.add(SourceRejection(
+          sourceName: adapter.sourceName,
+          reason: 'No SourceConfig supplied.',
+        ));
+        continue;
+      }
+      accepted.add((adapter, config, decision.entry!));
+    }
+    ran.addAll(const [
+      PipelineStage.import,
+      PipelineStage.normalize,
+      PipelineStage.validate,
+      PipelineStage.enrich,
+      PipelineStage.qualityReview,
+      PipelineStage.publish,
+    ]);
+
+    final dir = publishConfig.outputDirectory..createSync(recursive: true);
+    final reportFile =
+        File('${dir.path}${Platform.pathSeparator}validation_report.jsonl');
+    final report = reportFile.openWrite();
+    final sample = <ValidationReportEntry>[];
+    var excluded = 0;
+    void exclude(ValidationReportEntry e) {
+      excluded++;
+      if (sample.length < sampleSize) sample.add(e);
+      report.writeln(jsonEncode(
+          {'recordId': e.recordId, 'violatedConstraint': e.violatedConstraint}));
+    }
+
+    final publisher =
+        StreamingPublisher(publishConfig, stagingDirectory: stagingDirectory);
+    await publisher.open();
+    final state = ValidationState();
+    final enrich = enrichStage(policy: policy, previous: previous);
+
+    try {
+      for (final (adapter, config, license) in accepted) {
+        var batch = <PipelineRecord>[];
+        var read = 0;
+        Future<void> flush() async {
+          if (batch.isEmpty) return;
+          final context = StageContext();
+          var records = normalizeStage(batch, context);
+          records = validateBatch(records, context, state);
+          records = await enrich(records, context);
+          context.validationReport.forEach(exclude);
+          publisher.add(records);
+          batch = <PipelineRecord>[];
+          onProgress?.call(StreamingProgress(
+            sourceName: adapter.sourceName,
+            recordsRead: read,
+            recordsPublished: publisher.recordCount,
+            excluded: excluded,
+          ));
+        }
+
+        await for (final raw in adapter.read(config)) {
+          if (batch.length >= batchSize &&
+              raw.entityType == EntityTypes.lexeme) {
+            await flush();
+          }
+          read++;
+          batch.add(attachProvenance(
+            raw: raw,
+            sourceName: adapter.sourceName,
+            config: config,
+            license: license,
+          ));
+        }
+        await flush();
+      }
+      final published = await publisher.finish(onDuplicate: exclude);
+      return StreamingRunResult(
+        published: published,
+        rejections: List.unmodifiable(rejections),
+        excludedCount: excluded,
+        validationSample: List.unmodifiable(sample),
+        validationReportFile: reportFile,
+        stagesRun: List.unmodifiable(ran),
+      );
+    } finally {
+      await report.close();
+      publisher.discardStaging();
+    }
+  }
+}
+
+String _str(PipelineRecord r, String f) => r.fields[f]! as String;
+String? _optStr(PipelineRecord r, String f) => r.fields[f] as String?;
+int _secs(DateTime t) => t.toUtc().millisecondsSinceEpoch ~/ 1000;
+String _safe(String version) =>
+    version.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+
+String _canon(String raw) => switch (LanguageCode.parse(raw)) {
+      Success(:final value) => value.tag,
+      Failure() => raw,
+    };
+
+/// Publish stage for [StreamingImportPipeline]. [add] appends batches to a
+/// staging database without indexes; [finish] sorts them into the release in
+/// Stable_Identifier order and writes the manifest, `id_remap.json` and
+/// `release_history.sqlite`.
+///
+/// The staging tables have no indexes, so SQLite builds the release with its
+/// external sorter (sequential reads and writes) instead of following an
+/// index through the staging file. Duplicate Stable_Identifiers are resolved
+/// while sorting: the first occurrence is kept and the others are reported.
+final class StreamingPublisher {
+  StreamingPublisher(this.config, {Directory? stagingDirectory})
+      : stagingDirectory = stagingDirectory ?? Directory.systemTemp;
+
+  final PublishConfig config;
+
+  /// Where the staging database lives. Defaults to the system temp
+  /// directory; put it on a fast local disk for large sources.
+  final Directory stagingDirectory;
+
+  File? _staging;
+  sqlite.Database? _db;
+  final Map<String, sqlite.PreparedStatement> _stmts = {};
+  final Set<String> _languages = <String>{};
+  int _records = 0;
+
+  /// Records appended so far (duplicates are only removed by [finish]).
+  int get recordCount => _records;
+
+  File _file(String name) => File(
+      '${config.outputDirectory.path}${Platform.pathSeparator}$name');
+
+  static const _copyOrder = {
+    'source_record': 'id',
+    'lexeme': 'stable_id',
+    'lexeme_form': 'stable_id',
+    'word_sense': 'stable_id',
+    'translation': 'stable_id',
+    'pronunciation': 'stable_id',
+    'example_sentence': 'stable_id',
+    'word_relation': 'stable_id',
+  };
+
+  static const _countTables = {
+    EntityTypes.lexeme: 'lexeme',
+    EntityTypes.wordSense: 'word_sense',
+    EntityTypes.translation: 'translation',
+    EntityTypes.pronunciation: 'pronunciation',
+    EntityTypes.exampleSentence: 'example_sentence',
+    EntityTypes.wordRelation: 'word_relation',
+  };
+
+  Future<void> open() async {
+    config.outputDirectory.createSync(recursive: true);
+    stagingDirectory.createSync(recursive: true);
+    final staging = _staging = File('${stagingDirectory.path}'
+        '${Platform.pathSeparator}lkp_staging_${_safe(config.version)}_$pid.sqlite');
+    if (staging.existsSync()) staging.deleteSync();
+    // The release schema gives the column lists; the staging copies are
+    // created from it without constraints or indexes.
+    await createReleaseSchema(staging);
+    final db = _db = sqlite.sqlite3.open(staging.path);
+    db.execute('PRAGMA foreign_keys = OFF');
+    db.execute('PRAGMA journal_mode = OFF');
+    db.execute('PRAGMA synchronous = OFF');
+    for (final table in _copyOrder.keys) {
+      db.execute('CREATE TABLE s_$table AS SELECT * FROM $table WHERE 0');
+    }
+    db.execute('CREATE TABLE s_meta (stable_id TEXT, entity_type TEXT, '
+        'source_key TEXT, fingerprint TEXT, update_history TEXT)');
+    _stmts
+      ..['meta'] = db.prepare('INSERT INTO s_meta (stable_id, entity_type, '
+          'source_key, fingerprint, update_history) VALUES (?,?,?,?,?)')
+      ..['source'] = db.prepare(
+          'INSERT INTO s_source_record (id, source_name, license_id, '
+          'attribution_text, language_code, import_timestamp, dataset_version, '
+          'verification_status, content_origin, update_history) '
+          'VALUES (?,?,?,?,?,?,?,?,?,?)')
+      ..[EntityTypes.lexeme] = db.prepare(
+          'INSERT INTO s_lexeme (stable_id, lemma, folded_lemma, language_code, '
+          'part_of_speech, source_record_id) VALUES (?,?,?,?,?,?)')
+      ..[EntityTypes.wordSense] = db.prepare(
+          'INSERT INTO s_word_sense (stable_id, lexeme_id, definition_text, '
+          'definition_language_code, sense_order, source_record_id) '
+          'VALUES (?,?,?,?,?,?)')
+      ..[EntityTypes.translation] = db.prepare(
+          'INSERT INTO s_translation (stable_id, word_sense_id, lexeme_id, '
+          'sense_unknown, target_text, folded_target_text, '
+          'target_language_code, source_record_id) VALUES (?,?,?,?,?,?,?,?)')
+      ..[EntityTypes.pronunciation] = db.prepare(
+          'INSERT INTO s_pronunciation (stable_id, lexeme_id, ipa, region, '
+          'audio_asset_ref, source_record_id) VALUES (?,?,?,?,?,?)')
+      ..[EntityTypes.exampleSentence] = db.prepare(
+          'INSERT INTO s_example_sentence (stable_id, word_sense_id, lexeme_id, '
+          'sentence_text, language_code, source_record_id) '
+          'VALUES (?,?,?,?,?,?)')
+      ..[EntityTypes.wordRelation] = db.prepare(
+          'INSERT INTO s_word_relation (stable_id, from_lexeme_id, to_lexeme_id, '
+          'relation_type, source_record_id) VALUES (?,?,?,?,?)');
+  }
+
+  /// Appends one enriched batch.
+  void add(List<PipelineRecord> records) {
+    final db = _db!;
+    db.execute('BEGIN');
+    try {
+      for (final r in records) {
+        final id = _str(r, 'stableId');
+        final p = r.provenance;
+        final history = jsonEncode(updateHistoryToJson(p.updateHistory));
+        _stmts['meta']!.execute([
+          id,
+          r.entityType,
+          r.sourceRecordKey,
+          contentFingerprint(r),
+          history,
+        ]);
+        _records++;
+        final pl = p.languageCode.tag;
+        _languages.add(pl);
+        final src = _str(r, 'sourceRecordId');
+        _stmts['source']!.execute([
+          src,
+          p.sourceName,
+          p.licenseId,
+          p.attributionText,
+          pl,
+          _secs(p.importTimestamp),
+          p.datasetVersion,
+          p.verificationStatus.name,
+          p.contentOrigin.name,
+          history,
+        ]);
+        String lc(String? raw) {
+          final c = _canon(raw ?? pl);
+          _languages.add(c);
+          return c;
+        }
+
+        final stmt = _stmts[r.entityType]!;
+        switch (r.entityType) {
+          case EntityTypes.lexeme:
+            stmt.execute([
+              id,
+              _str(r, 'lemma'),
+              _str(r, 'foldedLemma'),
+              lc(null),
+              _optStr(r, 'partOfSpeech'),
+              src,
+            ]);
+          case EntityTypes.wordSense:
+            stmt.execute([
+              id,
+              _str(r, 'lexemeId'),
+              _str(r, 'definitionText'),
+              lc(_optStr(r, 'definitionLanguageCode')),
+              r.fields['senseOrder'],
+              src,
+            ]);
+          case EntityTypes.translation:
+            final senseId = _optStr(r, 'wordSenseId');
+            stmt.execute([
+              id,
+              senseId,
+              _optStr(r, 'lexemeId'),
+              senseId == null ? 1 : 0,
+              _str(r, 'targetText'),
+              _str(r, 'foldedTargetText'),
+              lc(_str(r, 'targetLanguageCode')),
+              src,
+            ]);
+          case EntityTypes.pronunciation:
+            stmt.execute([
+              id,
+              _str(r, 'lexemeId'),
+              _optStr(r, 'ipa'),
+              _optStr(r, 'region'),
+              _optStr(r, 'audioAssetReference'),
+              src,
+            ]);
+          case EntityTypes.exampleSentence:
+            stmt.execute([
+              id,
+              _optStr(r, 'wordSenseId'),
+              _optStr(r, 'lexemeId'),
+              _str(r, 'text'),
+              lc(_optStr(r, 'languageCode')),
+              src,
+            ]);
+          case EntityTypes.wordRelation:
+            stmt.execute([
+              id,
+              _str(r, 'fromLexemeId'),
+              _str(r, 'toLexemeId'),
+              _str(r, 'relationType'),
+              src,
+            ]);
+        }
+      }
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  /// Builds the release from the staging database. Every record whose
+  /// Stable_Identifier already occurred is passed to [onDuplicate].
+  Future<PublishResult> finish(
+      {void Function(ValidationReportEntry)? onDuplicate}) async {
+    final staging = _db!;
+    for (final s in _stmts.values) {
+      s.dispose();
+    }
+    _stmts.clear();
+
+    // Duplicates: every occurrence after the first, in input order.
+    final dupStmt = staging.prepare(
+        'SELECT stable_id, entity_type, source_key FROM (SELECT stable_id, '
+        'entity_type, source_key, row_number() OVER (PARTITION BY stable_id '
+        'ORDER BY rowid) AS n FROM s_meta) WHERE n > 1');
+    try {
+      final dups = dupStmt.selectCursor();
+      while (dups.moveNext()) {
+        final row = dups.current;
+        onDuplicate?.call(ValidationReportEntry(
+            recordId: row.columnAt(0) as String,
+            violatedConstraint: 'duplicate sourceRecordKey '
+                '"${row.columnAt(2)}" for ${row.columnAt(1)}'));
+      }
+    } finally {
+      dupStmt.dispose();
+    }
+
+    // idRemap checks (Requirement 3.10), in one scan.
+    if (config.idRemap.isNotEmpty) {
+      final wanted = {...config.idRemap.keys, ...config.idRemap.values};
+      final present = {
+        for (final row in staging.select(
+            'SELECT DISTINCT stable_id FROM s_meta WHERE stable_id IN '
+            '(${List.filled(wanted.length, '?').join(',')})',
+            wanted.toList()))
+          row.columnAt(0) as String,
+      };
+      for (final e in config.idRemap.entries) {
+        if (present.contains(e.key)) {
+          throw ArgumentError.value(
+              e.key, 'idRemap', 'old identifier still exists in the release');
+        }
+        if (!present.contains(e.value)) {
+          throw ArgumentError.value(
+              e.value, 'idRemap', 'new identifier is not in the release');
+        }
+      }
+    }
+
+    // Digest of the sorted record fingerprints, as in publishRelease.
+    final digestOut = _DigestSink();
+    final digestIn = sha256.startChunkedConversion(digestOut);
+    final digestStmt = staging.prepare('SELECT stable_id, fingerprint '
+        'FROM s_meta ORDER BY stable_id, rowid');
+    try {
+      final cursor = digestStmt.selectCursor();
+      String? previousId;
+      while (cursor.moveNext()) {
+        final row = cursor.current;
+        final id = row.columnAt(0) as String;
+        if (id == previousId) continue;
+        digestIn.add(utf8.encode(
+            '${previousId == null ? '' : '\n'}$id:${row.columnAt(1)}'));
+        previousId = id;
+      }
+    } finally {
+      digestStmt.dispose();
+    }
+    digestIn.close();
+    staging.dispose();
+    _db = null;
+    final stagingPath = _staging!.path;
+
+    final base = 'knowledge_${_safe(config.version)}';
+    final dbFile = _file('$base.sqlite');
+    for (final suffix in ['', '-journal', '-wal', '-shm']) {
+      final f = File('${dbFile.path}$suffix');
+      if (f.existsSync()) f.deleteSync();
+    }
+    await createReleaseSchema(dbFile);
+
+    final counts = <String, int>{
+      for (final t in EntityTypes.all.toList()..sort()) t: 0,
+    };
+    final langCodes = {for (final l in _languages) _canon(l)}.toList()..sort();
+    final db = sqlite.sqlite3.open(dbFile.path);
+    try {
+      db.execute('PRAGMA foreign_keys = OFF');
+      db.execute('PRAGMA journal_mode = OFF');
+      db.execute('PRAGMA synchronous = OFF');
+      db.execute('ATTACH DATABASE ? AS staging', [stagingPath]);
+      db.execute('BEGIN');
+      final insLang =
+          db.prepare('INSERT INTO language (code, name) VALUES (?, ?)');
+      for (final c in langCodes) {
+        insLang.execute([c, c]);
+      }
+      insLang.dispose();
+      for (final e in _copyOrder.entries) {
+        db.execute('INSERT OR IGNORE INTO main.${e.key} '
+            'SELECT * FROM staging.s_${e.key} ORDER BY ${e.value}, rowid');
+      }
+      // Rows were inserted in Stable_Identifier order, so rowid order is
+      // Stable_Identifier order.
+      db.execute('INSERT INTO lexeme_fts (stable_id, lemma, folded_lemma) '
+          'SELECT stable_id, lemma, folded_lemma FROM main.lexeme '
+          'ORDER BY rowid');
+      db.execute('INSERT INTO lemma_trigram (stable_id, lemma) '
+          'SELECT stable_id, lemma FROM main.lexeme ORDER BY rowid');
+      db.execute(
+          'INSERT INTO translation_fts (stable_id, target_text, folded_text) '
+          'SELECT stable_id, target_text, folded_target_text '
+          'FROM main.translation ORDER BY rowid');
+      db.execute('INSERT INTO definition_fts (stable_id, definition_text) '
+          'SELECT stable_id, definition_text FROM main.word_sense '
+          'ORDER BY rowid');
+      db.execute(
+          'INSERT INTO dataset_release (version, checksum, published_at) '
+          'VALUES (?,?,?)',
+          [config.version, digestOut.value.toString(), _secs(config.publishedAt)]);
+      final remap = config.idRemap.keys.toList()..sort();
+      for (final k in remap) {
+        db.execute(
+            'INSERT INTO id_remap (old_stable_id, new_stable_id, '
+            'dataset_release_version) VALUES (?,?,?)',
+            [k, config.idRemap[k], config.version]);
+      }
+      int count(String table) =>
+          db.select('SELECT count(*) FROM main.$table').first.columnAt(0) as int;
+      for (final e in _countTables.entries) {
+        counts[e.key] = count(e.value);
+      }
+      counts['sourceRecord'] = count('source_record');
+      counts['language'] = langCodes.length;
+      counts['idRemap'] = config.idRemap.length;
+      db.execute('COMMIT');
+      db.execute('DETACH DATABASE staging');
+      for (final fts in [
+        'lexeme_fts',
+        'translation_fts',
+        'definition_fts',
+        'lemma_trigram',
+      ]) {
+        db.execute("INSERT INTO $fts($fts) VALUES ('optimize')");
+      }
+      db.execute('PRAGMA journal_mode = DELETE');
+      db.execute('VACUUM');
+    } finally {
+      db.dispose();
+    }
+
+    final historyFile = _file('release_history.sqlite');
+    if (historyFile.existsSync()) historyFile.deleteSync();
+    final hist = sqlite.sqlite3.open(historyFile.path);
+    try {
+      hist.execute('PRAGMA journal_mode = OFF');
+      hist.execute('PRAGMA synchronous = OFF');
+      hist.execute('CREATE TABLE history (stable_id TEXT NOT NULL PRIMARY KEY, '
+          'fingerprint TEXT NOT NULL, update_history TEXT NOT NULL)');
+      hist.execute('ATTACH DATABASE ? AS staging', [stagingPath]);
+      hist.execute('INSERT OR IGNORE INTO main.history SELECT stable_id, '
+          'fingerprint, update_history FROM staging.s_meta '
+          'ORDER BY stable_id, rowid');
+      hist.execute('DETACH DATABASE staging');
+      hist.execute('PRAGMA journal_mode = DELETE');
+      hist.execute('VACUUM');
+    } finally {
+      hist.dispose();
+    }
+
+    final checksum = (await sha256.bind(dbFile.openRead()).first).toString();
+    final sortedRemap = {
+      for (final k in (config.idRemap.keys.toList()..sort()))
+        k: config.idRemap[k]!,
+    };
+    final manifest = <String, Object?>{
+      'version': config.version,
+      'schemaVersion': KnowledgeDatabase.knowledgeSchemaVersion,
+      'databaseFile': dbFile.uri.pathSegments.last,
+      'checksum': checksum,
+      'checksumAlgorithm': 'sha256',
+      'publishedAt': _secs(config.publishedAt),
+      'counts': {for (final k in counts.keys.toList()..sort()) k: counts[k]!},
+      'idRemap': sortedRemap,
+    };
+    const json = JsonEncoder.withIndent('  ');
+    final manifestFile = _file('release_manifest.json')
+      ..writeAsStringSync('${json.convert(manifest)}\n');
+    final remapFile = _file('id_remap.json')
+      ..writeAsStringSync('${json.convert(sortedRemap)}\n');
+    return PublishResult(
+      databaseFile: dbFile,
+      manifestFile: manifestFile,
+      idRemapFile: remapFile,
+      historyFile: historyFile,
+      manifest: manifest,
+    );
+  }
+
+  /// Closes and deletes the staging database. Safe to call more than once.
+  void discardStaging() {
+    for (final s in _stmts.values) {
+      s.dispose();
+    }
+    _stmts.clear();
+    _db?.dispose();
+    _db = null;
+    final staging = _staging;
+    if (staging != null && staging.existsSync()) staging.deleteSync();
+  }
+}
+final class _DigestSink implements Sink<Digest> {
+  late Digest value;
+  @override
+  void add(Digest data) => value = data;
+  @override
+  void close() {}
+}
+
+/// [PreviousReleaseLookup] over a `release_history.sqlite` file written by
+/// [StreamingPublisher]. Lookups are indexed, so the history is never loaded
+/// into memory as a whole.
+final class SqlitePreviousRelease implements PreviousReleaseLookup {
+  SqlitePreviousRelease(File file)
+      : _db = sqlite.sqlite3.open(file.path, mode: sqlite.OpenMode.readOnly) {
+    _stmt = _db.prepare(
+        'SELECT fingerprint, update_history FROM history WHERE stable_id = ?');
+  }
+
+  final sqlite.Database _db;
+  late final sqlite.PreparedStatement _stmt;
+
+  @override
+  PreviousRecordState? lookup(String stableId) {
+    final rows = _stmt.select([stableId]);
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    return PreviousRecordState(
+      contentFingerprint: row.columnAt(0) as String,
+      updateHistory:
+          updateHistoryFromJson(jsonDecode(row.columnAt(1) as String) as List),
+    );
+  }
+
+  void close() {
+    _stmt.dispose();
+    _db.dispose();
+  }
+}

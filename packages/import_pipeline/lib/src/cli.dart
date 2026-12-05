@@ -5,21 +5,27 @@ import 'package:lexicon_core/lexicon_core.dart';
 
 import 'license_gate.dart';
 import 'model.dart';
-import 'pipeline.dart';
 import 'publish.dart';
 import 'stages.dart';
+import 'streaming.dart';
 
 /// Creates an adapter by name for the CLI. Register new adapters in
 /// `bin/import.dart`; the pipeline itself does not change (Requirement 20.4).
-typedef AdapterFactory = ImportAdapter Function();
+/// [options] is the `options` object of the source in the build config.
+typedef AdapterFactory = ImportAdapter Function(Map<String, Object?> options);
 
 const String importUsage = '''
 Usage: dart run import_pipeline:import --config <build.json> --out <dir> [options]
 
   --config <file>    Build config (JSON), see below. Required.
   --out <dir>        Output directory for the release files. Required.
-  --previous <file>  release_history.json of the previous release (optional).
+  --previous <file>  release_history.sqlite (or .json) of the previous
+                     release (optional).
   --id-remap <file>  JSON object of old -> new Stable_Identifier (optional).
+  --batch-size <n>   Records per processing batch (default 20000). Memory use
+                     grows with the batch size, not with the source size.
+  --staging-dir <d>  Directory for the temporary staging database (default:
+                     system temp). Use a fast local disk for large sources.
 
 Build config:
 {
@@ -36,6 +42,9 @@ Build config:
   }]
 }
 Timestamps are read from the config, never from the clock.
+Several sources may use the same adapter; give each a distinct
+"options": {"sourceName": "..."} so their Stable_Identifiers do not collide.
+Every exclusion is written to <out>/validation_report.jsonl.
 ''';
 
 /// Runs the import CLI. Returns the process exit code.
@@ -80,7 +89,13 @@ Future<int> runImportCli(
             'Unknown adapter "$name". Known: ${(adapters.keys.toList()..sort()).join(', ')}');
         return 64;
       }
-      final adapter = factory();
+      final options = (s['options'] as Map<String, Object?>?) ?? const {};
+      final adapter = factory(options);
+      if (configs.containsKey(adapter.sourceName)) {
+        stderrSink.writeln('Duplicate source name "${adapter.sourceName}". '
+            'Set a distinct options.sourceName for each source.');
+        return 64;
+      }
       final lic = s['license'] as Map<String, Object?>?;
       used.add(adapter);
       licenses[adapter.sourceName] = SourceLicenseEntry(
@@ -93,7 +108,7 @@ Future<int> runImportCli(
         languageCode: LanguageCode(s['languageCode'] as String),
         importTimestamp: DateTime.parse(s['importTimestamp'] as String).toUtc(),
         inputPath: s['inputPath'] as String?,
-        options: (s['options'] as Map<String, Object?>?) ?? const {},
+        options: options,
       );
     }
 
@@ -104,40 +119,64 @@ Future<int> runImportCli(
         : (jsonDecode(File(remapPath).readAsStringSync()) as Map)
             .map((k, v) => MapEntry(k as String, v as String));
 
-    PublishResult? published;
-    final base = standardStages(
-      previous: previousPath == null
-          ? null
-          : readPreviousRelease(File(previousPath)),
-      publish: publishStage(
-        PublishConfig(
+    final batchArg = opt('--batch-size');
+    final batchSize = batchArg == null ? 20000 : int.tryParse(batchArg);
+    if (batchSize == null || batchSize <= 0) {
+      stderrSink.writeln('--batch-size must be a positive integer');
+      return 64;
+    }
+
+    PreviousReleaseLookup? previous;
+    SqlitePreviousRelease? previousDb;
+    if (previousPath != null) {
+      final file = File(previousPath);
+      if (!file.existsSync()) {
+        throw FileSystemException('Previous release history not found', previousPath);
+      }
+      previous = previousPath.toLowerCase().endsWith('.json')
+          ? readPreviousRelease(file)
+          : previousDb = SqlitePreviousRelease(file);
+    }
+
+    final StreamingRunResult result;
+    try {
+      result = await StreamingImportPipeline(
+        licenseManifest: SourceLicenseManifest(licenses),
+        publishConfig: PublishConfig(
           outputDirectory: Directory(outPath),
           version: config['version'] as String,
           publishedAt: DateTime.parse(config['publishedAt'] as String).toUtc(),
           idRemap: remap,
         ),
-        onPublished: (r) => published = r,
-      ),
-    );
-
-    final result = await ImportPipeline(
-      licenseManifest: SourceLicenseManifest(licenses),
-      stages: base,
-    ).run(adapters: used, configs: configs);
+        previous: previous,
+        batchSize: batchSize,
+        stagingDirectory: switch (opt('--staging-dir')) {
+          final String d => Directory(d),
+          null => null,
+        },
+        sampleSize: 20,
+        onProgress: (p) => stderrSink.writeln('[${p.sourceName}] read '
+            '${p.recordsRead} records, published ${p.recordsPublished}, '
+            'excluded ${p.excluded}'),
+      ).run(adapters: used, configs: configs);
+    } finally {
+      previousDb?.close();
+    }
 
     for (final r in result.rejections) {
       stderrSink.writeln('Rejected source: $r');
     }
-    for (final v in result.validationReport) {
+    for (final v in result.validationSample) {
       stderrSink.writeln('Excluded ${v.recordId}: ${v.violatedConstraint}');
     }
-    final p = published;
-    if (p == null) {
-      stderrSink.writeln('Publish did not run.');
-      return 1;
+    if (result.excludedCount > result.validationSample.length) {
+      stderrSink.writeln('... ${result.excludedCount} exclusions in total, '
+          'see ${result.validationReportFile.path}');
     }
+    final p = result.published;
     stdoutSink.writeln('Published ${p.databaseFile.path}');
     stdoutSink.writeln('sha256 ${p.checksum}');
+    stdoutSink.writeln('counts ${jsonEncode(p.manifest['counts'])}');
     return 0;
   } on FormatException catch (e) {
     stderrSink.writeln('Invalid input: ${e.message}');

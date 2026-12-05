@@ -36,22 +36,81 @@ const SourceLicenseManifest kaikkiLicenseManifest =
 /// emitted: each Commons audio file has its own license, which must be
 /// captured before import (Requirement 4.11).
 class KaikkiAdapter implements ImportAdapter {
+  /// [sourceName]: provenance source name. Give each Wiktionary edition its
+  /// own name (e.g. `kaikki-viwiktionary`), because Stable_Identifiers are
+  /// derived from source name and entry key.
   /// [targetLanguages]: translation language codes to keep (default `{'vi'}`,
   /// the English-Vietnamese MVP). Pass `null` to keep every valid language.
-  KaikkiAdapter({this.targetLanguages = const {'vi'}});
+  /// [entryLanguages]: entry `lang_code`s to import; `null` imports all.
+  /// [definitionLanguageCode]: language the glosses are written in (`en` for
+  /// the English Wiktionary, `vi` for the Vietnamese one).
+  /// [excludeHanLemmas]: drop entries whose headword contains Han characters
+  /// (Hán/Nôm), translations whose target text does, and senses whose gloss
+  /// does (Sino-Vietnamese reading pointers).
+  KaikkiAdapter({
+    this.sourceName = kaikkiSourceName,
+    this.targetLanguages = const {'vi'},
+    this.entryLanguages,
+    this.definitionLanguageCode = 'en',
+    this.excludeHanLemmas = true,
+  });
 
-  final Set<String>? targetLanguages;
+  /// Builds an adapter from the `options` object of a build config source:
+  /// `sourceName`, `targetLanguages` (list or null), `entryLanguages` (list or
+  /// null), `definitionLanguageCode`, `excludeHanLemmas`.
+  factory KaikkiAdapter.fromOptions(Map<String, Object?> options) {
+    Set<String>? codes(String name, Set<String>? fallback) {
+      if (!options.containsKey(name)) return fallback;
+      final v = options[name];
+      if (v == null) return null;
+      if (v is! List) {
+        throw FormatException('options.$name must be a list or null');
+      }
+      return {for (final e in v) e as String};
+    }
+
+    return KaikkiAdapter(
+      sourceName: options['sourceName'] as String? ?? kaikkiSourceName,
+      targetLanguages: codes('targetLanguages', const {'vi'}),
+      entryLanguages: codes('entryLanguages', null),
+      definitionLanguageCode:
+          options['definitionLanguageCode'] as String? ?? 'en',
+      excludeHanLemmas: options['excludeHanLemmas'] as bool? ?? true,
+    );
+  }
 
   @override
-  String get sourceName => kaikkiSourceName;
+  final String sourceName;
+  final Set<String>? targetLanguages;
+  final Set<String>? entryLanguages;
+  final String definitionLanguageCode;
+  final bool excludeHanLemmas;
 
+  static final RegExp _han = RegExp(r'\p{Script=Han}', unicode: true);
+
+  bool _isHan(String text) => excludeHanLemmas && _han.hasMatch(text);
+
+  /// Reads [SourceConfig.inputPath], or every file in `options.inputPaths`
+  /// (a list) in order. Several files of one Wiktionary edition, e.g. its
+  /// English and Vietnamese entries, can so form a single source.
   @override
   Stream<RawRecord> read(SourceConfig config) async* {
-    final path = config.inputPath;
-    if (path == null) {
+    final listed = config.options['inputPaths'];
+    final paths = switch (listed) {
+      final List<Object?> l => [for (final p in l) p! as String],
+      null => [if (config.inputPath case final String p) p],
+      _ => throw const FormatException('options.inputPaths must be a list'),
+    };
+    if (paths.isEmpty) {
       throw ArgumentError.notNull('SourceConfig.inputPath');
     }
     final seenLexemeKeys = <String>{};
+    for (final path in paths) {
+      yield* _readFile(path, seenLexemeKeys);
+    }
+  }
+
+  Stream<RawRecord> _readFile(String path, Set<String> seenLexemeKeys) async* {
     var lineNo = 0;
     final lines =
         File(path).openRead().transform(utf8.decoder).transform(const LineSplitter());
@@ -82,6 +141,11 @@ class KaikkiAdapter implements ImportAdapter {
     final pos = _str(entry['pos']);
     final langRaw = _str(entry['lang_code']);
     if (word == null || pos == null || langRaw == null) return const [];
+    final allowedEntries = entryLanguages;
+    if (allowedEntries != null && !allowedEntries.contains(langRaw)) {
+      return const [];
+    }
+    if (_isHan(word)) return const [];
     final lang = _lang(langRaw);
     if (lang == null) return const [];
 
@@ -125,6 +189,7 @@ class KaikkiAdapter implements ImportAdapter {
     // Senses and their examples / translations.
     var order = 0;
     var tIndex = 0;
+    var hanSenses = 0;
     final glossToSenseKey = <String, String>{};
     for (final s in _list(entry['senses'])) {
       final glosses = [
@@ -132,6 +197,10 @@ class KaikkiAdapter implements ImportAdapter {
           if (g is String && g.trim().isNotEmpty) g,
       ];
       if (glosses.isEmpty) continue;
+      if (glosses.any(_isHan)) {
+        hanSenses++;
+        continue;
+      }
       final senseKey = '$lexemeKey#s$order';
       final gloss = glosses.join('; ');
       for (final g in [gloss, ...glosses]) {
@@ -144,7 +213,7 @@ class KaikkiAdapter implements ImportAdapter {
         fields: {
           'lexemeKey': lexemeKey,
           'definitionText': gloss,
-          'definitionLanguageCode': 'en',
+          'definitionLanguageCode': definitionLanguageCode,
           'senseOrder': order,
         },
       ));
@@ -175,6 +244,10 @@ class KaikkiAdapter implements ImportAdapter {
       order++;
     }
 
+    // Every sense was a Hán/Nôm reading pointer: the entry has no content
+    // left once those are filtered.
+    if (order == 0 && hanSenses > 0) return const [];
+
     // Entry-level translations: attach to a sense when the translation's
     // sense label equals a gloss; otherwise record them with unknown sense.
     for (final t in _list(entry['translations'])) {
@@ -194,6 +267,7 @@ class KaikkiAdapter implements ImportAdapter {
     final target = _str(t['word']);
     final code = _str(t['lang_code']);
     if (target == null || code == null || _lang(code) == null) return null;
+    if (_isHan(target)) return null;
     final allowed = targetLanguages;
     if (allowed != null && !allowed.contains(code)) return null;
     return RawRecord(
@@ -224,12 +298,31 @@ class KaikkiAdapter implements ImportAdapter {
         Failure() => null,
       };
 
-  static const _regionTags = {'US', 'UK', 'AU', 'CA', 'NZ', 'IE', 'GA', 'RP'};
+  /// Wiktextract sound tags that name a pronunciation region, mapped to the
+  /// stored region label. English varieties keep their codes; Vietnamese
+  /// dialect tags become place names.
+  static const _regionTags = {
+    'US': 'US',
+    'UK': 'UK',
+    'AU': 'AU',
+    'CA': 'CA',
+    'NZ': 'NZ',
+    'IE': 'IE',
+    'GA': 'GA',
+    'RP': 'RP',
+    'Hà-Nội': 'Hà Nội',
+    'Huế': 'Huế',
+    'Saigon': 'Sài Gòn',
+    'Vinh': 'Vinh',
+    'Thanh-Chương': 'Thanh Chương',
+    'Hà-Tĩnh': 'Hà Tĩnh',
+  };
 
   static String? _region(Object? tags) {
     if (tags is! List) return null;
     for (final t in tags) {
-      if (t is String && _regionTags.contains(t)) return t;
+      final region = _regionTags[t];
+      if (region != null) return region;
     }
     return null;
   }

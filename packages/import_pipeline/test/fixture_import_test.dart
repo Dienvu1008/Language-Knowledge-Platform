@@ -136,7 +136,11 @@ void main() {
 
     test('registry exposes kaikki', () {
       expect(cli.adapters.keys, contains('kaikki'));
-      expect(cli.adapters['kaikki']!().sourceName, 'kaikki');
+      expect(cli.adapters['kaikki']!(const {}).sourceName, 'kaikki');
+      expect(
+          cli.adapters['kaikki']!(const {'sourceName': 'kaikki-viwiktionary'})
+              .sourceName,
+          'kaikki-viwiktionary');
     });
 
     test('imports the fixture and writes the release', () async {

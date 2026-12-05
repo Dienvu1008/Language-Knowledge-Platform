@@ -165,6 +165,26 @@ List<Map<String, Object?>> _historyJson(List<ProvenanceUpdate> history) => [
         },
     ];
 
+/// JSON form of an update history, as stored in `source_record.update_history`
+/// and in release history files.
+List<Map<String, Object?>> updateHistoryToJson(List<ProvenanceUpdate> history) =>
+    _historyJson(history);
+
+/// Inverse of [updateHistoryToJson].
+List<ProvenanceUpdate> updateHistoryFromJson(List<Object?> json) => [
+      for (final m in json.cast<Map<Object?, Object?>>())
+        ProvenanceUpdate(
+          datasetVersion: m['datasetVersion']! as String,
+          changeSummary: m['changeSummary']! as String,
+          timestamp: DateTime.fromMillisecondsSinceEpoch(
+              (m['timestamp']! as int) * 1000,
+              isUtc: true),
+        ),
+    ];
+
+/// Creates an empty Knowledge_Database schema in [file].
+Future<void> createReleaseSchema(File file) => _createSchema(file);
+
 /// Reads a `release_history.json` written by a previous run.
 PreviousRelease readPreviousRelease(File file) {
   final decoded = jsonDecode(file.readAsStringSync());

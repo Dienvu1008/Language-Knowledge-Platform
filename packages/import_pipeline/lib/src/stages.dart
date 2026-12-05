@@ -33,12 +33,29 @@ List<PipelineRecord> normalizeStage(
 /// identity, or references a record that is not in the valid set is excluded
 /// and reported in [StageContext.validationReport] (Requirement 4.4).
 List<PipelineRecord> validateStage(
-    List<PipelineRecord> records, StageContext context) {
+        List<PipelineRecord> records, StageContext context) =>
+    validateBatch(records, context, ValidationState());
+
+/// State that Validate keeps between batches when the pipeline streams a
+/// large source in pieces. Only identities of record types that other
+/// records reference are kept, so memory grows with lexemes and senses, not
+/// with every record.
+final class ValidationState {
+  /// Stable_Identifier values of accepted lexemes and word senses.
+  final Set<String> acceptedReferenceTargets = <String>{};
+}
+
+/// Validate one batch. References may point at records accepted in an
+/// earlier batch of the same run; duplicate identities across batches are
+/// caught by the publisher's primary keys.
+List<PipelineRecord> validateBatch(List<PipelineRecord> records,
+    StageContext context, ValidationState state) {
   const tiers = [
     {EntityTypes.lexeme},
     {EntityTypes.wordSense},
   ];
-  final accepted = <StableId>{};
+  final referencedTypes = referenceFields.values.toSet();
+  final accepted = state.acceptedReferenceTargets;
   final seen = <StableId>{};
   final ok = List<bool>.filled(records.length, false);
 
@@ -54,7 +71,8 @@ List<PipelineRecord> validateStage(
     }
     for (final ref in referenceFields.entries) {
       final key = r.fields[ref.key];
-      if (key is String && !accepted.contains(referencedId(r, ref.key, key))) {
+      if (key is String &&
+          !accepted.contains(referencedId(r, ref.key, key).value)) {
         return '${r.entityType}.${ref.key}: references unknown or excluded '
             '${ref.value} "$key"';
       }
@@ -69,7 +87,9 @@ List<PipelineRecord> validateStage(
       final problem = violation(r);
       if (problem == null) {
         ok[i] = true;
-        accepted.add(recordId(r));
+        if (referencedTypes.contains(r.entityType)) {
+          accepted.add(recordId(r).value);
+        }
       } else {
         context.validationReport.add(ValidationReportEntry(
             recordId: recordId(r).value, violatedConstraint: problem));
@@ -133,9 +153,19 @@ final class PreviousRecordState {
   final List<ProvenanceUpdate> updateHistory;
 }
 
+/// Looks up what the previous Dataset_Release held for a record, by
+/// Stable_Identifier value. In memory ([PreviousRelease]) or backed by a
+/// `release_history.sqlite` file for large releases.
+abstract interface class PreviousReleaseLookup {
+  PreviousRecordState? lookup(String stableId);
+}
+
 /// The previous Dataset_Release, keyed by Stable_Identifier value.
-final class PreviousRelease {
+final class PreviousRelease implements PreviousReleaseLookup {
   const PreviousRelease(this.records);
+
+  @override
+  PreviousRecordState? lookup(String stableId) => records[stableId];
 
   /// Builds from the records of an earlier pipeline run (after Enrich).
   factory PreviousRelease.fromRecords(Iterable<PipelineRecord> records) =>
@@ -156,14 +186,14 @@ final class PreviousRelease {
 /// an entry if the record's content changed (Requirement 2.3).
 StageFunction enrichStage({
   EnrichmentPolicy policy = const EnrichmentPolicy(),
-  PreviousRelease? previous,
+  PreviousReleaseLookup? previous,
 }) =>
     (records, context) => [
           for (final r in records) _enrich(r, policy, previous),
         ];
 
-PipelineRecord _enrich(
-    PipelineRecord r, EnrichmentPolicy policy, PreviousRelease? previous) {
+PipelineRecord _enrich(PipelineRecord r, EnrichmentPolicy policy,
+    PreviousReleaseLookup? previous) {
   final id = recordId(r);
   final fields = Map<String, Object?>.of(r.fields);
   fields['stableId'] = id.value;
@@ -183,7 +213,7 @@ PipelineRecord _enrich(
 
   final p = r.provenance;
   var history = p.updateHistory;
-  final before = previous?.records[id.value];
+  final before = previous?.lookup(id.value);
   if (before != null) {
     history = before.updateHistory;
     if (before.contentFingerprint != contentFingerprint(r)) {
@@ -220,7 +250,7 @@ PipelineRecord _enrich(
 /// and Publish keep their defaults until their own tasks replace them.
 PipelineStages standardStages({
   EnrichmentPolicy policy = const EnrichmentPolicy(),
-  PreviousRelease? previous,
+  PreviousReleaseLookup? previous,
   StageFunction? publish,
 }) =>
     PipelineStages(

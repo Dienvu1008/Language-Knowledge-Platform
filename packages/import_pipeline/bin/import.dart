@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:import_pipeline/import_pipeline.dart';
 
@@ -7,7 +7,7 @@ import 'package:import_pipeline/import_pipeline.dart';
 /// for each source comes from the `license` block of the build config; for
 /// Kaikki use [kaikkiLicenseEntry] (CC-BY-SA-4.0 with attribution).
 final Map<String, AdapterFactory> adapters = {
-  'kaikki': () => KaikkiAdapter(),
+  'kaikki': KaikkiAdapter.fromOptions,
 };
 
 Future<void> main(List<String> args) async {
