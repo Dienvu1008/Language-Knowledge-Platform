@@ -1,8 +1,0 @@
-{
-  "elements": {},
-  "imports": [
-    "package:drift/native.dart",
-    "package:lexicon_data/src/knowledge/knowledge_database.dart",
-    "package:test/test.dart"
-  ]
-}

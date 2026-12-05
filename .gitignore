@@ -1,0 +1,28 @@
+# Dart / Flutter build output
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+*.g.dart.tmp
+
+# Per-package lockfiles (the workspace resolves from the root pubspec.lock,
+# which stays tracked because CI pins it)
+packages/*/pubspec.lock
+
+# IDE
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+
+# Generated data and logs (real datasets live outside the repo)
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
