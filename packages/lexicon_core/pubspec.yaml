@@ -1,0 +1,13 @@
+name: lexicon_core
+description: lexicon_core package of the Language Knowledge Platform.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+environment:
+  sdk: ^3.6.0
+dependencies: {}
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0
+  glados: ^1.1.7
+

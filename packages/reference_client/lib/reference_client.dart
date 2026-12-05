@@ -1,0 +1,11 @@
+/// reference_client package entry point.
+library;
+
+export 'src/app.dart' show ReferenceApp;
+export 'src/bootstrap.dart' show buildReferenceSdk;
+export 'src/history_screen.dart' show HistoryScreen;
+export 'src/lexeme_detail_screen.dart' show LexemeDetailScreen;
+export 'src/lookup_sheet.dart' show LookupSheet;
+export 'src/native_tts_provider.dart' show FlutterNativeTtsProvider;
+export 'src/search_screen.dart' show SearchScreen;
+export 'src/tappable_text.dart' show TappableText;

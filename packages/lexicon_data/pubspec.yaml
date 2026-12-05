@@ -1,0 +1,22 @@
+name: lexicon_data
+description: lexicon_data package of the Language Knowledge Platform.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+environment:
+  sdk: ^3.6.0
+dependencies:
+  lexicon_core:
+    path: ../lexicon_core
+  speech_engine:
+    path: ../speech_engine
+  drift: ^2.20.0
+  sqlite3: ^2.4.0
+  crypto: ^3.0.0
+dev_dependencies:
+  drift_dev: ^2.20.0
+  build_runner: ^2.4.0
+  lints: ^5.0.0
+  test: ^1.25.0
+  glados: ^1.1.7
+

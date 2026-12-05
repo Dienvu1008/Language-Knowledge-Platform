@@ -1,0 +1,1981 @@
+{
+  "elements": {
+    "saved_vocabulary_items": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "saved_vocabulary_items"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 597,
+        "name": "saved_vocabulary_items"
+      },
+      "references": [],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 639,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "word_sense_stable_id",
+          "nameInDart": "wordSenseStableId",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 673,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "unique"
+            }
+          ],
+          "customConstraints": "NOT NULL UNIQUE"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "headword_snapshot",
+          "nameInDart": "headwordSnapshot",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 754,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": "/// idempotent save (Property 33)",
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "definition_snapshot",
+          "nameInDart": "definitionSnapshot",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 791,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "bool"
+          },
+          "nullable": false,
+          "nameInSql": "is_orphaned",
+          "nameInDart": "isOrphaned",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 830,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": {
+            "elements": [
+              "const ",
+              {
+                "lexeme": "CustomExpression",
+                "import_uri": "package:drift/drift.dart"
+              },
+              "('FALSE')"
+            ]
+          },
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL DEFAULT FALSE"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "created_at",
+          "nameInDart": "createdAt",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 878,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 912,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "SavedVocabularyItems",
+      "base_dart_name": "SavedVocabularyItems",
+      "row_class_name": "SavedVocabularyItem",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [],
+      "attached_indices": []
+    },
+    "collections": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "collections"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 948,
+        "name": "collections"
+      },
+      "references": [],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 979,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "name",
+          "nameInDart": "name",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1013,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "created_at",
+          "nameInDart": "createdAt",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1037,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1071,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "Collections",
+      "base_dart_name": "Collections",
+      "row_class_name": "Collection",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [],
+      "attached_indices": []
+    },
+    "collection_memberships": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "collection_memberships"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 1107,
+        "name": "collection_memberships"
+      },
+      "references": [
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "saved_vocabulary_items"
+        },
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "collections"
+        }
+      ],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1149,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "saved_item_id",
+          "nameInDart": "savedItemId",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1183,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "foreign_key",
+              "column": {
+                "table": {
+                  "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+                  "name": "saved_vocabulary_items"
+                },
+                "name": "id"
+              },
+              "onUpdate": null,
+              "onDelete": null,
+              "initiallyDeferred": false
+            }
+          ],
+          "customConstraints": "NOT NULL REFERENCES saved_vocabulary_items(id)"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "collection_id",
+          "nameInDart": "collectionId",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1255,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "foreign_key",
+              "column": {
+                "table": {
+                  "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+                  "name": "collections"
+                },
+                "name": "id"
+              },
+              "onUpdate": null,
+              "onDelete": null,
+              "initiallyDeferred": false
+            }
+          ],
+          "customConstraints": "NOT NULL REFERENCES collections(id)"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1316,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [
+        {
+          "type": "unique",
+          "columns": [
+            "saved_item_id",
+            "collection_id"
+          ]
+        }
+      ],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "CollectionMemberships",
+      "base_dart_name": "CollectionMemberships",
+      "row_class_name": "CollectionMembership",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [
+        "UNIQUE(saved_item_id, collection_id)"
+      ],
+      "attached_indices": []
+    },
+    "idx_memberships_collection": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "idx_memberships_collection"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 1395,
+        "name": null
+      },
+      "references": [
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "collection_memberships"
+        }
+      ],
+      "type": "index",
+      "sql": "CREATE INDEX idx_memberships_collection ON collection_memberships (collection_id);",
+      "columns": [],
+      "unique": false
+    },
+    "tags": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "tags"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 1479,
+        "name": "tags"
+      },
+      "references": [
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "saved_vocabulary_items"
+        }
+      ],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1503,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "saved_item_id",
+          "nameInDart": "savedItemId",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1537,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "foreign_key",
+              "column": {
+                "table": {
+                  "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+                  "name": "saved_vocabulary_items"
+                },
+                "name": "id"
+              },
+              "onUpdate": null,
+              "onDelete": null,
+              "initiallyDeferred": false
+            }
+          ],
+          "customConstraints": "NOT NULL REFERENCES saved_vocabulary_items(id)"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "tag_text",
+          "nameInDart": "tagText",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1609,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1637,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [
+        {
+          "type": "unique",
+          "columns": [
+            "saved_item_id",
+            "tag_text"
+          ]
+        }
+      ],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "Tags",
+      "base_dart_name": "Tags",
+      "row_class_name": "Tag",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [
+        "UNIQUE(saved_item_id, tag_text)"
+      ],
+      "attached_indices": []
+    },
+    "idx_tags_text": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "idx_tags_text"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 1711,
+        "name": null
+      },
+      "references": [
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "tags"
+        }
+      ],
+      "type": "index",
+      "sql": "CREATE INDEX idx_tags_text ON tags (tag_text);",
+      "columns": [],
+      "unique": false
+    },
+    "notes": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "notes"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 1759,
+        "name": "notes"
+      },
+      "references": [
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "saved_vocabulary_items"
+        }
+      ],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1784,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "saved_item_id",
+          "nameInDart": "savedItemId",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1818,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "unique"
+            },
+            {
+              "type": "foreign_key",
+              "column": {
+                "table": {
+                  "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+                  "name": "saved_vocabulary_items"
+                },
+                "name": "id"
+              },
+              "onUpdate": null,
+              "onDelete": null,
+              "initiallyDeferred": false
+            }
+          ],
+          "customConstraints": "NOT NULL UNIQUE REFERENCES saved_vocabulary_items(id)"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "note_text",
+          "nameInDart": "noteText",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1897,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 1974,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": "/// not `text`: clashes with Drift's Table.text",
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "Notes",
+      "base_dart_name": "Notes",
+      "row_class_name": "Note",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [],
+      "attached_indices": []
+    },
+    "flashcards": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "flashcards"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 2010,
+        "name": "flashcards"
+      },
+      "references": [
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "saved_vocabulary_items"
+        }
+      ],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2040,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "saved_item_id",
+          "nameInDart": "savedItemId",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2074,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "unique"
+            },
+            {
+              "type": "foreign_key",
+              "column": {
+                "table": {
+                  "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+                  "name": "saved_vocabulary_items"
+                },
+                "name": "id"
+              },
+              "onUpdate": null,
+              "onDelete": null,
+              "initiallyDeferred": false
+            }
+          ],
+          "customConstraints": "NOT NULL UNIQUE REFERENCES saved_vocabulary_items(id)"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "front",
+          "nameInDart": "front",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2153,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "back",
+          "nameInDart": "back",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2178,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "algorithm_state_json",
+          "nameInDart": "algorithmStateJson",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2275,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": "/// Opaque SrsAlgorithm state, keyed by an `algorithm` discriminator.",
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "next_review_time",
+          "nameInDart": "nextReviewTime",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2315,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2355,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "Flashcards",
+      "base_dart_name": "Flashcards",
+      "row_class_name": "Flashcard",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [],
+      "attached_indices": []
+    },
+    "idx_flashcards_next_review": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "idx_flashcards_next_review"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 2391,
+        "name": null
+      },
+      "references": [
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "flashcards"
+        }
+      ],
+      "type": "index",
+      "sql": "CREATE INDEX idx_flashcards_next_review ON flashcards (next_review_time);",
+      "columns": [],
+      "unique": false
+    },
+    "review_history": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "review_history"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 2466,
+        "name": "review_history"
+      },
+      "references": [
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "flashcards"
+        }
+      ],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2500,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "flashcard_id",
+          "nameInDart": "flashcardId",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2534,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "foreign_key",
+              "column": {
+                "table": {
+                  "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+                  "name": "flashcards"
+                },
+                "name": "id"
+              },
+              "onUpdate": null,
+              "onDelete": null,
+              "initiallyDeferred": false
+            }
+          ],
+          "customConstraints": "NOT NULL REFERENCES flashcards(id)"
+        },
+        {
+          "sqlType": {
+            "builtin": "int"
+          },
+          "nullable": false,
+          "nameInSql": "rating",
+          "nameInDart": "rating",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2593,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "reviewed_at",
+          "nameInDart": "reviewedAt",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2622,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "previous_next_review_time",
+          "nameInDart": "previousNextReviewTime",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2657,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "new_next_review_time",
+          "nameInDart": "newNextReviewTime",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2706,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2750,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "ReviewHistory",
+      "base_dart_name": "ReviewHistory",
+      "row_class_name": "ReviewHistoryData",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [],
+      "attached_indices": []
+    },
+    "idx_review_history_flashcard": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "idx_review_history_flashcard"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 2786,
+        "name": null
+      },
+      "references": [
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "review_history"
+        }
+      ],
+      "type": "index",
+      "sql": "CREATE INDEX idx_review_history_flashcard ON review_history (flashcard_id, reviewed_at);",
+      "columns": [],
+      "unique": false
+    },
+    "review_sessions": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "review_sessions"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 2876,
+        "name": "review_sessions"
+      },
+      "references": [],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2911,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "started_at",
+          "nameInDart": "startedAt",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2945,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": true,
+          "nameInSql": "ended_at",
+          "nameInDart": "endedAt",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 2979,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": ""
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "state",
+          "nameInDart": "state",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3066,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": {
+            "elements": [
+              "const ",
+              {
+                "lexeme": "CustomExpression",
+                "import_uri": "package:drift/drift.dart"
+              },
+              "('\\'started\\'')"
+            ]
+          },
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": "/// Explicit session state (Req 13.9): 'started' or 'ended'.",
+          "constraints": [],
+          "customConstraints": "NOT NULL DEFAULT 'started' CHECK (state IN ('started', 'ended'))"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3147,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "ReviewSessions",
+      "base_dart_name": "ReviewSessions",
+      "row_class_name": "ReviewSession",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [],
+      "attached_indices": []
+    },
+    "lookup_history_entries": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "lookup_history_entries"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 3183,
+        "name": "lookup_history_entries"
+      },
+      "references": [],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3225,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "word_sense_stable_id",
+          "nameInDart": "wordSenseStableId",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3259,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "query_text",
+          "nameInDart": "queryText",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3334,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": "/// no cross-database FK (Req 3.7)",
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "lookup_context_json",
+          "nameInDart": "lookupContextJson",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3364,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "looked_up_at",
+          "nameInDart": "lookedUpAt",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3403,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3439,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "LookupHistoryEntries",
+      "base_dart_name": "LookupHistoryEntries",
+      "row_class_name": "LookupHistoryEntry",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [],
+      "attached_indices": []
+    },
+    "idx_lookup_history_time": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "idx_lookup_history_time"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 3475,
+        "name": null
+      },
+      "references": [
+        {
+          "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+          "name": "lookup_history_entries"
+        }
+      ],
+      "type": "index",
+      "sql": "CREATE INDEX idx_lookup_history_time ON lookup_history_entries (looked_up_at);",
+      "columns": [],
+      "unique": false
+    },
+    "consent_grants": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "consent_grants"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 3555,
+        "name": "consent_grants"
+      },
+      "references": [],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3589,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "provider_name",
+          "nameInDart": "providerName",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3623,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "unique"
+            }
+          ],
+          "customConstraints": "NOT NULL UNIQUE"
+        },
+        {
+          "sqlType": {
+            "builtin": "bool"
+          },
+          "nullable": false,
+          "nameInSql": "granted",
+          "nameInDart": "granted",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3663,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "recorded_at",
+          "nameInDart": "recordedAt",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3693,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3728,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "ConsentGrants",
+      "base_dart_name": "ConsentGrants",
+      "row_class_name": "ConsentGrant",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [],
+      "attached_indices": []
+    },
+    "user_preferences": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "user_preferences"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 3764,
+        "name": "user_preferences"
+      },
+      "references": [],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3800,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "key",
+          "nameInDart": "key",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3834,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "unique"
+            }
+          ],
+          "customConstraints": "NOT NULL UNIQUE"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "value_json",
+          "nameInDart": "valueJson",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3866,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3896,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "UserPreferences",
+      "base_dart_name": "UserPreferences",
+      "row_class_name": "UserPreference",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [],
+      "attached_indices": []
+    },
+    "skill_progress": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "name": "skill_progress"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+        "offset": 3932,
+        "name": "skill_progress"
+      },
+      "references": [],
+      "type": "table",
+      "columns": [
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "id",
+          "nameInDart": "id",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 3966,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "primary",
+              "is_auto_increment": false
+            }
+          ],
+          "customConstraints": "NOT NULL PRIMARY KEY"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "skill",
+          "nameInDart": "skill",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 4000,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [
+            {
+              "type": "unique"
+            }
+          ],
+          "customConstraints": "NOT NULL UNIQUE"
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": true,
+          "nameInSql": "cefr_level",
+          "nameInDart": "cefrLevel",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 4032,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": ""
+        },
+        {
+          "sqlType": {
+            "builtin": "string"
+          },
+          "nullable": false,
+          "nameInSql": "progress_json",
+          "nameInDart": "progressJson",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 4053,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        },
+        {
+          "sqlType": {
+            "builtin": "dateTime"
+          },
+          "nullable": false,
+          "nameInSql": "last_modified",
+          "nameInDart": "lastModified",
+          "declaration": {
+            "source_uri": "package:lexicon_data/src/user/user_schema.drift",
+            "offset": 4086,
+            "name": null
+          },
+          "typeConverter": null,
+          "clientDefaultCode": null,
+          "defaultArgument": null,
+          "overriddenJsonName": null,
+          "referenceName": null,
+          "documentationComment": null,
+          "constraints": [],
+          "customConstraints": "NOT NULL"
+        }
+      ],
+      "existing_data_class": null,
+      "table_constraints": [],
+      "custom_parent_class": null,
+      "interfaces_for_row_class": [],
+      "fixed_entity_info_name": "SkillProgress",
+      "base_dart_name": "SkillProgress",
+      "row_class_name": "SkillProgressData",
+      "companion_class_name": null,
+      "without_rowid": false,
+      "strict": false,
+      "write_default_constraints": false,
+      "custom_constraints": [],
+      "attached_indices": []
+    }
+  },
+  "imports": []
+}

@@ -1,0 +1,178 @@
+-- Knowledge_Database schema (read-only at runtime). Versioned independently
+-- of the User_Database (see KnowledgeDatabase.schemaVersion).
+-- All identifiers are Stable_Identifiers (TEXT). FTS tables are populated at
+-- import (Publish stage), never by runtime triggers.
+
+CREATE TABLE language (
+    code TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL
+);
+
+CREATE TABLE source_record (
+    id TEXT NOT NULL PRIMARY KEY,
+    source_name TEXT NOT NULL,
+    license_id TEXT NOT NULL,
+    attribution_text TEXT NOT NULL,
+    language_code TEXT NOT NULL,
+    import_timestamp INTEGER NOT NULL,
+    dataset_version TEXT NOT NULL,
+    verification_status TEXT NOT NULL,
+    content_origin TEXT NOT NULL,
+    -- JSON list of {datasetVersion, changeSummary, timestamp}
+    update_history TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE TABLE lexeme (
+    stable_id TEXT NOT NULL PRIMARY KEY,
+    lemma TEXT NOT NULL,
+    folded_lemma TEXT NOT NULL,
+    language_code TEXT NOT NULL REFERENCES language (code),
+    part_of_speech TEXT,
+    source_record_id TEXT NOT NULL REFERENCES source_record (id)
+);
+
+CREATE TABLE lexeme_form (
+    stable_id TEXT NOT NULL PRIMARY KEY,
+    lexeme_id TEXT NOT NULL REFERENCES lexeme (stable_id),
+    form_text TEXT NOT NULL,
+    kind TEXT NOT NULL
+);
+
+CREATE TABLE word_sense (
+    stable_id TEXT NOT NULL PRIMARY KEY,
+    lexeme_id TEXT NOT NULL REFERENCES lexeme (stable_id),
+    definition_text TEXT NOT NULL,
+    definition_language_code TEXT NOT NULL REFERENCES language (code),
+    sense_order INTEGER NOT NULL,
+    source_record_id TEXT NOT NULL REFERENCES source_record (id)
+);
+
+CREATE TABLE translation (
+    stable_id TEXT NOT NULL PRIMARY KEY,
+    word_sense_id TEXT REFERENCES word_sense (stable_id),
+    lexeme_id TEXT REFERENCES lexeme (stable_id),
+    sense_unknown INTEGER NOT NULL DEFAULT 0 CHECK (sense_unknown IN (0, 1)),
+    target_text TEXT NOT NULL,
+    folded_target_text TEXT NOT NULL,
+    target_language_code TEXT NOT NULL REFERENCES language (code),
+    source_record_id TEXT NOT NULL REFERENCES source_record (id),
+    -- Sense-level link when the sense is known, lexeme-level otherwise.
+    CHECK (
+        (sense_unknown = 0 AND word_sense_id IS NOT NULL)
+        OR (sense_unknown = 1 AND word_sense_id IS NULL AND lexeme_id IS NOT NULL)
+    )
+);
+
+CREATE TABLE pronunciation (
+    stable_id TEXT NOT NULL PRIMARY KEY,
+    lexeme_id TEXT REFERENCES lexeme (stable_id),
+    lexeme_form_id TEXT REFERENCES lexeme_form (stable_id),
+    ipa TEXT,
+    region TEXT,
+    audio_asset_ref TEXT,
+    source_record_id TEXT NOT NULL REFERENCES source_record (id)
+);
+
+CREATE TABLE example_sentence (
+    stable_id TEXT NOT NULL PRIMARY KEY,
+    word_sense_id TEXT REFERENCES word_sense (stable_id),
+    lexeme_id TEXT REFERENCES lexeme (stable_id),
+    sentence_text TEXT NOT NULL,
+    language_code TEXT NOT NULL REFERENCES language (code),
+    source_record_id TEXT NOT NULL REFERENCES source_record (id)
+);
+
+CREATE TABLE word_relation (
+    stable_id TEXT NOT NULL PRIMARY KEY,
+    from_lexeme_id TEXT NOT NULL REFERENCES lexeme (stable_id),
+    to_lexeme_id TEXT NOT NULL REFERENCES lexeme (stable_id),
+    relation_type TEXT NOT NULL,
+    source_record_id TEXT NOT NULL REFERENCES source_record (id)
+);
+
+-- Reserved (Requirement 15.1): no grammar curriculum tables in the MVP.
+-- grammar_rule_id is a Stable_Identifier into a future grammar domain.
+CREATE TABLE grammar_link (
+    word_sense_id TEXT NOT NULL REFERENCES word_sense (stable_id),
+    grammar_rule_id TEXT NOT NULL,
+    PRIMARY KEY (word_sense_id, grammar_rule_id)
+);
+
+-- Reserved (Requirement 15.2, 15.4).
+CREATE TABLE media_asset (
+    id TEXT NOT NULL PRIMARY KEY,
+    media_type TEXT NOT NULL,
+    license_id TEXT NOT NULL,
+    attribution_text TEXT NOT NULL,
+    source_reference TEXT NOT NULL
+);
+
+-- entity_stable_id may identify a lexeme, word sense, or grammar topic, so it
+-- is intentionally not a foreign key.
+CREATE TABLE media_link (
+    entity_stable_id TEXT NOT NULL,
+    media_asset_id TEXT NOT NULL REFERENCES media_asset (id),
+    PRIMARY KEY (entity_stable_id, media_asset_id)
+);
+
+CREATE TABLE dataset_release (
+    version TEXT NOT NULL PRIMARY KEY,
+    checksum TEXT NOT NULL,
+    published_at INTEGER NOT NULL
+);
+
+-- Shipped inside a release bundle; consumed once at install time.
+CREATE TABLE id_remap (
+    old_stable_id TEXT NOT NULL PRIMARY KEY,
+    new_stable_id TEXT NOT NULL,
+    dataset_release_version TEXT NOT NULL REFERENCES dataset_release (version)
+);
+
+-- Indexes
+CREATE INDEX idx_lexeme_lemma ON lexeme (language_code, lemma);
+CREATE INDEX idx_lexeme_folded_lemma ON lexeme (language_code, folded_lemma);
+CREATE INDEX idx_lexeme_source ON lexeme (source_record_id);
+CREATE INDEX idx_lexeme_form_text ON lexeme_form (form_text);
+CREATE INDEX idx_lexeme_form_lexeme ON lexeme_form (lexeme_id);
+CREATE INDEX idx_word_sense_lexeme ON word_sense (lexeme_id, sense_order);
+CREATE INDEX idx_translation_sense ON translation (word_sense_id);
+CREATE INDEX idx_translation_lexeme ON translation (lexeme_id);
+CREATE INDEX idx_translation_target ON translation (target_language_code, target_text);
+CREATE INDEX idx_translation_folded ON translation (target_language_code, folded_target_text);
+CREATE INDEX idx_pronunciation_lexeme ON pronunciation (lexeme_id);
+CREATE INDEX idx_pronunciation_form ON pronunciation (lexeme_form_id);
+CREATE INDEX idx_example_sense ON example_sentence (word_sense_id);
+CREATE INDEX idx_example_lexeme ON example_sentence (lexeme_id);
+CREATE INDEX idx_relation_from ON word_relation (from_lexeme_id, relation_type);
+CREATE INDEX idx_relation_to ON word_relation (to_lexeme_id);
+CREATE INDEX idx_grammar_link_rule ON grammar_link (grammar_rule_id);
+CREATE INDEX idx_media_link_asset ON media_link (media_asset_id);
+CREATE INDEX idx_id_remap_release ON id_remap (dataset_release_version);
+
+-- Full-text search (FTS5), populated at import time.
+CREATE VIRTUAL TABLE lexeme_fts USING fts5(
+    stable_id UNINDEXED,
+    lemma,
+    folded_lemma,
+    tokenize = 'unicode61 remove_diacritics 0'
+);
+
+CREATE VIRTUAL TABLE translation_fts USING fts5(
+    stable_id UNINDEXED,
+    target_text,
+    folded_text,
+    tokenize = 'unicode61 remove_diacritics 0'
+);
+
+CREATE VIRTUAL TABLE definition_fts USING fts5(
+    stable_id UNINDEXED,
+    definition_text,
+    tokenize = 'unicode61 remove_diacritics 0'
+);
+
+-- Trigram candidate set for fuzzy / spelling suggestions.
+CREATE VIRTUAL TABLE lemma_trigram USING fts5(
+    stable_id UNINDEXED,
+    lemma,
+    tokenize = 'trigram'
+);

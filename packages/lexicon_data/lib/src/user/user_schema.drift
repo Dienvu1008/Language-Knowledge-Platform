@@ -1,0 +1,122 @@
+-- User_Database schema (read-write). Design: "User_Database schema".
+--
+-- Conventions:
+--  * Every writable table carries `id` (stable record id, independent of
+--    Knowledge_Database Stable_Identifiers) and `last_modified` (Req 20.6).
+--  * `word_sense_stable_id` columns are plain TEXT with NO foreign key: the
+--    Knowledge_Database is a separate SQLite file (Req 3.7).
+--  * Foreign keys below only link tables inside this database. Deleting a saved
+--    item is cascaded by the application (design: LearningEngine), not by
+--    ON DELETE CASCADE, so no cascade actions are declared.
+
+CREATE TABLE saved_vocabulary_items (
+    id TEXT NOT NULL PRIMARY KEY,
+    word_sense_stable_id TEXT NOT NULL UNIQUE,  -- idempotent save (Property 33)
+    headword_snapshot TEXT NOT NULL,
+    definition_snapshot TEXT NOT NULL,
+    is_orphaned BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at DATETIME NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE TABLE collections (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at DATETIME NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE TABLE collection_memberships (
+    id TEXT NOT NULL PRIMARY KEY,
+    saved_item_id TEXT NOT NULL REFERENCES saved_vocabulary_items (id),
+    collection_id TEXT NOT NULL REFERENCES collections (id),
+    last_modified DATETIME NOT NULL,
+    UNIQUE (saved_item_id, collection_id)
+);
+
+CREATE INDEX idx_memberships_collection ON collection_memberships (collection_id);
+
+CREATE TABLE tags (
+    id TEXT NOT NULL PRIMARY KEY,
+    saved_item_id TEXT NOT NULL REFERENCES saved_vocabulary_items (id),
+    tag_text TEXT NOT NULL,
+    last_modified DATETIME NOT NULL,
+    UNIQUE (saved_item_id, tag_text)
+);
+
+CREATE INDEX idx_tags_text ON tags (tag_text);
+
+CREATE TABLE notes (
+    id TEXT NOT NULL PRIMARY KEY,
+    saved_item_id TEXT NOT NULL UNIQUE REFERENCES saved_vocabulary_items (id),
+    note_text TEXT NOT NULL,  -- not `text`: clashes with Drift's Table.text
+    last_modified DATETIME NOT NULL
+);
+
+CREATE TABLE flashcards (
+    id TEXT NOT NULL PRIMARY KEY,
+    saved_item_id TEXT NOT NULL UNIQUE REFERENCES saved_vocabulary_items (id),
+    front TEXT NOT NULL,
+    back TEXT NOT NULL,
+    -- Opaque SrsAlgorithm state, keyed by an `algorithm` discriminator.
+    algorithm_state_json TEXT NOT NULL,
+    next_review_time DATETIME NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE INDEX idx_flashcards_next_review ON flashcards (next_review_time);
+
+CREATE TABLE review_history (
+    id TEXT NOT NULL PRIMARY KEY,
+    flashcard_id TEXT NOT NULL REFERENCES flashcards (id),
+    rating INTEGER NOT NULL,
+    reviewed_at DATETIME NOT NULL,
+    previous_next_review_time DATETIME NOT NULL,
+    new_next_review_time DATETIME NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE INDEX idx_review_history_flashcard ON review_history (flashcard_id, reviewed_at);
+
+CREATE TABLE review_sessions (
+    id TEXT NOT NULL PRIMARY KEY,
+    started_at DATETIME NOT NULL,
+    ended_at DATETIME,
+    -- Explicit session state (Req 13.9): 'started' or 'ended'.
+    state TEXT NOT NULL DEFAULT 'started' CHECK (state IN ('started', 'ended')),
+    last_modified DATETIME NOT NULL
+);
+
+CREATE TABLE lookup_history_entries (
+    id TEXT NOT NULL PRIMARY KEY,
+    word_sense_stable_id TEXT NOT NULL,  -- no cross-database FK (Req 3.7)
+    query_text TEXT NOT NULL,
+    lookup_context_json TEXT NOT NULL,
+    looked_up_at DATETIME NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE INDEX idx_lookup_history_time ON lookup_history_entries (looked_up_at);
+
+CREATE TABLE consent_grants (
+    id TEXT NOT NULL PRIMARY KEY,
+    provider_name TEXT NOT NULL UNIQUE,
+    granted BOOLEAN NOT NULL,
+    recorded_at DATETIME NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE TABLE user_preferences (
+    id TEXT NOT NULL PRIMARY KEY,
+    "key" TEXT NOT NULL UNIQUE,
+    value_json TEXT NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE TABLE skill_progress (
+    id TEXT NOT NULL PRIMARY KEY,
+    skill TEXT NOT NULL UNIQUE,
+    cefr_level TEXT,
+    progress_json TEXT NOT NULL,
+    last_modified DATETIME NOT NULL
+);

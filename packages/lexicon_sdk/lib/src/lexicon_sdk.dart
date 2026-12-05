@@ -1,0 +1,500 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:ai_engine/ai_engine.dart';
+import 'package:learning_engine/learning_engine.dart';
+import 'package:lexicon_core/lexicon_core.dart';
+import 'package:lexicon_data/lexicon_data.dart';
+import 'package:lexicon_interactive_text/lexicon_interactive_text.dart';
+import 'package:lexicon_search/lexicon_search.dart';
+import 'package:speech_engine/speech_engine.dart';
+
+import 'attribution.dart';
+import 'capability.dart';
+import 'sdk_knowledge.dart';
+import 'sdk_learning.dart';
+
+/// Single entry point of the platform (Requirement 16.1). Create it with
+/// [LexiconSdkBuilder].
+///
+/// Every operation returns a [Result] and never throws. A capability with no
+/// registered provider reports [CapabilityStatus.unavailable] and its
+/// operations return [CapabilityUnavailableError]; other capabilities are
+/// unaffected (Requirements 10.6, 16.3, 14.8). The public API uses
+/// `lexicon_core` types and platform value types only: no Drift types, SQL,
+/// table names, or file layout (Requirement 16.2).
+final class LexiconSdk {
+  LexiconSdk._({
+    required SearchEngine? search,
+    required LookupEngine? lookup,
+    required RepositorySet? repositories,
+    required LearningEngine? learning,
+    required TtsService? tts,
+    required AsrService? asr,
+    required PronunciationAssessor? pronunciation,
+    required AiEngine? ai,
+    required ConsentStore? consent,
+    required LkpLogger logger,
+    required List<Future<void> Function()> closers,
+  })  : _search = search,
+        _lookup = lookup,
+        _repositories = repositories,
+        _tts = tts,
+        _asr = asr,
+        _pronunciation = pronunciation,
+        _ai = ai,
+        _consent = consent,
+        _logger = logger,
+        _closers = closers,
+        knowledge = SdkKnowledge(repositories, logger),
+        learning = SdkLearning(learning, logger),
+        _hasLearning = learning != null;
+
+  final SearchEngine? _search;
+  final LookupEngine? _lookup;
+  final RepositorySet? _repositories;
+  final TtsService? _tts;
+  final AsrService? _asr;
+  final PronunciationAssessor? _pronunciation;
+  final AiEngine? _ai;
+  final ConsentStore? _consent;
+  final LkpLogger _logger;
+  final List<Future<void> Function()> _closers;
+  final bool _hasLearning;
+
+  /// Dictionary records as `lexicon_core` entities.
+  final SdkKnowledge knowledge;
+
+  /// Saved vocabulary, flashcards, history and backup.
+  final SdkLearning learning;
+
+  /// Whether [capability] is usable now (Requirement 16.3).
+  CapabilityStatus capability(SdkCapability capability) {
+    final registered = switch (capability) {
+      SdkCapability.search => _search != null,
+      SdkCapability.lookup => _lookup != null,
+      SdkCapability.tts => _tts != null,
+      SdkCapability.asr => _asr != null,
+      SdkCapability.pronunciation => _pronunciation != null,
+      SdkCapability.learning => _hasLearning,
+      SdkCapability.ai => _ai != null,
+    };
+    return registered
+        ? CapabilityStatus.available
+        : CapabilityStatus.unavailable;
+  }
+
+  /// Every capability with its current status.
+  Map<SdkCapability, CapabilityStatus> get capabilities =>
+      {for (final c in SdkCapability.values) c: capability(c)};
+
+  // --- Search -------------------------------------------------------------
+
+  Future<Result<List<SearchResult>, LkpError>> search(
+    String query, {
+    LanguageCode? sourceLanguage,
+    LanguageCode? targetLanguage,
+    int limit = 20,
+  }) {
+    final s = _search;
+    if (s == null) return Future.value(unavailable(SdkCapability.search));
+    return guardValue(
+        _logger,
+        SdkCapability.search,
+        () => s.search(query,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+            limit: limit));
+  }
+
+  Future<Result<List<String>, LkpError>> autocomplete(String prefix,
+      {LanguageCode? sourceLanguage, int limit = 10}) {
+    final s = _search;
+    if (s == null) return Future.value(unavailable(SdkCapability.search));
+    return guardValue(
+        _logger,
+        SdkCapability.search,
+        () => s.autocomplete(prefix,
+            sourceLanguage: sourceLanguage, limit: limit));
+  }
+
+  // --- Lookup -------------------------------------------------------------
+
+  Future<Result<List<Token>, LkpError>> tokenize(
+      String text, LanguageCode sourceLanguage) {
+    final l = _lookup;
+    if (l == null) return Future.value(unavailable(SdkCapability.lookup));
+    return guardValue(_logger, SdkCapability.lookup,
+        () async => l.tokenize(text, sourceLanguage));
+  }
+
+  Future<Result<LookupResult, LkpError>> lookupToken(
+    Token token,
+    String surroundingText,
+    LanguageCode sourceLanguage,
+    LookupContext context,
+  ) {
+    final l = _lookup;
+    if (l == null) return Future.value(unavailable(SdkCapability.lookup));
+    return guardValue(_logger, SdkCapability.lookup,
+        () => l.lookupToken(token, surroundingText, sourceLanguage, context));
+  }
+
+  // --- Speech -------------------------------------------------------------
+
+  Future<Result<SpeechResult, LkpError>> speak(String text, LanguageCode language,
+      {String? voiceId, double? rate}) {
+    final t = _tts;
+    if (t == null) return Future.value(unavailable(SdkCapability.tts));
+    return guardResult(_logger, SdkCapability.tts,
+        () => t.speak(text, language, voiceId: voiceId, rate: rate));
+  }
+
+  Future<Result<List<Voice>, LkpError>> listVoices(LanguageCode language) {
+    final t = _tts;
+    if (t == null) return Future.value(unavailable(SdkCapability.tts));
+    return guardValue(_logger, SdkCapability.tts, () => t.listVoices(language));
+  }
+
+  Future<Result<Set<LanguageCode>, LkpError>> supportedAsrLanguages() {
+    final a = _asr;
+    if (a == null) return Future.value(unavailable(SdkCapability.asr));
+    return guardValue(_logger, SdkCapability.asr, a.supportedLanguages);
+  }
+
+  Future<Result<void, LkpError>> selectAsrLanguage(LanguageCode language) =>
+      _asrCall((a) => a.selectLanguage(language));
+
+  Future<Result<void, LkpError>> startMicrophoneInput() =>
+      _asrCall((a) => a.startMicrophoneInput());
+
+  Future<Result<void, LkpError>> stopMicrophoneInput() {
+    final a = _asr;
+    if (a == null) return Future.value(unavailable(SdkCapability.asr));
+    return guardValue<void>(_logger, SdkCapability.asr, a.stopMicrophoneInput);
+  }
+
+  Future<Result<TranscriptionResult, LkpError>> recognizeWord() =>
+      _asrCall((a) => a.recognizeWord());
+
+  Future<Result<TranscriptionResult, LkpError>> transcribeSentence() =>
+      _asrCall((a) => a.transcribeSentence());
+
+  Future<Result<T, LkpError>> _asrCall<T>(
+      Future<Result<T, LkpError>> Function(AsrService a) op) {
+    final a = _asr;
+    if (a == null) return Future.value(unavailable<T>(SdkCapability.asr));
+    return guardResult<T>(_logger, SdkCapability.asr, () => op(a));
+  }
+
+  /// Unavailable unless a [PronunciationAssessor] is registered
+  /// (Requirements 10.6, 10.7).
+  Future<Result<PronunciationAssessment, LkpError>> assessPronunciation({
+    required Uint8List audio,
+    required String referenceText,
+    required LanguageCode languageCode,
+  }) {
+    final p = _pronunciation;
+    if (p == null) {
+      return Future.value(unavailable(SdkCapability.pronunciation));
+    }
+    return guardResult(
+        _logger,
+        SdkCapability.pronunciation,
+        () => p.assess(
+            audio: audio,
+            referenceText: referenceText,
+            languageCode: languageCode));
+  }
+
+  // --- AI -----------------------------------------------------------------
+
+  /// Generates AI content. The result is an [AiContent], never a lexicon_core
+  /// entity (Requirement 14.7); pair it with [aiAttribution] for display.
+  /// Unavailable when no AI provider is registered (Requirement 14.8).
+  Future<Result<AiContent, LkpError>> generateAi(AiRequest request,
+      {required JsonSchema outputSchema}) {
+    final a = _ai;
+    if (a == null) return Future.value(unavailable(SdkCapability.ai));
+    return guardResult(_logger, SdkCapability.ai,
+        () => a.generate(request, outputSchema: outputSchema));
+  }
+
+  /// Attribution for AI content: a different type from [RecordAttribution].
+  AiAttribution aiAttribution(AiContent content) => AiAttribution.of(content);
+
+  // --- Attribution --------------------------------------------------------
+
+  /// Attribution of the record stored under [sourceRecordId]. Works for any
+  /// entity (lexeme, sense, translation, example...) via its `sourceRecordId`.
+  Future<Result<RecordAttribution, LkpError>> attributionForSourceRecord(
+          StableId sourceRecordId,
+          {List<MediaAsset> media = const []}) =>
+      _attribution(sourceRecordId, media);
+
+  Future<Result<RecordAttribution, LkpError>> attributionForLexeme(
+          Lexeme lexeme) =>
+      _attribution(lexeme.sourceRecordId, lexeme.media);
+
+  Future<Result<RecordAttribution, LkpError>> attributionForSense(
+          WordSense sense) =>
+      _attribution(sense.sourceRecordId, sense.media);
+
+  Future<Result<RecordAttribution, LkpError>> _attribution(
+      StableId sourceRecordId, List<MediaAsset> media) {
+    final r = _repositories;
+    if (r == null) return Future.value(unavailable(SdkCapability.lookup));
+    return guardResult(_logger, SdkCapability.lookup, () async {
+      final source = await r.lexemes.getSourceRecord(sourceRecordId);
+      if (source == null) {
+        return const Failure<RecordAttribution, LkpError>(
+            NotFoundError('Source record not found.'));
+      }
+      return Success<RecordAttribution, LkpError>(
+          RecordAttribution.fromSource(source, media: media));
+    });
+  }
+
+  // --- Consent ------------------------------------------------------------
+
+  Future<Result<bool, LkpError>> hasConsent(String providerName) {
+    final c = _consent;
+    if (c == null) return Future.value(unavailable(SdkCapability.ai));
+    return guardValue(_logger, SdkCapability.ai, () => c.hasConsent(providerName));
+  }
+
+  Future<Result<void, LkpError>> grantConsent(String providerName,
+      {DateTime? at}) {
+    final c = _consent;
+    if (c == null) return Future.value(unavailable(SdkCapability.ai));
+    return guardValue<void>(_logger, SdkCapability.ai,
+        () => c.grant(providerName, at ?? DateTime.now().toUtc()));
+  }
+
+  Future<Result<void, LkpError>> withdrawConsent(String providerName,
+      {DateTime? at}) {
+    final c = _consent;
+    if (c == null) return Future.value(unavailable(SdkCapability.ai));
+    return guardValue<void>(_logger, SdkCapability.ai,
+        () => c.withdraw(providerName, at ?? DateTime.now().toUtc()));
+  }
+
+  /// Closes databases opened by [LexiconSdkBuilder.openFiles].
+  Future<Result<void, LkpError>> close() async {
+    try {
+      for (final c in _closers) {
+        await c();
+      }
+      _closers.clear();
+      return const Success(null);
+    } catch (e) {
+      return Failure(
+          DatabaseOpenError('Could not close databases (${e.runtimeType}).'));
+    }
+  }
+}
+
+/// Adapts the speech [ConsentStore] to the AI engine's [AiConsentGate].
+final class _ConsentGate implements AiConsentGate {
+  _ConsentGate(this._store);
+  final ConsentStore _store;
+  @override
+  Future<bool> hasConsent(String providerName) => _store.hasConsent(providerName);
+}
+
+/// Composes registered capabilities into a [LexiconSdk].
+///
+/// Register capabilities individually, or call [openFiles] to open the
+/// Knowledge_Database and User_Database from paths and wire search, lookup,
+/// learning and consent over them. AI and pronunciation are optional.
+final class LexiconSdkBuilder {
+  LkpLogger _logger = const NoopLogger();
+  SearchEngine? _search;
+  LookupEngine? _lookup;
+  RepositorySet? _repositories;
+  LearningEngine? _learning;
+  TtsService? _tts;
+  AsrService? _asr;
+  PronunciationAssessor? _pronunciation;
+  AiEngine? _ai;
+  AiProviderAdapter? _aiProvider;
+  ConsentStore? _consent;
+  LanguageStrategyRegistry? _strategies;
+  DateTime Function()? _clock;
+  final List<Future<void> Function()> _closers = [];
+
+  NativeOsTtsProvider? _nativeTts;
+  List<LocalAudioAssetProvider> _localAssets = const [];
+  List<TtsProvider> _optionalTts = const [];
+
+  LexiconSdkBuilder withLogger(LkpLogger logger) => this.._logger = logger;
+  LexiconSdkBuilder withSearch(SearchEngine search) => this.._search = search;
+  LexiconSdkBuilder withLookup(LookupEngine lookup) => this.._lookup = lookup;
+  LexiconSdkBuilder withRepositories(RepositorySet repositories) =>
+      this.._repositories = repositories;
+  LexiconSdkBuilder withLearning(LearningEngine learning) =>
+      this.._learning = learning;
+  LexiconSdkBuilder withTts(TtsService tts) => this.._tts = tts;
+  LexiconSdkBuilder withAsr(AsrService asr) => this.._asr = asr;
+  LexiconSdkBuilder withPronunciationAssessor(PronunciationAssessor p) =>
+      this.._pronunciation = p;
+  LexiconSdkBuilder withAiEngine(AiEngine ai) => this.._ai = ai;
+  LexiconSdkBuilder withConsentStore(ConsentStore store) =>
+      this.._consent = store;
+  LexiconSdkBuilder withLanguageStrategies(LanguageStrategyRegistry r) =>
+      this.._strategies = r;
+  LexiconSdkBuilder withClock(DateTime Function() clock) =>
+      this.._clock = clock;
+
+  /// Registers an AI provider. [build] wraps it in a [DefaultAiEngine] gated
+  /// by the consent store. Without a provider (or engine) AI is unavailable.
+  LexiconSdkBuilder withAiProvider(AiProviderAdapter provider) =>
+      this.._aiProvider = provider;
+
+  /// Registers TTS providers. [build] composes a [TtsProviderChain] using the
+  /// consent store.
+  LexiconSdkBuilder withTtsProviders({
+    required NativeOsTtsProvider native,
+    List<LocalAudioAssetProvider> localAssets = const [],
+    List<TtsProvider> optionalProviders = const [],
+  }) {
+    _nativeTts = native;
+    _localAssets = localAssets;
+    _optionalTts = optionalProviders;
+    return this;
+  }
+
+  /// Opens the Knowledge_Database ([knowledgeDatabase], read-only) and the
+  /// User_Database ([userDatabase], migrated first) and registers search,
+  /// lookup, repositories, learning and consent over them. Components set
+  /// explicitly before this call are kept. Returns a failure and closes
+  /// anything it opened when a file cannot be opened or migrated.
+  ///
+  /// Learning needs both databases; with only one given, learning is
+  /// unavailable.
+  Future<Result<LexiconSdk, LkpError>> openFiles({
+    File? knowledgeDatabase,
+    File? userDatabase,
+  }) async {
+    final opened = <Future<void> Function()>[];
+    Future<void> closeOpened() async {
+      for (final c in opened) {
+        try {
+          await c();
+        } catch (_) {}
+      }
+    }
+
+    try {
+      KnowledgeDatabase? kdb;
+      KnowledgeRepositories? repos;
+      if (knowledgeDatabase != null) {
+        if (!knowledgeDatabase.existsSync()) {
+          return const Failure(
+              DatabaseOpenError('Knowledge_Database file not found.'));
+        }
+        try {
+          kdb = KnowledgeDatabase.openReadOnly(knowledgeDatabase);
+        } catch (e) {
+          return Failure(DatabaseOpenError(
+              'Could not open Knowledge_Database: ${e.runtimeType}'));
+        }
+        // fromDatabase verifies the file and closes it on failure.
+        final r = await KnowledgeRepositories.fromDatabase(kdb);
+        if (r.errorOrNull case final DatabaseOpenError error) {
+          return Failure(error);
+        }
+        repos = r.valueOrNull!;
+        opened.add(repos.close);
+      }
+
+      UserDatabase? udb;
+      if (userDatabase != null) {
+        final r = await UserDatabaseMigrator().open(userDatabase);
+        if (r.errorOrNull case final MigrationFailedError error) {
+          await closeOpened();
+          return Failure(error);
+        }
+        udb = r.valueOrNull!;
+        opened.add(udb.close);
+      }
+
+      if (repos != null) {
+        _repositories ??= RepositorySet(
+          lexemes: repos.lexemes,
+          wordSenses: repos.wordSenses,
+          translations: repos.translations,
+          pronunciations: repos.pronunciations,
+          examples: repos.examples,
+          wordRelations: repos.wordRelations,
+        );
+        _search ??= KnowledgeSearchEngine(kdb!);
+        _lookup ??= DefaultLookupEngine(
+          strategies: _strategies ??= _defaultStrategies(),
+          lexemes: repos.lexemes,
+          senses: repos.wordSenses,
+        );
+      }
+      if (udb != null) {
+        _consent ??= DriftConsentStore(udb);
+        if (repos != null) {
+          _learning ??= DefaultLearningEngine(
+            db: udb,
+            senses: repos.wordSenses,
+            lexemes: repos.lexemes,
+            srsAlgorithm: const Sm2Algorithm(),
+            clock: _clock,
+          );
+        }
+      }
+      _closers.addAll(opened);
+      return Success(build());
+    } catch (e) {
+      await closeOpened();
+      return Failure(DatabaseOpenError(
+          'Could not open the databases (${e.runtimeType}).'));
+    }
+  }
+
+  static LanguageStrategyRegistry _defaultStrategies() {
+    final registry = LanguageStrategyRegistry();
+    registerBuiltInStrategies(registry);
+    return registry;
+  }
+
+  /// Composes the registered capabilities. Unregistered ones are unavailable.
+  LexiconSdk build() {
+    final consent = _consent ?? InMemoryConsentStore();
+
+    final tts = _tts ??
+        (_nativeTts == null
+            ? null
+            : TtsProviderChain(
+                native: _nativeTts!,
+                consentStore: consent,
+                localAssets: _localAssets,
+                optionalProviders: _optionalTts,
+              ));
+    final ai = _ai ??
+        (_aiProvider == null
+            ? null
+            : DefaultAiEngine(
+                provider: _aiProvider!,
+                consentGate: _ConsentGate(consent),
+              ));
+
+    return LexiconSdk._(
+      search: _search,
+      lookup: _lookup,
+      repositories: _repositories,
+      learning: _learning,
+      tts: tts,
+      asr: _asr,
+      pronunciation: _pronunciation,
+      ai: ai,
+      consent: consent,
+      logger: _logger,
+      closers: List.of(_closers),
+    );
+  }
+}

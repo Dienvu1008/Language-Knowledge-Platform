@@ -1,0 +1,17 @@
+name: lexicon_interactive_text
+description: lexicon_interactive_text package of the Language Knowledge Platform.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+environment:
+  sdk: ^3.6.0
+dependencies:
+  lexicon_core:
+    path: ../lexicon_core
+  lexicon_search:
+    path: ../lexicon_search
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0
+  glados: ^1.1.7
+

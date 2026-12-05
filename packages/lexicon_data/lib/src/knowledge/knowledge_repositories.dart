@@ -1,0 +1,442 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show QueryRow, Variable;
+import 'package:lexicon_core/lexicon_core.dart';
+
+import 'knowledge_database.dart' show KnowledgeDatabase;
+
+/// Implementations of the `lexicon_core` knowledge repositories over the
+/// read-only [KnowledgeDatabase].
+///
+/// Queries are plain SQL and rows are mapped straight to `lexicon_core`
+/// entities, so no Drift type crosses the package boundary (Requirement 16.2).
+/// Translations keep the sense-level / lexeme-level distinction
+/// (Requirements 1.4, 1.5).
+final class KnowledgeRepositories {
+  KnowledgeRepositories._(this._db)
+      : lexemes = _LexemeRepositoryImpl(_db),
+        wordSenses = _WordSenseRepositoryImpl(_db),
+        translations = _TranslationRepositoryImpl(_db),
+        pronunciations = _PronunciationRepositoryImpl(_db),
+        examples = _ExampleRepositoryImpl(_db),
+        wordRelations = _WordRelationRepositoryImpl(_db);
+
+  final KnowledgeDatabase _db;
+
+  final LexemeRepository lexemes;
+  final WordSenseRepository wordSenses;
+  final TranslationRepository translations;
+  final PronunciationRepository pronunciations;
+  final ExampleRepository examples;
+  final WordRelationRepository wordRelations;
+
+  /// Wraps an already constructed database, verifying it is usable.
+  /// Returns [DatabaseOpenError] instead of throwing (Requirement 18.10).
+  static Future<Result<KnowledgeRepositories, DatabaseOpenError>> fromDatabase(
+      KnowledgeDatabase db) async {
+    try {
+      await db.customSelect('SELECT 1 FROM lexeme LIMIT 1').get();
+      return Success(KnowledgeRepositories._(db));
+    } catch (e) {
+      try {
+        await db.close();
+      } catch (_) {}
+      return Failure(DatabaseOpenError(
+          'Could not read Knowledge_Database: ${e.runtimeType}'));
+    }
+  }
+
+  /// Opens the Knowledge_Database [file] read-only.
+  static Future<Result<KnowledgeRepositories, DatabaseOpenError>> openReadOnly(
+      File file) async {
+    final KnowledgeDatabase db;
+    try {
+      if (!file.existsSync()) {
+        return Failure(DatabaseOpenError(
+            'Knowledge_Database file not found: ${file.path}'));
+      }
+      db = KnowledgeDatabase.openReadOnly(file);
+    } catch (e) {
+      return Failure(DatabaseOpenError(
+          'Could not open Knowledge_Database: ${e.runtimeType}'));
+    }
+    return fromDatabase(db);
+  }
+
+  Future<void> close() => _db.close();
+}
+
+// ---------------------------------------------------------------------------
+// Row mapping helpers
+// ---------------------------------------------------------------------------
+
+Future<List<QueryRow>> _query(
+    KnowledgeDatabase db, String sql, List<Object> args) {
+  return db
+      .customSelect(sql, variables: [for (final a in args) Variable(a)])
+      .get();
+}
+
+StableId _id(QueryRow r, String col) => StableId(r.read<String>(col));
+
+StableId? _idOrNull(QueryRow r, String col) {
+  final v = r.readNullable<String>(col);
+  return v == null ? null : StableId(v);
+}
+
+LanguageCode _lang(QueryRow r, String col) =>
+    LanguageCode(r.read<String>(col));
+
+Future<List<MediaAsset>> _media(KnowledgeDatabase db, StableId entity) async {
+  final rows = await _query(
+      db,
+      'SELECT a.id, a.media_type, a.license_id, a.attribution_text, '
+      'a.source_reference FROM media_link l '
+      'JOIN media_asset a ON a.id = l.media_asset_id '
+      'WHERE l.entity_stable_id = ? ORDER BY a.id',
+      [entity.value]);
+  return [
+    for (final r in rows)
+      MediaAsset(
+        id: _id(r, 'id'),
+        mediaType: r.read<String>('media_type'),
+        licenseId: r.read<String>('license_id'),
+        attributionText: r.read<String>('attribution_text'),
+        sourceReference: r.read<String>('source_reference'),
+      )
+  ];
+}
+
+const _lexemeCols = 'stable_id, lemma, language_code, part_of_speech, '
+    'source_record_id';
+
+Future<Lexeme> _toLexeme(KnowledgeDatabase db, QueryRow r) async {
+  final id = _id(r, 'stable_id');
+  return Lexeme(
+    id: id,
+    lemma: r.read<String>('lemma'),
+    languageCode: _lang(r, 'language_code'),
+    partOfSpeech: r.readNullable<String>('part_of_speech') ?? '',
+    sourceRecordId: _id(r, 'source_record_id'),
+    media: await _media(db, id),
+  );
+}
+
+Future<List<Lexeme>> _toLexemes(KnowledgeDatabase db, List<QueryRow> rows) =>
+    Future.wait([for (final r in rows) _toLexeme(db, r)]);
+
+T _enumByName<T extends Enum>(List<T> values, String name, T fallback) {
+  for (final v in values) {
+    if (v.name == name) return v;
+  }
+  return fallback;
+}
+
+DateTime _timestamp(Object? raw) {
+  // Unix seconds, matching Drift's default DateTime storage.
+  if (raw is int) {
+    return DateTime.fromMillisecondsSinceEpoch(raw * 1000, isUtc: true);
+  }
+  if (raw is String) {
+    return DateTime.tryParse(raw)?.toUtc() ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+  }
+  return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+}
+
+List<ProvenanceUpdate> _parseHistory(String json) {
+  try {
+    final decoded = jsonDecode(json);
+    if (decoded is! List) return const [];
+    return [
+      for (final e in decoded)
+        if (e is Map)
+          ProvenanceUpdate(
+            datasetVersion: '${e['datasetVersion'] ?? ''}',
+            changeSummary: '${e['changeSummary'] ?? ''}',
+            timestamp: _timestamp(e['timestamp']),
+          )
+    ];
+  } on FormatException {
+    return const [];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Implementations
+// ---------------------------------------------------------------------------
+
+final class _LexemeRepositoryImpl implements LexemeRepository {
+  _LexemeRepositoryImpl(this._db);
+  final KnowledgeDatabase _db;
+
+  @override
+  Future<Lexeme?> getById(StableId id) async {
+    final rows = await _query(
+        _db, 'SELECT $_lexemeCols FROM lexeme WHERE stable_id = ?', [id.value]);
+    return rows.isEmpty ? null : _toLexeme(_db, rows.first);
+  }
+
+  @override
+  Future<List<Lexeme>> findByLemma(String lemma,
+      {LanguageCode? languageCode}) async {
+    final rows = await _query(
+        _db,
+        'SELECT $_lexemeCols FROM lexeme WHERE lemma = ?'
+        '${languageCode == null ? '' : ' AND language_code = ?'} '
+        'ORDER BY stable_id',
+        [lemma, if (languageCode != null) languageCode.tag]);
+    return _toLexemes(_db, rows);
+  }
+
+  @override
+  Future<List<LexemeForm>> getForms(StableId lexemeId) async {
+    final rows = await _query(
+        _db,
+        'SELECT f.stable_id, f.lexeme_id, f.form_text, f.kind, '
+        'l.source_record_id FROM lexeme_form f '
+        'JOIN lexeme l ON l.stable_id = f.lexeme_id '
+        'WHERE f.lexeme_id = ? ORDER BY f.stable_id',
+        [lexemeId.value]);
+    return [
+      for (final r in rows)
+        LexemeForm(
+          id: _id(r, 'stable_id'),
+          lexemeId: _id(r, 'lexeme_id'),
+          formText: r.read<String>('form_text'),
+          kind: _enumByName(
+              LexemeFormKind.values, r.read<String>('kind'), LexemeFormKind.lemma),
+          sourceRecordId: _id(r, 'source_record_id'),
+        )
+    ];
+  }
+
+  @override
+  Future<List<Lexeme>> findByForm(String formText,
+      {LanguageCode? languageCode}) async {
+    final rows = await _query(
+        _db,
+        'SELECT DISTINCT l.stable_id, l.lemma, l.language_code, '
+        'l.part_of_speech, l.source_record_id FROM lexeme_form f '
+        'JOIN lexeme l ON l.stable_id = f.lexeme_id '
+        'WHERE f.form_text = ?'
+        '${languageCode == null ? '' : ' AND l.language_code = ?'} '
+        'ORDER BY l.stable_id',
+        [formText, if (languageCode != null) languageCode.tag]);
+    return _toLexemes(_db, rows);
+  }
+
+  @override
+  Future<SourceRecord?> getSourceRecord(StableId sourceRecordId) async {
+    final rows = await _query(
+        _db, 'SELECT * FROM source_record WHERE id = ?', [sourceRecordId.value]);
+    if (rows.isEmpty) return null;
+    final r = rows.first;
+    final origin = _enumByName(ContentOrigin.values,
+        r.read<String>('content_origin'), ContentOrigin.imported);
+    var status = _enumByName(VerificationStatus.values,
+        r.read<String>('verification_status'), VerificationStatus.unverified);
+    // Stored data must not break the AI-generated rule (Requirement 2.6).
+    if (origin == ContentOrigin.aiGenerated &&
+        status == VerificationStatus.humanVerified) {
+      status = VerificationStatus.needsReview;
+    }
+    return SourceRecord(
+      id: _id(r, 'id'),
+      provenance: ProvenanceRecord(
+        sourceName: r.read<String>('source_name'),
+        licenseId: r.read<String>('license_id'),
+        attributionText: r.read<String>('attribution_text'),
+        languageCode: _lang(r, 'language_code'),
+        importTimestamp: _timestamp(r.read<int>('import_timestamp')),
+        datasetVersion: r.read<String>('dataset_version'),
+        verificationStatus: status,
+        contentOrigin: origin,
+        updateHistory: _parseHistory(r.read<String>('update_history')),
+      ),
+    );
+  }
+}
+
+final class _WordSenseRepositoryImpl implements WordSenseRepository {
+  _WordSenseRepositoryImpl(this._db);
+  final KnowledgeDatabase _db;
+
+  static const _cols = 'stable_id, lexeme_id, definition_text, '
+      'definition_language_code, sense_order, source_record_id';
+
+  Future<WordSense> _map(QueryRow r) async {
+    final id = _id(r, 'stable_id');
+    return WordSense(
+      id: id,
+      lexemeId: _id(r, 'lexeme_id'),
+      definitionText: r.read<String>('definition_text'),
+      definitionLanguageCode: _lang(r, 'definition_language_code'),
+      senseOrder: r.read<int>('sense_order'),
+      sourceRecordId: _id(r, 'source_record_id'),
+      media: await _media(_db, id),
+    );
+  }
+
+  @override
+  Future<WordSense?> getById(StableId id) async {
+    final rows = await _query(
+        _db, 'SELECT $_cols FROM word_sense WHERE stable_id = ?', [id.value]);
+    return rows.isEmpty ? null : _map(rows.first);
+  }
+
+  @override
+  Future<List<WordSense>> getByLexeme(StableId lexemeId) async {
+    final rows = await _query(
+        _db,
+        'SELECT $_cols FROM word_sense WHERE lexeme_id = ? '
+        'ORDER BY sense_order, stable_id',
+        [lexemeId.value]);
+    return Future.wait([for (final r in rows) _map(r)]);
+  }
+}
+
+final class _TranslationRepositoryImpl implements TranslationRepository {
+  _TranslationRepositoryImpl(this._db);
+  final KnowledgeDatabase _db;
+
+  static const _cols = 'stable_id, word_sense_id, lexeme_id, sense_unknown, '
+      'target_text, target_language_code, source_record_id';
+
+  Translation _map(QueryRow r) => Translation(
+        id: _id(r, 'stable_id'),
+        wordSenseId: _idOrNull(r, 'word_sense_id'),
+        // Sense-level rows may also carry a lexeme_id; the entity links to
+        // exactly one target, so honour the sense link.
+        lexemeId: r.read<int>('sense_unknown') == 1
+            ? _idOrNull(r, 'lexeme_id')
+            : null,
+        senseUnknown: r.read<int>('sense_unknown') == 1,
+        targetText: r.read<String>('target_text'),
+        targetLanguageCode: _lang(r, 'target_language_code'),
+        sourceRecordId: _id(r, 'source_record_id'),
+      );
+
+  @override
+  Future<List<Translation>> getByWordSense(StableId wordSenseId) async {
+    final rows = await _query(
+        _db,
+        'SELECT $_cols FROM translation WHERE word_sense_id = ? '
+        'AND sense_unknown = 0 ORDER BY stable_id',
+        [wordSenseId.value]);
+    return rows.map(_map).toList();
+  }
+
+  @override
+  Future<List<Translation>> getByLexeme(StableId lexemeId) async {
+    final rows = await _query(
+        _db,
+        'SELECT $_cols FROM translation WHERE lexeme_id = ? '
+        'AND sense_unknown = 1 ORDER BY stable_id',
+        [lexemeId.value]);
+    return rows.map(_map).toList();
+  }
+}
+
+final class _PronunciationRepositoryImpl implements PronunciationRepository {
+  _PronunciationRepositoryImpl(this._db);
+  final KnowledgeDatabase _db;
+
+  static const _cols = 'stable_id, lexeme_id, lexeme_form_id, ipa, region, '
+      'audio_asset_ref, source_record_id';
+
+  /// Rows without IPA cannot form a valid [Pronunciation] and are skipped.
+  List<Pronunciation> _mapAll(List<QueryRow> rows) => [
+        for (final r in rows)
+          if ((r.readNullable<String>('ipa') ?? '').trim().isNotEmpty)
+            Pronunciation(
+              id: _id(r, 'stable_id'),
+              lexemeId: _idOrNull(r, 'lexeme_id'),
+              lexemeFormId: _idOrNull(r, 'lexeme_form_id'),
+              ipa: r.read<String>('ipa'),
+              region: r.readNullable<String>('region'),
+              audioAssetReference: r.readNullable<String>('audio_asset_ref'),
+              sourceRecordId: _id(r, 'source_record_id'),
+            )
+      ];
+
+  @override
+  Future<List<Pronunciation>> getByLexeme(StableId lexemeId) async => _mapAll(
+      await _query(
+          _db,
+          'SELECT $_cols FROM pronunciation WHERE lexeme_id = ? '
+          'ORDER BY stable_id',
+          [lexemeId.value]));
+
+  @override
+  Future<List<Pronunciation>> getByLexemeForm(StableId lexemeFormId) async =>
+      _mapAll(await _query(
+          _db,
+          'SELECT $_cols FROM pronunciation WHERE lexeme_form_id = ? '
+          'ORDER BY stable_id',
+          [lexemeFormId.value]));
+}
+
+final class _ExampleRepositoryImpl implements ExampleRepository {
+  _ExampleRepositoryImpl(this._db);
+  final KnowledgeDatabase _db;
+
+  static const _cols = 'stable_id, word_sense_id, lexeme_id, sentence_text, '
+      'language_code, source_record_id';
+
+  List<ExampleSentence> _mapAll(List<QueryRow> rows) => [
+        for (final r in rows)
+          ExampleSentence(
+            id: _id(r, 'stable_id'),
+            wordSenseId: _idOrNull(r, 'word_sense_id'),
+            lexemeId: _idOrNull(r, 'lexeme_id'),
+            text: r.read<String>('sentence_text'),
+            languageCode: _lang(r, 'language_code'),
+            sourceRecordId: _id(r, 'source_record_id'),
+          )
+      ];
+
+  @override
+  Future<List<ExampleSentence>> getByWordSense(StableId wordSenseId) async =>
+      _mapAll(await _query(
+          _db,
+          'SELECT $_cols FROM example_sentence WHERE word_sense_id = ? '
+          'ORDER BY stable_id',
+          [wordSenseId.value]));
+
+  @override
+  Future<List<ExampleSentence>> getByLexeme(StableId lexemeId) async =>
+      _mapAll(await _query(
+          _db,
+          'SELECT $_cols FROM example_sentence WHERE lexeme_id = ? '
+          'ORDER BY stable_id',
+          [lexemeId.value]));
+}
+
+final class _WordRelationRepositoryImpl implements WordRelationRepository {
+  _WordRelationRepositoryImpl(this._db);
+  final KnowledgeDatabase _db;
+
+  @override
+  Future<List<WordRelation>> getFromLexeme(StableId lexemeId,
+      {WordRelationType? type}) async {
+    final rows = await _query(
+        _db,
+        'SELECT stable_id, from_lexeme_id, to_lexeme_id, relation_type, '
+        'source_record_id FROM word_relation WHERE from_lexeme_id = ?'
+        '${type == null ? '' : ' AND relation_type = ?'} ORDER BY stable_id',
+        [lexemeId.value, if (type != null) type.name]);
+    return [
+      for (final r in rows)
+        WordRelation(
+          id: _id(r, 'stable_id'),
+          fromLexemeId: _id(r, 'from_lexeme_id'),
+          toLexemeId: _id(r, 'to_lexeme_id'),
+          type: _enumByName(WordRelationType.values,
+              r.read<String>('relation_type'), WordRelationType.related),
+          sourceRecordId: _id(r, 'source_record_id'),
+        )
+    ];
+  }
+}

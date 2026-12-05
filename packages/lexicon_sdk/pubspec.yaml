@@ -1,0 +1,28 @@
+name: lexicon_sdk
+description: lexicon_sdk package of the Language Knowledge Platform.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+environment:
+  sdk: ^3.6.0
+dependencies:
+  lexicon_core:
+    path: ../lexicon_core
+  lexicon_data:
+    path: ../lexicon_data
+  lexicon_search:
+    path: ../lexicon_search
+  lexicon_interactive_text:
+    path: ../lexicon_interactive_text
+  learning_engine:
+    path: ../learning_engine
+  speech_engine:
+    path: ../speech_engine
+  ai_engine:
+    path: ../ai_engine
+dev_dependencies:
+  drift: ^2.20.0
+  lints: ^5.0.0
+  test: ^1.25.0
+  glados: ^1.1.7
+  benchmark_harness: ^2.3.1

@@ -1,0 +1,26 @@
+name: language_knowledge_platform_workspace
+publish_to: none
+environment:
+  sdk: ^3.6.0
+workspace:
+  - packages/lexicon_core
+  - packages/lexicon_data
+  - packages/lexicon_search
+  - packages/lexicon_interactive_text
+  - packages/learning_engine
+  - packages/speech_engine
+  - packages/ai_engine
+  - packages/import_pipeline
+  - packages/lexicon_sdk
+  - packages/reference_client
+dev_dependencies:
+  melos: ^7.0.0
+  test: ^1.25.0
+  glados: ^1.1.7
+
+melos:
+  name: language_knowledge_platform
+  scripts:
+    analyze: melos exec -- dart analyze .
+    test: melos exec --dir-exists=test -- dart test
+    layering: dart run tool/check_layering.dart

@@ -1,0 +1,31 @@
+{
+  "elements": {
+    "KnowledgeDatabase": {
+      "id": {
+        "library_uri": "package:lexicon_data/src/knowledge/knowledge_database.dart",
+        "name": "KnowledgeDatabase"
+      },
+      "declaration": {
+        "source_uri": "package:lexicon_data/src/knowledge/knowledge_database.dart",
+        "offset": 486,
+        "name": "KnowledgeDatabase"
+      },
+      "references": [],
+      "type": "database",
+      "tables": [],
+      "views": [],
+      "includes": [
+        "knowledge_schema.drift"
+      ],
+      "queries": [],
+      "schema_version": 1,
+      "daos": [],
+      "has_constructor_arg": true
+    }
+  },
+  "imports": [
+    "package:drift/drift.dart",
+    "package:drift/native.dart",
+    "package:sqlite3/sqlite3.dart"
+  ]
+}

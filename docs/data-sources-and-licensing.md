@@ -1,0 +1,24 @@
+# Data Sources and Licensing
+
+Assessment of the five candidate sources (Requirements 4.10, 4.11). Licensing statements should be re-verified against each source's current terms before any import. This document is an engineering assessment, not legal advice.
+
+| Source | License | Attribution duty | Quality | Language coverage | Field mapping | Provenance capture |
+|---|---|---|---|---|---|---|
+| Wiktionary (raw dumps) | CC BY-SA 4.0 and GFDL (dual) | Credit "Wiktionary contributors" with a link to the article or history for edited content | High for English, variable depth for Vietnamese-as-target glosses | Broad. The English edition documents many languages' vocabulary, including Vietnamese translations | Raw wikitext needs parsing, so it is not used directly. Consumed via Kaikki/Wiktextract | `ContentOrigin.imported`, source "wiktionary", license "CC-BY-SA-4.0" |
+| Kaikki / Wiktextract | Inherits Wiktionary's CC BY-SA 4.0 / GFDL | Same as Wiktionary. Kaikki asks for credit to both Wiktionary and the Wiktextract project | High. Structured JSON with senses, forms, pronunciations and translations already parsed | Processes the English Wiktionary edition, covering Vietnamese headwords and EN to VI / VI to EN glosses | Maps near 1:1 to `Lexeme`, `WordSense`, `Translation`, `Pronunciation`. **Primary MVP adapter** | Per-record source URL and dump date stored as `importTimestamp` / `datasetVersion` |
+| Wikidata Lexemes | CC0 (data) | None required. Crediting Wikidata is good practice | Structured but sparser lexical coverage than Wiktextract for Vietnamese | Broad, uneven depth per language | Lexeme/Sense/Form maps conceptually to core types but needs its own adapter. Good source for `WordRelation` | `ContentOrigin.imported`, license "CC0-1.0" |
+| Tatoeba | CC BY 2.0 FR (sentences), with per-sentence contributor attribution | Retain per-sentence attribution | High for common vocabulary. Example sentences only, no definitions | Strong English, growing Vietnamese sentence pairs | `ExampleSentence`, plus `Translation` when a Vietnamese pair exists | Per-sentence `ProvenanceRecord` with contributor name as attribution text |
+| Wikimedia Commons | Mixed per file (CC BY-SA, CC BY, public domain) | File-specific attribution, captured per asset | Audio coverage varies per headword | Limited Vietnamese audio | `Pronunciation.audioAssetReference` / `MediaAsset` | Per-file license id and attribution captured individually before any import |
+
+## MVP decision (Requirement 4.12)
+Kaikki/Wiktextract is the sole source for the first Dataset_Release. It already provides parsed senses, forms, pronunciations and translations under one CC BY-SA 4.0 obligation, which keeps per-record licensing simple. Tatoeba and Wikimedia Commons are the first two post-MVP additions. Each needs its own `ImportAdapter` and `SourceLicenseManifest` entry before any import, with no change to the pipeline stages.
+
+## Obligations carried into the product
+- Every record keeps `license_id` and `attribution_text` in `SOURCE_RECORD`. Every `MediaAsset` keeps license and attribution.
+- The Reference_Client shows source and license of the displayed record, and an app-level credits screen lists the sources.
+- CC BY-SA is share-alike: the derived Knowledge_Database distribution must carry the same license and attribution. Confirm this with the user before publishing a Dataset_Release (Requirement 19.6, licensing decision).
+- License gate: a source without a license id or attribution documentation is rejected and contributes no records (Requirements 4.13, 4.14).
+
+## References
+- [Wiktextract](https://github.com/tatuylonen/wiktextract)
+- [Kaikki.org license note](https://kaikki.org/simplewiktionary/index.html)

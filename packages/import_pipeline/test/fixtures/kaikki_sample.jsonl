@@ -1,0 +1,6 @@
+{"word":"house","lang_code":"en","pos":"noun","sounds":[{"ipa":"/haʊs/","tags":["UK"]},{"ipa":"/haʊs/","tags":["US"]},{"ipa":"/haʊs/"},{"audio":"En-us-house.ogg"}],"senses":[{"glosses":["A structure built for human habitation."],"examples":[{"text":"They bought a house by the sea."}],"translations":[{"lang_code":"vi","word":"nhà"},{"lang_code":"fr","word":"maison"}]},{"glosses":["A dynasty."],"examples":[{"text":""}]}],"translations":[{"lang_code":"vi","word":"căn nhà","sense":"A structure built for human habitation."},{"lang_code":"vi","word":"gia tộc","sense":"Some unmatched label"}]}
+{"word":"water","lang_code":"en","pos":"noun","sounds":[{"ipa":"/ˈwɔːtə/","tags":["UK"]}],"senses":[{"glosses":["A clear liquid.","Drinkable liquid."],"examples":[{"text":"I drank a glass of water."}]}],"translations":[{"lang_code":"vi","word":"nước","sense":"A clear liquid."}]}
+{"word":"water","lang_code":"en","pos":"verb","senses":[{"glosses":["To pour water on."]}],"translations":[{"lang_code":"vi","word":"tưới"}]}
+{"word":"run","lang_code":"en","pos":"verb","senses":[{"tags":["no-gloss"]}]}
+
+{"pos":"noun","lang_code":"en"}

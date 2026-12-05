@@ -1,0 +1,274 @@
+# Implementation Status
+
+An item is reported complete only when this table cites test evidence for it: a test file path or a CI run link (Requirement 19.8, 18.12). Planned items are described in [planning/](planning/README.md).
+
+## Verification basis
+
+- **Local full-suite run, 2026-12-05** (Windows 11, Dart 3.13.2): `dart test` in every package that has a `test/` directory, `flutter test` in `reference_client`, and `dart test test` at the repository root. All passed: ai_engine 15, import_pipeline 35, learning_engine 65, lexicon_core 49, lexicon_data 29, lexicon_interactive_text 54, lexicon_sdk 15, lexicon_search 51, reference_client 6, speech_engine 51, root layering check 3.
+- **GitHub CI has not run.** `.github/workflows/ci.yml` exists (job `full-suite`, gate job `phase-gate`), but no run has happened on GitHub. No row below cites a CI run link. Requirement 18.12 is therefore `partial` until a green CI run is recorded here.
+- **Architecture review gate (19.6, 19.7, 19.9)** was approved by the user in-session at task 3 (recorded as complete in `.kiro/specs/language-knowledge-platform/tasks.md`). There is no separate written approval artifact in the repository.
+- **Benchmarks** ran on one device (Windows 11 Pro, Intel 12 logical processors) against a 100,000-Lexeme generated fixture. Results are in `packages/lexicon_sdk/benchmark/results/search_lookup_100k.md` and `packages/import_pipeline/benchmark/results/import_100k.md`.
+- Paths below are relative to the repository root. `P/` abbreviates `packages/`.
+
+## Evidence
+
+Status values: `complete` (cited tests exist and passed in the local run), `partial` (evidence covers part; the gap is stated), `doc-only` (no automated test applies; the cited document is the deliverable), `n/a` (not applicable by the requirement's own terms), `blocked`.
+
+### Requirement 1: Multilingual lexical model
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 1.1, 1.6, 1.7, 1.8 entities and required fields | complete | `P/lexicon_core/test/entities_test.dart`, `P/lexicon_core/test/core_unit_test.dart` |
+| 1.2 Lexeme owns senses | complete | `P/lexicon_core/test/property_lexeme_sense_ownership_test.dart` |
+| 1.3 Language_Code | complete | `P/lexicon_core/test/core_unit_test.dart` (LanguageCode group), `P/lexicon_core/test/value_types_test.dart` |
+| 1.4, 1.5 translation linking | complete | `P/lexicon_core/test/property_translation_linking_test.dart`, `P/lexicon_core/test/core_unit_test.dart` |
+| 1.9, 1.10 relation types and form kinds | partial | Enums are defined in `P/lexicon_core/lib/`; `P/lexicon_core/test/entities_test.dart` constructs entities, but no test enumerates every relation type and form kind |
+| 1.11, 1.12 no language pair, no Flutter | complete | Layering check `test/check_layering_property_test.dart` and `tool/check_layering.dart` cover the Flutter dependency; `P/lexicon_sdk/test/extensibility_test.dart` exercises fr and de through the same core. No test scans core source for a language pair literal |
+
+### Requirement 2: Data provenance
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 2.1, 2.2 provenance on every record | complete | `P/import_pipeline/test/property_provenance_presence_test.dart`, `P/import_pipeline/test/fixture_import_test.dart` |
+| 2.3 update history | complete | `P/import_pipeline/test/stages_test.dart` ("update history is appended only when a record changes") |
+| 2.4 missing license rejected | complete | `P/import_pipeline/test/property_missing_license_test.dart`, `P/import_pipeline/test/kaikki_adapter_test.dart` |
+| 2.5 attribution exposed through SDK | complete | `P/lexicon_sdk/test/lexicon_sdk_test.dart` ("exposes record attribution and distinct AI attribution") |
+| 2.6 AI-generated never human-verified by default | partial | `P/lexicon_core/test/entities_test.dart`, `P/ai_engine/test/property_ai_unverified_test.dart` cover construction. There is no human-review workflow to test |
+
+### Requirement 3: Separation of shared and user data
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 3.1 two files | complete | `P/lexicon_sdk/test/lexicon_sdk_test.dart` (file databases), `P/lexicon_data/test/repository_integration_test.dart` |
+| 3.2 Knowledge_Database read-only | complete | `P/lexicon_data/test/knowledge_schema_test.dart` ("read-only open rejects writes") |
+| 3.3 independent versioning | complete | `P/lexicon_data/test/user_database_migrator_test.dart`, `P/lexicon_data/test/knowledge_schema_test.dart` |
+| 3.4, 3.5 ordered migrations before serving | complete | `P/lexicon_data/test/user_database_migrator_test.dart`, `P/lexicon_data/test/user_database_schema_migration_test.dart` |
+| 3.6 failed migration leaves DB unchanged | complete | `P/lexicon_data/test/property_migration_all_or_nothing_test.dart` |
+| 3.7 no cross-database FKs | partial | Learning tests use stable ids only (`P/learning_engine/test/saved_vocabulary_test.dart`); no test asserts the absence of foreign keys on the schema |
+| 3.8, 3.9, 3.10 release swap, orphaning, remap | complete | `P/lexicon_data/test/property_release_swap_test.dart`, `P/lexicon_data/test/knowledge_database_installer_test.dart` |
+| 3.11 failed verification keeps previous release | complete | `P/lexicon_data/test/property_rejected_release_test.dart`, `P/lexicon_data/test/knowledge_database_installer_test.dart` ("checksum mismatch keeps previous release") |
+
+### Requirement 4: Import pipeline
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 4.1 stage order | complete | `P/import_pipeline/test/pipeline_skeleton_test.dart` |
+| 4.2 common adapter interface | complete | `P/import_pipeline/test/kaikki_adapter_test.dart`, `P/import_pipeline/test/extensibility_adapter_test.dart` |
+| 4.3 provenance attached | complete | `P/import_pipeline/test/property_provenance_presence_test.dart` |
+| 4.4 validation exclusion and report | complete | `P/import_pipeline/test/property_validation_exclusion_test.dart`, `P/import_pipeline/test/stages_test.dart` |
+| 4.5 NFC | complete | `P/import_pipeline/test/property_nfc_normalization_test.dart` |
+| 4.6 separate Enrich stage | complete | `P/import_pipeline/test/stages_test.dart` ("Enrich adds folded text and deterministic ids with its own provenance") |
+| 4.7 immutable release, checksum, counts | complete | `P/import_pipeline/test/publish_test.dart` |
+| 4.8 CLI without Flutter | complete | `P/import_pipeline/test/fixture_import_test.dart` (`runImportCli`), entry point `P/import_pipeline/bin/import.dart` |
+| 4.9 determinism | complete | `P/import_pipeline/test/property_import_determinism_test.dart`, `P/import_pipeline/test/publish_test.dart` |
+| 4.10, 4.11 source assessment and license documentation | doc-only | `docs/data-sources-and-licensing.md` |
+| 4.12 import at least one source to produce the English-Vietnamese MVP release | partial | The Kaikki adapter and pipeline are tested on a small fixture (`P/import_pipeline/test/fixtures/kaikki_sample.jsonl`, `P/import_pipeline/test/fixture_import_test.dart`). No release has been built from a real Kaikki dump, so the shipped English-Vietnamese MVP Dataset_Release does not exist yet. Publishing a CC BY-SA derived release also needs the licensing confirmation noted in `docs/data-sources-and-licensing.md` |
+| 4.13, 4.14 incomplete license refuses import, no release | complete | `P/import_pipeline/test/property_missing_license_test.dart`, `P/import_pipeline/test/fixture_import_test.dart` ("a missing license is rejected and no records are published") |
+
+### Requirement 5: Dictionary search
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 5.1 exact ranks first | complete | `P/lexicon_search/test/property_exact_ranking_test.dart` |
+| 5.2 prefix autocomplete | complete | `P/lexicon_search/test/property_prefix_search_test.dart` |
+| 5.3 fuzzy within distance 2 | complete | `P/lexicon_search/test/property_fuzzy_distance_test.dart`, `P/lexicon_search/test/fuzzy_test.dart` |
+| 5.4, 5.5 translation and definition match | complete | `P/lexicon_search/test/search_unit_test.dart`, `P/lexicon_search/test/search_engine_test.dart` |
+| 5.6, 5.7 diacritic folding and exact-diacritic first | complete | `P/lexicon_search/test/property_diacritic_folding_test.dart`, `P/lexicon_search/test/search_unit_test.dart` |
+| 5.8 multiword | complete | `P/lexicon_search/test/search_unit_test.dart` (multiword group) |
+| 5.9 structured results | complete | `P/lexicon_search/test/property_result_structure_test.dart` |
+| 5.10 language filters | complete | `P/lexicon_search/test/search_unit_test.dart` (language filters group) |
+| 5.11 offline | complete | `P/lexicon_sdk/test/offline_test.dart` |
+| 5.12 100k Lexemes, 100 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: search p95 13.5 ms, autocomplete p95 20.5 ms. One device only; not an automated pass/fail test. CI runs only the smoke benchmark `tool/benchmark_smoke.dart` |
+| 5.13 empty query | complete | `P/lexicon_search/test/property_empty_query_test.dart` |
+
+### Requirement 6: Interactive lookup
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 6.1, 6.2 tokenisation | complete | `P/lexicon_interactive_text/test/property_tokenization_test.dart`, `P/lexicon_interactive_text/test/lookup_unit_test.dart`, `P/lexicon_interactive_text/test/language_strategies_test.dart` |
+| 6.3 `lookupToken` | complete | `P/lexicon_interactive_text/test/lookup_engine_test.dart` |
+| 6.4 multiword first | complete | `P/lexicon_interactive_text/test/property_multiword_preference_test.dart` |
+| 6.5 ambiguity | complete | `P/lexicon_interactive_text/test/property_ambiguous_lookup_test.dart` |
+| 6.6 lemma resolution | complete | `P/lexicon_interactive_text/test/property_lemma_resolution_test.dart` |
+| 6.7, 6.8 context preserved, five kinds | complete | `P/lexicon_interactive_text/test/property_context_preservation_test.dart` |
+| 6.9 not found | complete | `P/lexicon_interactive_text/test/property_not_found_test.dart` |
+| 6.10 no AI invoked | complete | `P/lexicon_sdk/test/property_ai_isolation_test.dart` |
+| 6.11 no Flutter | complete | `test/check_layering_property_test.dart`, `tool/check_layering.dart` |
+| 6.12 100k Lexemes, 50 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: lookup p95 0.294 ms. One device only |
+| 6.13 latency target applies only at exactly 100,000 Lexemes | n/a | Scoping clause with no behavior to test. The benchmark uses exactly 100,000 Lexemes |
+
+### Requirement 7: Lookup session
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 7.1, 7.2, 7.3, 7.4 start, push, back, end | complete | `P/lexicon_interactive_text/test/lookup_session_test.dart`, `P/lexicon_interactive_text/test/property_back_navigation_test.dart`, `P/lexicon_interactive_text/test/lookup_unit_test.dart` |
+| 7.5 open in full page | complete | `P/lexicon_interactive_text/test/lookup_unit_test.dart` (session and controller groups) |
+| 7.6 one session per page | complete | `P/lexicon_interactive_text/test/lookup_unit_test.dart` ("ending one page does not affect another; one session per page") |
+| 7.7 one bottom sheet | complete | `P/reference_client/test/reference_client_test.dart` ("nested lookups reuse one bottom sheet and back pops entries") |
+| 7.8 ambiguous candidates in entry | complete | `P/lexicon_interactive_text/test/property_ambiguous_lookup_test.dart`, `P/lexicon_interactive_text/test/lookup_unit_test.dart` |
+| 7.9 push/back round trip | complete | `P/lexicon_interactive_text/test/property_session_round_trip_test.dart` |
+
+### Requirement 8: Lookup history
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 8.1, 8.2 append, newest first | complete | `P/learning_engine/test/property_history_append_test.dart`, `P/learning_engine/test/lookup_history_test.dart` |
+| 8.3, 8.4 delete, clear | complete | `P/learning_engine/test/property_history_deletion_test.dart` |
+| 8.5 disabled recording | complete | `P/learning_engine/test/property_disabled_history_test.dart` |
+| 8.6 stored only in User_Database | partial | `P/learning_engine/test/lookup_history_test.dart` uses the User_Database store; no test checks that no other store receives entries |
+
+### Requirement 9: Text-to-speech
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 9.1 native provider needs no network | partial | The chain and fallback are tested with fakes. The OS-backed provider is `P/reference_client/lib/src/native_tts_provider.dart`; no test drives a real OS voice |
+| 9.2, 9.3 provider order and fallback | complete | `P/speech_engine/test/property_tts_fallback_test.dart`, `P/speech_engine/test/speech_unit_test.dart` |
+| 9.4 voice error names Language_Code | complete | `P/speech_engine/test/tts_consent_privacy_test.dart` ("voice-not-found error names the Language_Code") |
+| 9.5, 9.6, 9.7 parameters, voice listing, word and sentence | complete | `P/speech_engine/test/speech_unit_test.dart`, `P/speech_engine/test/tts_consent_privacy_test.dart` |
+| 9.8 cloud TTS needs consent | complete | `P/speech_engine/test/property_consent_gating_test.dart`, `P/speech_engine/test/tts_consent_privacy_test.dart` |
+| 9.9 TTS independent of ASR and assessor | complete | `test/check_layering_property_test.dart`; `P/lexicon_sdk/test/extensibility_test.dart` |
+
+### Requirement 10: Speech recognition boundary
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 10.1 separate interfaces | partial | `P/speech_engine/lib/speech_engine.dart` defines both. They share one package with separate modules, which the requirement allows; no test asserts the separation |
+| 10.2, 10.3 ASR operations and result without scores | complete | `P/speech_engine/test/asr_test.dart`, `P/speech_engine/test/property_asr_results_test.dart` |
+| 10.4, 10.5 assessor result fields, no score from confidence | partial | Result fields are defined in `P/speech_engine/lib/speech_engine.dart`; there is no assessor implementation, so 10.5 holds by construction and has no test |
+| 10.6 assessor capability unavailable | complete | `P/lexicon_sdk/test/lexicon_sdk_test.dart`, `P/lexicon_sdk/test/extensibility_test.dart` ("a pronunciation assessor stays optional") |
+| 10.7 interfaces only | doc-only | `docs/speech-engine.md`; no production assessor exists in the repository |
+
+### Requirement 11: Speech privacy
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 11.1 audio discarded by default | complete | `P/speech_engine/test/tts_consent_privacy_test.dart`, `P/speech_engine/test/speech_unit_test.dart` (audio discard group) |
+| 11.2 retention local and deletable | complete | `P/speech_engine/test/tts_consent_privacy_test.dart`, `P/speech_engine/test/speech_unit_test.dart` |
+| 11.3 prefer on-device | complete | `P/speech_engine/test/property_asr_provider_selection_test.dart`, `P/speech_engine/test/asr_test.dart` |
+| 11.4 no consent, no data | complete | `P/speech_engine/test/property_consent_gating_test.dart` |
+| 11.5 consent recorded with timestamp and provider | complete | `P/lexicon_data/test/drift_consent_store_test.dart`, `P/speech_engine/test/speech_unit_test.dart` |
+| 11.6, 11.7 ASR fallback and rejection | complete | `P/speech_engine/test/property_asr_provider_selection_test.dart`, `P/speech_engine/test/speech_unit_test.dart` (ASR decision table) |
+
+### Requirement 12: Saved vocabulary and collections
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 12.1, 12.8 save with snapshot | complete | `P/learning_engine/test/saved_vocabulary_test.dart`, `P/learning_engine/test/learning_unit_test.dart` |
+| 12.2 sense-level saving | complete | `P/learning_engine/test/property_independent_sense_saving_test.dart` |
+| 12.3 idempotent save | complete | `P/learning_engine/test/property_idempotent_save_test.dart` |
+| 12.4, 12.5 collections | complete | `P/learning_engine/test/saved_vocabulary_test.dart` |
+| 12.6 collection deletion keeps items | complete | `P/learning_engine/test/property_collection_deletion_test.dart` |
+| 12.7 tags and note | complete | `P/learning_engine/test/learning_unit_test.dart` |
+| 12.9, 12.13 removal cascades, flashcard deleted | complete | `P/learning_engine/test/property_cascading_removal_test.dart` |
+| 12.10, 12.11 backup and restore round trip | complete | `P/learning_engine/test/property_backup_round_trip_test.dart`, `P/learning_engine/test/backup_test.dart` |
+| 12.12 no Knowledge_Database schema reference | partial | `learning_engine` imports `lexicon_data` for the User_Database, but its `lib/` has no reference to `KnowledgeDatabase` (checked by search, not by an automated test). Learning tests use `P/learning_engine/test/saved_vocabulary_test.dart` with a stubbed lexeme repository |
+
+### Requirement 13: Flashcards and SRS
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 13.1 flashcard from sense | complete | `P/learning_engine/test/flashcards_test.dart` |
+| 13.2, 13.3 pure schedule, state stored | complete | `P/learning_engine/test/property_srs_purity_test.dart`, `P/learning_engine/test/sm2_algorithm_test.dart` |
+| 13.4 due filtering | complete | `P/learning_engine/test/property_due_filtering_test.dart` |
+| 13.5 time as input | complete | `P/learning_engine/test/property_srs_purity_test.dart` |
+| 13.6 rating monotonicity | complete | `P/learning_engine/test/property_rating_monotonicity_test.dart` |
+| 13.7, 13.9 start session, started state | complete | `P/learning_engine/test/learning_unit_test.dart` (session tests), `P/learning_engine/test/flashcards_test.dart` |
+| 13.8 review history | complete | `P/learning_engine/test/flashcards_test.dart` |
+
+### Requirement 14: AI boundaries
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 14.1 core features without AI | complete | `P/lexicon_sdk/test/property_ai_isolation_test.dart`, `P/lexicon_sdk/test/lexicon_sdk_test.dart` |
+| 14.2 adapter interface | complete | `P/ai_engine/test/ai_engine_test.dart`, `P/lexicon_sdk/test/extensibility_test.dart` |
+| 14.3 AI metadata and unverified | complete | `P/ai_engine/test/ai_engine_test.dart`, `P/ai_engine/test/property_ai_unverified_test.dart` |
+| 14.4, 14.5 schema validation, error with no content | complete | `P/ai_engine/test/property_ai_schema_gate_test.dart`, `P/ai_engine/test/ai_engine_test.dart` |
+| 14.6 no write to Knowledge_Database | partial | `ai_engine` depends only on `lexicon_core` (see `P/ai_engine/pubspec.yaml`); `P/lexicon_sdk/test/property_ai_isolation_test.dart` checks isolation. No test inspects the database after an AI call beyond that |
+| 14.7 distinct type | complete | `P/lexicon_sdk/test/lexicon_sdk_test.dart` ("exposes record attribution and distinct AI attribution") |
+| 14.8 unavailable result | complete | `P/lexicon_sdk/test/lexicon_sdk_test.dart` ("unavailable capabilities return CapabilityUnavailableError") |
+| 14.9 cloud AI consent | complete | `P/ai_engine/test/ai_engine_test.dart`, `P/lexicon_sdk/test/lexicon_sdk_test.dart` (consent adapted from store) |
+| 14.10 interfaces only | doc-only | `docs/ai-engine.md`, `docs/adr/0005-ai-adapter-only-mvp.md` |
+
+### Requirement 15: Grammar and media integration points
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 15.1, 15.2 link tables reserved | complete | `P/lexicon_data/test/reservation_schema_test.dart` |
+| 15.3 grammar domain as a separate package | partial | Only the design exists (`docs/grammar-integration.md`) and the reserved link tables. No grammar package exists in `packages/` |
+| 15.4 MediaAsset fields | complete | `P/lexicon_core/test/core_unit_test.dart` ("MediaAsset requires type, license and source reference"), `P/lexicon_data/test/reservation_schema_test.dart` |
+| 15.5 media optional | partial | Lexeme and WordSense are constructed without media in all tests; no dedicated assertion |
+| 15.6 no grammar curriculum | doc-only | `docs/grammar-integration.md`, `docs/planning/future.md`; no grammar lessons in `packages/` |
+| 15.7 grammar integration documented | doc-only | `docs/grammar-integration.md` |
+
+### Requirement 16: SDK and package boundaries
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 16.1, 16.3, 16.4 SDK interfaces, single entry point, capability query | complete | `P/lexicon_sdk/test/lexicon_sdk_test.dart` ("registered capabilities are available; unregistered are not") |
+| 16.2 no Drift types in public API | partial | The SDK tests use only SDK types, but no test or lint asserts that `lexicon_sdk` exports no Drift type |
+| 16.5, 16.6, 16.7 dependency direction, no cycles, no app dependency | complete | `test/check_layering_property_test.dart`, `tool/check_layering.dart` |
+| 16.8 automated check fails the build | partial | The check and its property test exist and the CI workflow runs `dart run tool/check_layering.dart`. CI has not run on GitHub |
+| 16.9 no Flutter UI in core, search, lookup, learning | complete | `test/check_layering_property_test.dart` |
+| 16.10 public interface and semver documented | doc-only | `docs/sdk-design.md`, `docs/package-architecture.md` |
+
+### Requirement 17: Reference client
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 17.1 only through SDK | partial | `P/reference_client/pubspec.yaml` and the layering check restrict its dependencies. Direct edges other than the SDK are not asserted by a dedicated test |
+| 17.2 search, detail, lookup sheet | partial | Lookup sheet and detail attribution: `P/reference_client/test/reference_client_test.dart`. The search screen is exercised only in the offline "no local match" test |
+| 17.3 TTS, save, history actions | partial | Operations are tested at SDK level in `P/lexicon_sdk/test/offline_test.dart`. Widget tests do not tap the TTS, save or history screens (`P/reference_client/lib/src/history_screen.dart`) |
+| 17.4 offline operations | complete | `P/lexicon_sdk/test/offline_test.dart` (sockets and HTTP blocked), `P/reference_client/test/reference_client_test.dart` (offline tests) |
+| 17.5 source and license shown | complete | `P/reference_client/test/reference_client_test.dart` ("shows source and license attribution for lexeme and sense") |
+| 17.6, 17.7 offline limited to local content, no result when absent | complete | `P/reference_client/test/reference_client_test.dart` ("offline: lookup without a match shows no result in the sheet", "offline: search with no local match shows no result", "offline: unknown entry shows no result") |
+
+### Requirement 18: Quality, testing, diagnostics
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 18.1 unit tests for core, search, lookup, learning | complete | `P/lexicon_core/test/core_unit_test.dart`, `P/lexicon_search/test/search_unit_test.dart`, `P/lexicon_interactive_text/test/lookup_unit_test.dart`, `P/learning_engine/test/learning_unit_test.dart` |
+| 18.2 repository integration on real SQLite | complete | `P/lexicon_data/test/repository_integration_test.dart`, `P/lexicon_data/test/knowledge_repositories_test.dart` |
+| 18.3 import tests on fixture | complete | `P/import_pipeline/test/fixture_import_test.dart` |
+| 18.4 search query kinds | complete | `P/lexicon_search/test/search_unit_test.dart`, `P/lexicon_search/test/search_engine_test.dart`, `P/lexicon_search/test/fuzzy_test.dart` |
+| 18.5 lookup tests | complete | `P/lexicon_interactive_text/test/lookup_unit_test.dart`, `P/lexicon_interactive_text/test/lookup_session_test.dart`, property tests in the same directory |
+| 18.6 offline tests | complete | `P/lexicon_sdk/test/offline_test.dart` |
+| 18.7 migration tests | complete | `P/lexicon_data/test/user_database_schema_migration_test.dart` (snapshot `P/lexicon_data/drift_schemas/user/drift_schema_v1.json`). Only schema v1 exists, so the test upgrades from no prior released version beyond v1 |
+| 18.8 release replacement keeps user data | complete | `P/lexicon_data/test/repository_integration_test.dart` ("replacing the release with a newer one keeps all user records"), `P/lexicon_data/test/property_release_swap_test.dart` |
+| 18.9 benchmarks with device and size | complete | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`, `P/import_pipeline/benchmark/results/import_100k.md` (import p95 41.0 s, no target defined, 155.4 MiB output). Sources: `P/lexicon_sdk/benchmark/bin/search_lookup_benchmark.dart`, `P/import_pipeline/benchmark/bin/import_benchmark.dart` |
+| 18.10 typed errors from public SDK operations | partial | `P/lexicon_sdk/test/lexicon_sdk_test.dart` (DatabaseOpenError, CapabilityUnavailableError), `P/lexicon_core/test/core_unit_test.dart` (Result, LkpError). Not every public operation has a failure-path test |
+| 18.11 logging interface, no sensitive data | partial | `P/lexicon_core/test/value_types_test.dart` ("LkpLogger redaction"). No test checks that the other packages avoid logging notes, recordings or cloud text |
+| 18.12 full suite passes in CI before a phase is complete | partial | Passed locally (see Verification basis). `.github/workflows/ci.yml` has not run on GitHub, so no CI evidence exists |
+
+### Requirement 19: Documentation and phase gates
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 19.1 documentation set | doc-only | `docs/` index in `docs/README.md`: vision, requirements, architecture, domain-model, data-architecture, database-schema, package-architecture, sdk-design, data-sources-and-licensing, data-import-pipeline, interactive-lookup, speech-engine, learning-engine, ai-engine, security-and-privacy, performance-strategy, roadmap, this file |
+| 19.2 ADRs | doc-only | `docs/adr/0001-drift-sqlite.md` to `docs/adr/0006-package-layering.md` |
+| 19.3, 19.4 planning documents and categories | doc-only | `docs/planning/foundation.md`, `docs/planning/mvp.md`, `docs/planning/post-mvp.md`, `docs/planning/future.md`, `docs/planning/README.md` |
+| 19.5 SQLite and Drift evaluation | doc-only | `docs/adr/0001-drift-sqlite.md`, `docs/data-architecture.md` |
+| 19.6, 19.7, 19.9 approval before implementation, halt at gate | doc-only | Approval was given by the user in-session at task 3 and is recorded as complete in `.kiro/specs/language-knowledge-platform/tasks.md`. No automated test applies and there is no separate written approval artifact. The ADRs were updated to `Accepted` on that basis |
+| 19.8 status document cites evidence | complete | This document. Rows without cited tests use `partial` or `doc-only` |
+
+### Requirement 20: Extensibility constraints
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 20.1 new language via data | complete | `P/lexicon_sdk/test/extensibility_test.dart` ("search, lookup and save work for fr and de with no new code"), `P/import_pipeline/test/extensibility_adapter_test.dart` |
+| 20.2, 20.3 per-language strategy and default fallback | complete | `P/lexicon_core/test/language_strategy_test.dart`, `P/lexicon_core/test/core_unit_test.dart`, `P/lexicon_sdk/test/extensibility_test.dart`, `P/lexicon_interactive_text/test/language_strategies_test.dart` |
+| 20.4 new import adapter without stage changes | complete | `P/import_pipeline/test/extensibility_adapter_test.dart` |
+| 20.5 new TTS, ASR, AI providers | complete | `P/lexicon_sdk/test/extensibility_test.dart` ("TTS, ASR and AI stubs register and leave search/lookup/learning alone") |
+| 20.6, 20.7 `id`, `last_modified`, per-skill progress with optional CEFR | complete | `P/lexicon_data/test/reservation_schema_test.dart` |
+| 20.8 no backend dependency | partial | `test/check_layering_property_test.dart` restricts package edges; no test scans pubspecs for HTTP or backend packages. `P/lexicon_sdk/test/offline_test.dart` shows core operations run with sockets blocked |
+
+## Open gaps
+
+1. No GitHub CI run exists (18.12, 16.8).
+2. No English-Vietnamese Dataset_Release built from a real source dump (4.12).
+3. No grammar package (15.3), no widget tests for the reference client's TTS, save and history actions (17.3), and no real-device TTS test (9.1).
+4. Benchmarks cover one device (5.12, 6.12, 18.9).
+
+## Notes
+
+- A row without evidence must not use the status `complete`.
+- Requirement 6.13 is a scoping rule and is marked `n/a`.

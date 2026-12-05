@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Required check: a phase is complete only when this job passes.
+  full-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Install melos
+        run: dart pub global activate melos
+      - name: Bootstrap
+        run: melos bootstrap
+      - name: Layering check
+        run: dart run tool/check_layering.dart
+      - name: Analyze
+        run: dart analyze --fatal-infos .
+      - name: Test (per package)
+        run: melos exec --dir-exists=test -- dart test
+      - name: Benchmark smoke run
+        run: dart run tool/benchmark_smoke.dart
+
+  # Single gate job: protect the main branch by requiring this check.
+  phase-gate:
+    needs: full-suite
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require full suite
+        run: |
+          if [ "${{ needs.full-suite.result }}" != "success" ]; then
+            echo "Full suite did not pass; phase cannot be reported complete."
+            exit 1
+          fi

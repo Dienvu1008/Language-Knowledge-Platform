@@ -1,0 +1,331 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:lexicon_sdk/lexicon_sdk.dart';
+
+import 'lookup_sheet.dart';
+import 'tappable_text.dart';
+
+/// Everything shown for one sense.
+class _SenseData {
+  _SenseData(this.sense, this.translations, this.examples, this.attribution);
+  final WordSense sense;
+  final List<Translation> translations;
+  final List<ExampleSentence> examples;
+  final RecordAttribution? attribution;
+}
+
+class _LexemeData {
+  _LexemeData(this.lexeme, this.pronunciations, this.lexemeTranslations,
+      this.senses, this.attribution);
+  final Lexeme lexeme;
+  final List<Pronunciation> pronunciations;
+  final List<Translation> lexemeTranslations;
+  final List<_SenseData> senses;
+  final RecordAttribution? attribution;
+}
+
+/// Lexeme detail screen (Requirements 17.2, 17.3, 17.5). Owns at most one
+/// [LookupSession] shown in a single bottom sheet (Requirement 7.7).
+class LexemeDetailScreen extends StatefulWidget {
+  const LexemeDetailScreen({
+    super.key,
+    required this.sdk,
+    required this.lexemeId,
+    this.sessionController,
+  });
+
+  final LexiconSdk sdk;
+  final StableId lexemeId;
+
+  /// Optional controller, for tests. Otherwise the screen owns one.
+  final LookupSessionController? sessionController;
+
+  @override
+  State<LexemeDetailScreen> createState() => _LexemeDetailScreenState();
+}
+
+class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
+  static int _pageCounter = 0;
+
+  late final String _pageId = 'lexeme:${widget.lexemeId.value}#${_pageCounter++}';
+  late final LookupSessionController _controller =
+      widget.sessionController ?? LookupSessionController();
+  StreamSubscription<OpenFullPageIntent>? _intents;
+  Future<Result<_LexemeData, LkpError>>? _load;
+
+  LookupSession get _session => _controller.sessionFor(_pageId);
+
+  @override
+  void initState() {
+    super.initState();
+    _load = _loadData();
+    _intents = _controller.intents.listen(_onIntent);
+  }
+
+  @override
+  void dispose() {
+    _intents?.cancel();
+    _controller.end(_pageId);
+    if (widget.sessionController == null) unawaited(_controller.dispose());
+    super.dispose();
+  }
+
+  Future<Result<_LexemeData, LkpError>> _loadData() async {
+    final k = widget.sdk.knowledge;
+    final lexeme = await k.getLexeme(widget.lexemeId);
+    if (lexeme case Failure(:final error)) {
+      return Failure(error);
+    }
+    final lx = lexeme.valueOrNull!;
+    final senses = (await k.getSenses(lx.id)).valueOrNull ?? const [];
+    final data = <_SenseData>[];
+    for (final s in senses) {
+      data.add(_SenseData(
+        s,
+        (await k.getTranslationsOfSense(s.id)).valueOrNull ?? const [],
+        (await k.getExamplesOfSense(s.id)).valueOrNull ?? const [],
+        (await widget.sdk.attributionForSense(s)).valueOrNull,
+      ));
+    }
+    return Success(_LexemeData(
+      lx,
+      (await k.getPronunciations(lx.id)).valueOrNull ?? const [],
+      (await k.getTranslationsOfLexeme(lx.id)).valueOrNull ?? const [],
+      data,
+      (await widget.sdk.attributionForLexeme(lx)).valueOrNull,
+    ));
+  }
+
+  // --- Lookup session ---------------------------------------------------
+
+  Future<void> _onLookup(LookupContext context) async {
+    final result = await widget.sdk.lookupToken(context.token,
+        context.surroundingText, context.sourceLanguage, context);
+    if (!mounted) return;
+    final value = result.valueOrNull;
+    setState(() {
+      // A failed lookup is shown as "no result" in the same sheet.
+      final lookup = value ??
+          LookupResult(
+              token: context.token,
+              context: context,
+              candidates: const [],
+              isAmbiguous: false);
+      _controller.tap(_pageId, LookupEntry(result: lookup));
+    });
+    final sense = value?.candidates.firstOrNull?.senses.firstOrNull;
+    if (sense != null) {
+      unawaited(widget.sdk.learning.recordLookup(
+        wordSenseId: sense.id,
+        queryText: context.token.text,
+        context: HistoryLookupContext(
+          token: context.token.text,
+          surroundingText: context.surroundingText,
+          sourceLanguage: context.sourceLanguage,
+          kind: context.kind.name,
+        ),
+      ));
+    }
+  }
+
+  void _back() => setState(() => _controller.back(_pageId));
+  void _close() => setState(() => _controller.end(_pageId));
+  void _select(int i) => setState(() => _controller.selectCandidate(_pageId, i));
+  void _openFull() => setState(() => _controller.openInFullPage(_pageId));
+
+  void _onIntent(OpenFullPageIntent intent) {
+    if (!mounted) return;
+    setState(() {});
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+        builder: (_) =>
+            LexemeDetailScreen(sdk: widget.sdk, lexemeId: intent.stableId)));
+  }
+
+  // --- Actions ----------------------------------------------------------
+
+  void _toast(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _speak(String text, LanguageCode language) async {
+    final r = await widget.sdk.speak(text, language);
+    if (!mounted) return;
+    if (r case Failure(:final error)) _toast(error.message);
+  }
+
+  static const _defaultCollection = 'My words';
+
+  /// Saves [sense] and adds it to the "My words" Collection (created when
+  /// missing). No dialog is used, so no modal opens over the Lookup sheet.
+  Future<void> _save(WordSense sense) async {
+    final learning = widget.sdk.learning;
+    final saved = await learning.saveWordSense(sense.id);
+    if (saved case Failure(:final error)) {
+      if (mounted) _toast(error.message);
+      return;
+    }
+    final collections = (await learning.listCollections()).valueOrNull ?? [];
+    Collection? target;
+    for (final c in collections) {
+      if (c.name == _defaultCollection) target = c;
+    }
+    if (target == null) {
+      final created = await learning.createCollection(_defaultCollection);
+      if (created case Failure(:final error)) {
+        if (mounted) _toast(error.message);
+        return;
+      }
+      target = created.valueOrNull;
+    }
+    final added =
+        await learning.addToCollection(saved.valueOrNull!.id, target!.id);
+    if (!mounted) return;
+    _toast(added.fold(
+        (_) => 'Saved to "$_defaultCollection"', (e) => e.message));
+  }
+
+  // --- UI ----------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final session = _session;
+    return PopScope(
+      canPop: !session.isActive,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Entry')),
+        body: FutureBuilder<Result<_LexemeData, LkpError>>(
+          future: _load,
+          builder: (context, snap) {
+            final result = snap.data;
+            if (result == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return switch (result) {
+              Failure(:final error) =>
+                Center(child: Text(error.message, key: const Key('no-result'))),
+              Success(:final value) => _buildEntry(value),
+            };
+          },
+        ),
+        bottomSheet: session.isActive
+            ? LookupSheet(
+                sdk: widget.sdk,
+                session: session,
+                onLookup: _onLookup,
+                onBack: _back,
+                onClose: _close,
+                onOpenFullPage: _openFull,
+                onSelectCandidate: _select,
+              )
+            : null,
+      ),
+    );
+  }
+
+  Widget _attributionText(RecordAttribution? a, {Key? key}) {
+    if (a == null) return const SizedBox.shrink();
+    return Padding(
+      key: key,
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        'Source: ${a.sourceName} · License: ${a.licenseId}\n${a.text}',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+  }
+
+  Widget _buildEntry(_LexemeData d) {
+    final lx = d.lexeme;
+    final textTheme = Theme.of(context).textTheme;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text('${lx.lemma} (${lx.partOfSpeech})',
+                  key: const Key('headword'), style: textTheme.headlineSmall),
+            ),
+            IconButton(
+              key: const Key('speak-headword'),
+              tooltip: 'Play pronunciation',
+              icon: const Icon(Icons.volume_up),
+              onPressed: () => _speak(lx.lemma, lx.languageCode),
+            ),
+          ],
+        ),
+        for (final p in d.pronunciations)
+          Text('/${p.ipa}/${p.region == null ? '' : ' (${p.region})'}',
+              key: Key('pronunciation-${p.id.value}')),
+        for (final t in d.lexemeTranslations)
+          _translation(t),
+        _attributionText(d.attribution, key: const Key('lexeme-attribution')),
+        const Divider(),
+        for (final s in d.senses) _sense(s),
+      ],
+    );
+  }
+
+  Widget _translation(Translation t) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: TappableText(
+          key: Key('translation-${t.id.value}'),
+          sdk: widget.sdk,
+          text: t.targetText,
+          language: t.targetLanguageCode,
+          kind: LookupContextKind.translation,
+          onLookup: _onLookup,
+        ),
+      );
+
+  Widget _sense(_SenseData s) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TappableText(
+                    key: Key('definition-${s.sense.id.value}'),
+                    sdk: widget.sdk,
+                    text: s.sense.definitionText,
+                    language: s.sense.definitionLanguageCode,
+                    kind: LookupContextKind.definition,
+                    onLookup: _onLookup,
+                  ),
+                ),
+                IconButton(
+                  key: Key('save-${s.sense.id.value}'),
+                  tooltip: 'Save to collection',
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                  onPressed: () => _save(s.sense),
+                ),
+              ],
+            ),
+            for (final t in s.translations) _translation(t),
+            for (final e in s.examples)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, left: 8),
+                child: TappableText(
+                  key: Key('example-${e.id.value}'),
+                  sdk: widget.sdk,
+                  text: e.text,
+                  language: e.languageCode,
+                  kind: LookupContextKind.example,
+                  onLookup: _onLookup,
+                  style: const TextStyle(fontStyle: FontStyle.italic),
+                ),
+              ),
+            _attributionText(s.attribution,
+                key: Key('attribution-${s.sense.id.value}')),
+          ],
+        ),
+      );
+}

@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+import 'package:lexicon_sdk/lexicon_sdk.dart';
+
+import 'tappable_text.dart';
+
+/// The content of the single Lookup bottom sheet, bound to one active
+/// [LookupSession] (Requirements 7.1-7.5, 7.7, 7.8). It is placed in the
+/// page's `Scaffold.bottomSheet`, so nested lookups update this widget and
+/// never open another sheet or modal.
+class LookupSheet extends StatelessWidget {
+  const LookupSheet({
+    super.key,
+    required this.sdk,
+    required this.session,
+    required this.onLookup,
+    required this.onBack,
+    required this.onClose,
+    required this.onOpenFullPage,
+    required this.onSelectCandidate,
+  });
+
+  final LexiconSdk sdk;
+  final LookupSession session;
+  final ValueChanged<LookupContext> onLookup;
+  final VoidCallback onBack;
+  final VoidCallback onClose;
+  final VoidCallback onOpenFullPage;
+  final ValueChanged<int> onSelectCandidate;
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = session.top;
+    if (entry == null) return const SizedBox.shrink();
+    final selected = entry.selectedCandidate;
+    return Material(
+      key: const Key('lookup-sheet'),
+      elevation: 8,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.5),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  key: const Key('lookup-back'),
+                  tooltip: 'Back',
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: onBack,
+                ),
+                Expanded(
+                  child: Text(entry.context.token.text,
+                      key: const Key('lookup-token'),
+                      style: Theme.of(context).textTheme.titleMedium),
+                ),
+                IconButton(
+                  key: const Key('lookup-open-full'),
+                  tooltip: 'Open full page',
+                  icon: const Icon(Icons.open_in_full),
+                  onPressed: selected == null ? null : onOpenFullPage,
+                ),
+                IconButton(
+                  key: const Key('lookup-close'),
+                  tooltip: 'Close',
+                  icon: const Icon(Icons.close),
+                  onPressed: onClose,
+                ),
+              ],
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  if (selected == null)
+                    const Text('No result', key: Key('lookup-no-result'))
+                  else ...[
+                    if (entry.candidates.length > 1)
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (var i = 0; i < entry.candidates.length; i++)
+                            ChoiceChip(
+                              key: Key('candidate-$i'),
+                              label: Text(
+                                  '${entry.candidates[i].lexeme.lemma} '
+                                  '(${entry.candidates[i].lexeme.partOfSpeech})'),
+                              selected: i == entry.selectedCandidateIndex,
+                              onSelected: (_) => onSelectCandidate(i),
+                            ),
+                        ],
+                      ),
+                    Text(
+                        '${selected.lexeme.lemma} '
+                        '(${selected.lexeme.partOfSpeech})',
+                        key: const Key('lookup-lemma'),
+                        style: Theme.of(context).textTheme.titleSmall),
+                    for (final s in selected.senses)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: TappableText(
+                          sdk: sdk,
+                          text: s.definitionText,
+                          language: s.definitionLanguageCode,
+                          kind: LookupContextKind.definition,
+                          onLookup: onLookup,
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
