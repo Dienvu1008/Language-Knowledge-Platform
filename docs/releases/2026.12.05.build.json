@@ -1,0 +1,57 @@
+{
+    "version":  "2026.12.05",
+    "publishedAt":  "2026-12-05T00:00:00Z",
+    "sources":  [
+                    {
+                        "adapter":  "kaikki",
+                        "datasetVersion":  "enwiktionary-2026-10-01",
+                        "languageCode":  "en",
+                        "importTimestamp":  "2026-12-05T00:00:00Z",
+                        "options":  {
+                                        "sourceName":  "kaikki-enwiktionary",
+                                        "inputPaths":  [
+                                                           "<data>/en-full.jsonl",
+                                                           "<data>/vi-from-en.jsonl"
+                                                       ],
+                                        "entryLanguages":  [
+                                                               "en",
+                                                               "vi"
+                                                           ],
+                                        "definitionLanguageCode":  "en",
+                                        "targetLanguages":  [
+                                                                "vi",
+                                                                "en"
+                                                            ]
+                                    },
+                        "license":  {
+                                        "attributionText":  "Wiktionary contributors, via Kaikki.org (Wiktextract by Tatu Ylonen). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+                                        "licenseId":  "CC-BY-SA-4.0"
+                                    }
+                    },
+                    {
+                        "adapter":  "kaikki",
+                        "datasetVersion":  "viwiktionary-2026-10-02",
+                        "languageCode":  "vi",
+                        "importTimestamp":  "2026-12-05T00:00:00Z",
+                        "options":  {
+                                        "sourceName":  "kaikki-viwiktionary",
+                                        "inputPaths":  [
+                                                           "<data>/viwiktionary.jsonl"
+                                                       ],
+                                        "entryLanguages":  [
+                                                               "vi",
+                                                               "en"
+                                                           ],
+                                        "definitionLanguageCode":  "vi",
+                                        "targetLanguages":  [
+                                                                "en",
+                                                                "vi"
+                                                            ]
+                                    },
+                        "license":  {
+                                        "attributionText":  "Wiktionary contributors, via Kaikki.org (Wiktextract by Tatu Ylonen). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+                                        "licenseId":  "CC-BY-SA-4.0"
+                                    }
+                    }
+                ]
+}

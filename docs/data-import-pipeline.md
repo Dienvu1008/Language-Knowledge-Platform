@@ -26,3 +26,31 @@ Kaikki/Wiktextract English–Vietnamese only. See [data-sources-and-licensing.md
 ## Failure rules
 - Incomplete license or attribution documentation for a source produces no Dataset_Release from that source.
 - A failed Publish never overwrites an existing release.
+
+## Large sources: streaming import
+
+The CLI (`bin/import.dart`) runs `StreamingImportPipeline`, which applies the
+same stages as `ImportPipeline` without holding the source in memory:
+
+- Records are processed in batches (`--batch-size`, default 20,000) that end
+  at a lexeme boundary. Validate keeps only the identifiers of accepted
+  lexemes and senses between batches, so later records can reference earlier
+  batches.
+- Each batch is appended to a staging database without indexes
+  (`--staging-dir`, default: system temp; use a fast local disk). Publish
+  then sorts the staging tables into Stable_Identifier order with SQLite's
+  external sorter, builds the FTS tables, and moves the finished files into
+  the output directory. The bytes do not depend on batch size or input
+  order (`P/import_pipeline/test/streaming_pipeline_test.dart`).
+- Duplicate Stable_Identifiers are resolved while sorting: the first
+  occurrence is kept, the others are excluded and reported.
+- Every exclusion is written to `validation_report.jsonl` next to the
+  release.
+- Release history moves to `release_history.sqlite`, which `--previous`
+  reads with indexed lookups (a `.json` history is still accepted).
+
+Several sources may use the same adapter. Each needs its own
+`options.sourceName`, because Stable_Identifiers derive from the source name.
+The Kaikki adapter's options are documented on `KaikkiAdapter.fromOptions`.
+The first real release and its build config are in
+[releases/2026.12.05.md](releases/2026.12.05.md).
