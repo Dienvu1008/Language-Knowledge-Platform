@@ -477,23 +477,33 @@ final class StreamingPublisher {
     _db = null;
     final stagingPath = _staging!.path;
 
+    // The release and history files are built next to the staging database
+    // (a fast local disk) and copied to the output directory when complete:
+    // building FTS indexes reads back their own segments, which is slow on a
+    // spinning disk.
+    File work(String name) => File('${stagingDirectory.path}'
+        '${Platform.pathSeparator}lkp_build_${pid}_$name');
     final base = 'knowledge_${_safe(config.version)}';
     final dbFile = _file('$base.sqlite');
-    for (final suffix in ['', '-journal', '-wal', '-shm']) {
-      final f = File('${dbFile.path}$suffix');
-      if (f.existsSync()) f.deleteSync();
+    final buildFile = work('$base.sqlite');
+    for (final f in [dbFile, buildFile]) {
+      for (final suffix in ['', '-journal', '-wal', '-shm']) {
+        final g = File('${f.path}$suffix');
+        if (g.existsSync()) g.deleteSync();
+      }
     }
-    await createReleaseSchema(dbFile);
+    await createReleaseSchema(buildFile);
 
     final counts = <String, int>{
       for (final t in EntityTypes.all.toList()..sort()) t: 0,
     };
     final langCodes = {for (final l in _languages) _canon(l)}.toList()..sort();
-    final db = sqlite.sqlite3.open(dbFile.path);
+    final db = sqlite.sqlite3.open(buildFile.path);
     try {
       db.execute('PRAGMA foreign_keys = OFF');
       db.execute('PRAGMA journal_mode = OFF');
       db.execute('PRAGMA synchronous = OFF');
+      db.execute('PRAGMA cache_size = -262144');
       db.execute('ATTACH DATABASE ? AS staging', [stagingPath]);
       db.execute('BEGIN');
       final insLang =
@@ -556,8 +566,11 @@ final class StreamingPublisher {
     }
 
     final historyFile = _file('release_history.sqlite');
-    if (historyFile.existsSync()) historyFile.deleteSync();
-    final hist = sqlite.sqlite3.open(historyFile.path);
+    final historyBuild = work('release_history.sqlite');
+    for (final f in [historyFile, historyBuild]) {
+      if (f.existsSync()) f.deleteSync();
+    }
+    final hist = sqlite.sqlite3.open(historyBuild.path);
     try {
       hist.execute('PRAGMA journal_mode = OFF');
       hist.execute('PRAGMA synchronous = OFF');
@@ -574,6 +587,8 @@ final class StreamingPublisher {
       hist.dispose();
     }
 
+    await _moveInto(buildFile, dbFile);
+    await _moveInto(historyBuild, historyFile);
     final checksum = (await sha256.bind(dbFile.openRead()).first).toString();
     final sortedRemap = {
       for (final k in (config.idRemap.keys.toList()..sort()))
@@ -613,8 +628,27 @@ final class StreamingPublisher {
     _db = null;
     final staging = _staging;
     if (staging != null && staging.existsSync()) staging.deleteSync();
+    if (stagingDirectory.existsSync()) {
+      for (final e in stagingDirectory.listSync()) {
+        if (e is File &&
+            e.uri.pathSegments.last.startsWith('lkp_build_${pid}_')) {
+          e.deleteSync();
+        }
+      }
+    }
   }
 }
+/// Moves [from] to [to]: a rename on the same volume, otherwise a sequential
+/// copy followed by deleting [from].
+Future<void> _moveInto(File from, File to) async {
+  try {
+    from.renameSync(to.path);
+  } on FileSystemException {
+    await from.copy(to.path);
+    from.deleteSync();
+  }
+}
+
 final class _DigestSink implements Sink<Digest> {
   late Digest value;
   @override

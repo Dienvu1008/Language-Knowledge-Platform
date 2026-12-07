@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart' show QueryRow, Variable;
 import 'package:lexicon_core/lexicon_core.dart';
 import 'package:lexicon_data/lexicon_data.dart' show KnowledgeDatabase;
@@ -47,7 +49,59 @@ final class KnowledgeSearchEngine implements SearchEngine {
   /// Maximum edit distance of a spelling suggestion (Requirement 5.3).
   static const int maxFuzzyDistance = 2;
   static const int _fuzzyCandidateLimit = 500;
-  static const int _shortQueryLength = 5;
+
+  /// Bound parameters per `IN (...)` lookup of one-edit variants.
+  static const int _variantChunk = 400;
+
+  /// Characters tried for substitutions and insertions. Folded lemmas carry
+  /// no diacritics, so Latin letters cover English and Vietnamese; letters
+  /// of the query itself are added for other scripts.
+  static const String _editAlphabet = "abcdefghijklmnopqrstuvwxyz -'";
+
+  static bool _sameLetters(String a, String b) {
+    if (a.length != b.length) return false;
+    final x = a.runes.toList()..sort();
+    final y = b.runes.toList()..sort();
+    for (var i = 0; i < x.length; i++) {
+      if (x[i] != y[i]) return false;
+    }
+    return true;
+  }
+
+  /// Every string one edit away from [word] (excluding [word] itself).
+  static Set<String> _oneEditVariants(String word) {
+    final chars = word.runes.map(String.fromCharCode).toList();
+    final alphabet = <String>{
+      ..._editAlphabet.split(''),
+      ...chars,
+    };
+    final n = chars.length;
+    String join(List<String> parts) => parts.join();
+    final out = <String>{};
+    for (var i = 0; i < n; i++) {
+      out.add(join([...chars.sublist(0, i), ...chars.sublist(i + 1)]));
+      if (i + 1 < n) {
+        out.add(join([
+          ...chars.sublist(0, i),
+          chars[i + 1],
+          chars[i],
+          ...chars.sublist(i + 2),
+        ]));
+      }
+      for (final c in alphabet) {
+        out.add(join([...chars.sublist(0, i), c, ...chars.sublist(i + 1)]));
+      }
+    }
+    for (var i = 0; i <= n; i++) {
+      for (final c in alphabet) {
+        out.add(join([...chars.sublist(0, i), c, ...chars.sublist(i)]));
+      }
+    }
+    out
+      ..remove(word)
+      ..removeWhere((v) => v.trim().isEmpty);
+    return out;
+  }
 
   @override
   Future<List<SearchResult>> search(
@@ -85,19 +139,41 @@ final class KnowledgeSearchEngine implements SearchEngine {
     final p = normalizeQuery(prefix);
     if (p.isEmpty || limit <= 0) return const [];
     final f = foldDiacritics(p);
-    final vars = <Object>[f, '$f\uffff'];
-    final where = StringBuffer('l.folded_lemma >= ? AND l.folded_lemma < ?');
-    if (sourceLanguage != null) {
-      where.write(' AND l.language_code = ?');
-      vars.add(sourceLanguage.tag);
+    // Read a bounded number of candidates per language in index order
+    // (language_code, folded_lemma), then rank the shortest first. Sorting
+    // every prefix match by length does not scale: "ho" matches 16,000
+    // lexemes in the full English-Vietnamese release.
+    final candidateLimit = max(limit * 20, 200);
+    final languages =
+        sourceLanguage == null ? await _languages() : [sourceLanguage.tag];
+    final lemmas = <String>{};
+    for (final lang in languages) {
+      final rows = await _select(
+          'SELECT l.lemma FROM lexeme l WHERE l.language_code = ? '
+          'AND l.folded_lemma >= ? AND l.folded_lemma < ? '
+          'ORDER BY l.folded_lemma LIMIT ?',
+          [lang, f, '$f\uffff', candidateLimit]);
+      for (final r in rows) {
+        lemmas.add(r.read<String>('lemma'));
+      }
     }
-    vars.add(limit);
-    final rows = await _select(
-        'SELECT DISTINCT l.lemma FROM lexeme l WHERE $where '
-        'ORDER BY length(l.lemma), l.lemma LIMIT ?',
-        vars);
-    return [for (final r in rows) r.read<String>('lemma')];
+    final ranked = lemmas.toList()
+      ..sort((a, b) {
+        final byLength = a.length.compareTo(b.length);
+        return byLength != 0 ? byLength : a.compareTo(b);
+      });
+    return ranked.length <= limit ? ranked : ranked.sublist(0, limit);
   }
+
+  List<String>? _languageCache;
+
+  /// Language codes present in the release. The Knowledge_Database is
+  /// read-only, so the list is read once.
+  Future<List<String>> _languages() async => _languageCache ??= [
+        for (final r
+            in await _select('SELECT code FROM language ORDER BY code', []))
+          r.read<String>('code'),
+      ];
 
   // -------------------------------------------------------------------------
   // Query paths
@@ -208,8 +284,8 @@ final class KnowledgeSearchEngine implements SearchEngine {
 
   /// Definition word match; returns the matching WordSenses. `definition_fts`
   /// has no folded column, so this path is diacritic-sensitive.
-  Future<List<SearchResult>> _definitions(String q, LanguageCode? source,
-      LanguageCode? target, int limit) async {
+  Future<List<SearchResult>> _definitions(
+      String q, LanguageCode? source, LanguageCode? target, int limit) async {
     final match = _matchExpression('definition_text', _tokens(q.toLowerCase()));
     if (match == null) return const [];
     final vars = <Object>[match];
@@ -241,11 +317,16 @@ final class KnowledgeSearchEngine implements SearchEngine {
     ];
   }
 
-  /// Spelling suggestions: a trigram candidate set from `lemma_trigram`
-  /// (any shared trigram of the raw or folded query), filtered in memory by
-  /// Damerau-Levenshtein distance <= [maxFuzzyDistance] on folded lemmas.
-  /// Queries shorter than 3 characters have no trigrams and use a bounded
-  /// length-based candidate scan instead.
+  /// Spelling suggestions within Damerau-Levenshtein distance
+  /// [maxFuzzyDistance] of the folded query (Requirement 5.3), in two steps:
+  ///
+  /// 1. Every string one edit away from the folded query (deletion,
+  ///    adjacent transposition, substitution, insertion) is looked up exactly
+  ///    through the `folded_lemma` index. This is cheap and finds the most
+  ///    common typos, including short words whose trigrams one edit destroys.
+  /// 2. Only if step 1 found fewer than [limit] suggestions: the lemmas
+  ///    sharing the most trigrams with the query, ranked by FTS5, filtered
+  ///    in memory by distance. This reaches distance 2.
   Future<List<SearchResult>> _fuzzy(String q, String folded,
       LanguageCode? source, LanguageCode? target, int limit) async {
     final qLower = q.toLowerCase();
@@ -253,66 +334,96 @@ final class KnowledgeSearchEngine implements SearchEngine {
       ..._trigrams(qLower),
       ..._trigrams(folded),
     };
-    final len = folded.runes.length;
+    const select = 'SELECT l.stable_id, l.lemma, l.folded_lemma, '
+        'l.language_code, (SELECT ws.definition_text FROM word_sense ws '
+        'WHERE ws.lexeme_id = l.stable_id ORDER BY ws.sense_order LIMIT 1) '
+        'AS gloss ';
 
-    Future<List<QueryRow>> candidates(bool byTrigram) {
-      final vars = <Object>[];
-      final where = StringBuffer();
-      final String from;
-      if (byTrigram) {
-        from = 'FROM lemma_trigram '
-            'JOIN lexeme l ON l.stable_id = lemma_trigram.stable_id';
-        where.write('lemma_trigram MATCH ?');
-        vars.add(grams.map((g) => '"${g.replaceAll('"', '""')}"').join(' OR '));
-      } else {
-        from = 'FROM lexeme l';
-        where.write('length(l.folded_lemma) BETWEEN ? AND ?');
-        vars
-          ..add(len > maxFuzzyDistance ? len - maxFuzzyDistance : 0)
-          ..add(len + maxFuzzyDistance);
+    Future<List<QueryRow>> byEdits() async {
+      final variants = _oneEditVariants(folded).toList();
+      final rows = <QueryRow>[];
+      for (var i = 0; i < variants.length; i += _variantChunk) {
+        final chunk =
+            variants.sublist(i, min(i + _variantChunk, variants.length));
+        final vars = <Object>[...chunk];
+        final where = StringBuffer(
+            'l.folded_lemma IN (${List.filled(chunk.length, '?').join(',')})');
+        _addFilters(where, vars, source, target);
+        vars.add(_fuzzyCandidateLimit);
+        rows.addAll(
+            await _select('$select FROM lexeme l WHERE $where LIMIT ?', vars));
       }
+      return rows;
+    }
+
+    Future<List<QueryRow>> byTrigrams() {
+      final vars = <Object>[
+        grams.map((g) => '"${g.replaceAll('"', '""')}"').join(' OR '),
+        _fuzzyCandidateLimit,
+      ];
+      final where = StringBuffer('1');
       _addFilters(where, vars, source, target);
-      vars.add(_fuzzyCandidateLimit);
       return _select(
-          'SELECT l.stable_id, l.lemma, l.folded_lemma, l.language_code, '
-          '(SELECT ws.definition_text FROM word_sense ws '
-          'WHERE ws.lexeme_id = l.stable_id ORDER BY ws.sense_order LIMIT 1) '
-          'AS gloss '
-          '$from WHERE $where LIMIT ?',
+          '$select FROM (SELECT stable_id, rank FROM lemma_trigram '
+          'WHERE lemma_trigram MATCH ? ORDER BY rank LIMIT ?) tg '
+          'JOIN lexeme l ON l.stable_id = tg.stable_id '
+          'WHERE $where ORDER BY tg.rank',
           vars);
     }
 
-    // A single edit can destroy up to three trigrams, so short queries may
-    // share none with a close lemma; they also get a length-bounded scan.
-    final rows = <QueryRow>[
-      if (grams.isNotEmpty) ...await candidates(true),
-      if (grams.isEmpty || len <= _shortQueryLength) ...await candidates(false),
-    ];
-
     final out = <SearchResult>[];
     final seen = <String>{};
-    for (final r in rows) {
-      if (!seen.add(r.read<String>('stable_id'))) continue;
-      final lemma = r.read<String>('lemma');
-      final distance = boundedDamerauLevenshtein(
-          folded, r.read<String>('folded_lemma'),
-          maxDistance: maxFuzzyDistance);
-      if (distance == 0 || distance > maxFuzzyDistance) continue;
-      // Exact-diacritic spellings sort ahead of folded-only ones (5.7).
-      final rawDistance = boundedDamerauLevenshtein(qLower, lemma.toLowerCase(),
-          maxDistance: 1 << 20);
-      final id = StableId(r.read<String>('stable_id'));
-      out.add(SearchResult(
-        entityType: SearchEntityType.lexeme,
-        matchedField: MatchedField.headword,
-        matchKind: MatchKind.fuzzy,
-        stableId: id,
-        lexemeId: id,
-        headword: lemma,
-        gloss: _short(r.readNullable<String>('gloss')),
-        languageCode: LanguageCode(r.read<String>('language_code')),
-        score: distance + rawDistance / 1000,
-      ));
+    void collect(List<QueryRow> rows) {
+      for (final r in rows) {
+        if (!seen.add(r.read<String>('stable_id'))) continue;
+        final lemma = r.read<String>('lemma');
+        final distance = boundedDamerauLevenshtein(
+            folded, r.read<String>('folded_lemma'),
+            maxDistance: maxFuzzyDistance);
+        if (distance == 0 || distance > maxFuzzyDistance) continue;
+        final lemmaFolded = r.read<String>('folded_lemma');
+        // Tie-breaks within one edit distance; together they stay below 0.5
+        // so the edit distance always decides first.
+        var tie = 0.0;
+        // Exact-diacritic spellings sort ahead of folded-only ones (5.7).
+        // Only meaningful when the query itself carries diacritics.
+        if (qLower != folded) {
+          final rawDistance = boundedDamerauLevenshtein(
+              qLower, lemma.toLowerCase(),
+              maxDistance: 4);
+          tie += rawDistance * 0.1;
+        }
+        // A lowercase query is more likely a common word than an acronym.
+        if (q == qLower && lemma != lemma.toLowerCase()) tie += 0.05;
+        // Typos rarely change the first letter.
+        if (lemmaFolded.isNotEmpty &&
+            folded.isNotEmpty &&
+            lemmaFolded.runes.first != folded.runes.first) {
+          tie += 0.02;
+        }
+        // Swapped letters are the most common typing slip: prefer lemmas
+        // made of the same letters as the query.
+        if (!_sameLetters(lemmaFolded, folded)) tie += 0.01;
+        tie += min((lemmaFolded.length - folded.length).abs(), 9) * 0.001;
+        final id = StableId(r.read<String>('stable_id'));
+        out.add(SearchResult(
+          entityType: SearchEntityType.lexeme,
+          matchedField: MatchedField.headword,
+          matchKind: MatchKind.fuzzy,
+          stableId: id,
+          lexemeId: id,
+          headword: lemma,
+          gloss: _short(r.readNullable<String>('gloss')),
+          languageCode: LanguageCode(r.read<String>('language_code')),
+          score: distance + tie,
+        ));
+      }
+    }
+
+    collect(await byEdits());
+    final lemmas = {for (final r in out) r.headword.toLowerCase()};
+    if (lemmas.length < limit && grams.isNotEmpty) {
+      collect(await byTrigrams());
     }
     return out;
   }
@@ -337,6 +448,10 @@ final class KnowledgeSearchEngine implements SearchEngine {
     if (source != null) {
       where.write(' AND l.language_code = ?');
       vars.add(source.tag);
+    } else {
+      // The lexeme indexes lead with language_code; naming every language
+      // lets SQLite use them for folded_lemma ranges instead of scanning.
+      where.write(' AND l.language_code IN (SELECT code FROM language)');
     }
     if (target != null) {
       where.write(' AND EXISTS (SELECT 1 FROM translation ft '
@@ -360,9 +475,11 @@ final class KnowledgeSearchEngine implements SearchEngine {
 
   String _short(String? text) {
     if (text == null) return '';
-    return text.length <= _glossMax ? text : '${text.substring(0, _glossMax - 1)}…';
+    return text.length <= _glossMax
+        ? text
+        : '${text.substring(0, _glossMax - 1)}…';
   }
 
-  Future<List<QueryRow>> _select(String sql, List<Object> vars) =>
-      _db.customSelect(sql, variables: [for (final v in vars) Variable(v)]).get();
+  Future<List<QueryRow>> _select(String sql, List<Object> vars) => _db
+      .customSelect(sql, variables: [for (final v in vars) Variable(v)]).get();
 }
