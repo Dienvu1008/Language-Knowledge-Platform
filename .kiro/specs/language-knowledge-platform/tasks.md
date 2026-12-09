@@ -437,7 +437,25 @@ comment `// Feature: language-knowledge-platform, Property N: <title>`.
 
 - [x] 18. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
-
+- [x] 19. Real-data quality and speed fixes (found with the SDK examples on Dataset_Release 2026.12.08)
+  - [x] 19.1 Recognise multiword headwords when tokenizing in the SDK
+    - Add a read of every lemma containing a space, per language, to `KnowledgeRepositories` in `lexicon_data`
+    - In `LexiconSdkBuilder.openFiles`, pass those lemmas to `registerBuiltInStrategies` as the English and Vietnamese multiword lookups, so "xe đạp" and "look up" stay one token
+    - Measure the extra memory and open time on the real release and record them
+    - _Requirements: 6.1, 6.2, 6.4_
+  - [x] 19.2 Order ambiguous lookups sensibly when context does not decide
+    - In `DefaultLookupEngine`, when context relevance ties, rank the lexeme with more senses first, keeping multiword candidates first
+    - Add a unit test with tied relevance
+    - _Requirements: 6.5_
+  - [x] 19.3 Bound translation and definition matches for very common words
+    - In `KnowledgeSearchEngine._translations` and `_definitions`, cap the FTS5 candidates before `bm25` ranking so common terms ("người", "interested in") do not score every match; keep exact headword matches first
+    - Add a regression test that the exact headword still ranks first under the cap
+    - _Requirements: 5.1, 5.8, 5.12_
+  - [x] 19.4 Re-measure on the real release and update status
+    - Run `/bench` of `packages/lexicon_sdk/example/dictionary_cli.dart` on the 2026.12.08 release before and after, and record the numbers in `docs/implementation-status.md`
+    - _Requirements: 5.12, 6.12, 18.9_
+- [-] 20. Checkpoint - Ensure all tests pass after the real-data fixes
+  - Ensure all tests pass, ask the user if questions arise.
 ## Notes
 
 - Task 3 is a hard stop. It must be approved by the user when reached, even if approval was given in advance (Requirement 19.9).
@@ -492,7 +510,10 @@ comment `// Feature: language-knowledge-platform, Property N: <title>`.
     { "id": 38, "tasks": ["16.2"] },
     { "id": 39, "tasks": ["17.1"] },
     { "id": 40, "tasks": ["17.2"] },
-    { "id": 41, "tasks": ["18"] }
+    { "id": 41, "tasks": ["18"] },
+    { "id": 42, "tasks": ["19.1", "19.2", "19.3"] },
+    { "id": 43, "tasks": ["19.4"] },
+    { "id": 44, "tasks": ["20"] }
   ]
 }
 ```

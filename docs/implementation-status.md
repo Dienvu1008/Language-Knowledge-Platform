@@ -78,7 +78,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 5.9 structured results | complete | `P/lexicon_search/test/property_result_structure_test.dart` |
 | 5.10 language filters | complete | `P/lexicon_search/test/search_unit_test.dart` (language filters group) |
 | 5.11 offline | complete | `P/lexicon_sdk/test/offline_test.dart` |
-| 5.12 100k Lexemes, 100 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: search p95 13.5 ms, autocomplete p95 20.5 ms. One device only; not an automated pass/fail test. CI runs only the smoke benchmark `tool/benchmark_smoke.dart`. On the real 1.6M-lexeme release (SSD, warm): search median 15 ms, max 114 ms over 17 queries; autocomplete max 3 ms (`docs/releases/2026.12.08.md`). Regression tests for the fixes this needed: `P/lexicon_search/test/search_real_data_regression_test.dart`, `P/lexicon_search/test/search_folded_collision_test.dart` |
+| 5.12 100k Lexemes, 100 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: search p95 13.5 ms, autocomplete p95 20.5 ms. One device only; not an automated pass/fail test. CI runs only the smoke benchmark `tool/benchmark_smoke.dart`. On the real 1.6M-lexeme release (SSD, warm): search median 15 ms, max 114 ms over 17 queries; autocomplete max 3 ms (`docs/releases/2026.12.08.md`). Regression tests for the fixes this needed: `P/lexicon_search/test/search_real_data_regression_test.dart`, `P/lexicon_search/test/search_folded_collision_test.dart`. Task 19.3 (FTS ranking before joins, no trigram step for phrases): "người" ~460 -> 44 ms, "interested in" 299 -> 26 ms; `dictionary_cli.dart` `/bench` warm pass, 75 searches: median 7.1 ms, p95 79.8 ms, max 261 ms (before the fixes, first run: median 33.8 ms, p95 558 ms, max 8,644 ms). Test: `P/lexicon_search/test/search_common_terms_test.dart` |
 | 5.13 empty query | complete | `P/lexicon_search/test/property_empty_query_test.dart` |
 
 ### Requirement 6: Interactive lookup
@@ -87,14 +87,14 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 |---|---|---|
 | 6.1, 6.2 tokenisation | complete | `P/lexicon_interactive_text/test/property_tokenization_test.dart`, `P/lexicon_interactive_text/test/lookup_unit_test.dart`, `P/lexicon_interactive_text/test/language_strategies_test.dart` |
 | 6.3 `lookupToken` | complete | `P/lexicon_interactive_text/test/lookup_engine_test.dart` |
-| 6.4 multiword first | complete | `P/lexicon_interactive_text/test/property_multiword_preference_test.dart` |
-| 6.5 ambiguity | complete | `P/lexicon_interactive_text/test/property_ambiguous_lookup_test.dart` |
+| 6.4 multiword first | complete | `P/lexicon_interactive_text/test/property_multiword_preference_test.dart`; in the SDK the release's multiword headwords feed the tokenizers (task 19.1, `P/lexicon_sdk/test/multiword_tokenize_test.dart`): "xe đạp", "buổi sáng", "look up", "give up" stay one token on the 2026.12.08 release, at the cost of ~1.1-1.3 s extra open time and 90-175 MB extra RSS (327,207 English and 44,109 Vietnamese expressions, filtered to the tokenizers' 6 and 4 word limits); `openFiles(loadMultiwordHeadwords: false)` turns it off |
+| 6.5 ambiguity | complete | `P/lexicon_interactive_text/test/property_ambiguous_lookup_test.dart`; ties in context relevance put the lexeme with more senses first (task 19.2, `P/lexicon_interactive_text/test/lookup_sense_count_test.dart`), and function words do not count as context (`P/lexicon_interactive_text/test/lookup_stop_words_test.dart`) |
 | 6.6 lemma resolution | complete | `P/lexicon_interactive_text/test/property_lemma_resolution_test.dart` |
 | 6.7, 6.8 context preserved, five kinds | complete | `P/lexicon_interactive_text/test/property_context_preservation_test.dart` |
 | 6.9 not found | complete | `P/lexicon_interactive_text/test/property_not_found_test.dart` |
 | 6.10 no AI invoked | complete | `P/lexicon_sdk/test/property_ai_isolation_test.dart` |
 | 6.11 no Flutter | complete | `test/check_layering_property_test.dart`, `tool/check_layering.dart` |
-| 6.12 100k Lexemes, 50 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: lookup p95 0.294 ms. One device only |
+| 6.12 100k Lexemes, 50 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: lookup p95 0.294 ms. One device only. Real 2026.12.08 release, `/bench` warm pass: lookup median 2.3 ms, p95 5.5 ms over 57 calls |
 | 6.13 latency target applies only at exactly 100,000 Lexemes | n/a | Scoping clause with no behavior to test. The benchmark uses exactly 100,000 Lexemes |
 
 ### Requirement 7: Lookup session

@@ -1824,6 +1824,68 @@
         "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
         "timestamp": 1796444485168
       }
+    ],
+    "19.1 Recognise multiword headwords when tokenizing in the SDK": [
+      {
+        "executionId": "57c1bfd5-e548-4632-891b-d865a7952646",
+        "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
+        "timestamp": 1796804687469
+      },
+      {
+        "executionId": "57c1bfd5-e548-4632-891b-d865a7952646",
+        "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
+        "timestamp": 1796805144492
+      }
+    ],
+    "19.2 Order ambiguous lookups sensibly when context does not decide": [
+      {
+        "executionId": "57c1bfd5-e548-4632-891b-d865a7952646",
+        "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
+        "timestamp": 1796805145610
+      },
+      {
+        "executionId": "57c1bfd5-e548-4632-891b-d865a7952646",
+        "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
+        "timestamp": 1796805234515
+      }
+    ],
+    "19.3 Bound translation and definition matches for very common words": [
+      {
+        "executionId": "57c1bfd5-e548-4632-891b-d865a7952646",
+        "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
+        "timestamp": 1796805235346
+      },
+      {
+        "executionId": "57c1bfd5-e548-4632-891b-d865a7952646",
+        "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
+        "timestamp": 1796805502958
+      }
+    ],
+    "19.4 Re-measure on the real release and update status": [
+      {
+        "executionId": "57c1bfd5-e548-4632-891b-d865a7952646",
+        "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
+        "timestamp": 1796805503536
+      },
+      {
+        "executionId": "57c1bfd5-e548-4632-891b-d865a7952646",
+        "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
+        "timestamp": 1796805591226
+      }
+    ],
+    "19. Real-data quality and speed fixes (found with the SDK examples on Dataset_Release 2026.12.08)": [
+      {
+        "executionId": "57c1bfd5-e548-4632-891b-d865a7952646",
+        "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
+        "timestamp": 1796805591603
+      }
+    ],
+    "20. Checkpoint - Ensure all tests pass after the real-data fixes": [
+      {
+        "executionId": "57c1bfd5-e548-4632-891b-d865a7952646",
+        "chatSessionId": "sess_ef954235-5ece-46d1-9e07-8a38f33d30c1",
+        "timestamp": 1796805592714
+      }
     ]
   }
 }
