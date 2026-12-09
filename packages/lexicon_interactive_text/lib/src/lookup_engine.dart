@@ -223,12 +223,20 @@ final class DefaultLookupEngine implements LookupEngine {
       await add(forms, LookupMatchKind.inflectedForm);
     }
 
-    // Multiword entries stay first; the rest is ordered by relevance (stable).
+    // Multiword entries stay first; the rest is ordered by relevance. When
+    // the context does not decide, the lexeme with more senses comes first:
+    // a word's common use usually has the most senses (the pronoun "tôi"
+    // before the verb "tôi" "to temper"), while repository order is
+    // effectively arbitrary. Remaining ties keep repository order.
     final indexed = [for (var i = 0; i < found.length; i++) (found[i], i)];
     final tail = indexed.skip(multiwordCount).toList()
-      ..sort((a, b) => b.$1.relevance != a.$1.relevance
-          ? b.$1.relevance.compareTo(a.$1.relevance)
-          : a.$2.compareTo(b.$2));
+      ..sort((a, b) {
+        if (b.$1.relevance != a.$1.relevance) {
+          return b.$1.relevance.compareTo(a.$1.relevance);
+        }
+        final bySenses = b.$1.senses.length.compareTo(a.$1.senses.length);
+        return bySenses != 0 ? bySenses : a.$2.compareTo(b.$2);
+      });
     final ordered = [...found.take(multiwordCount), for (final t in tail) t.$1];
 
     final senseCount = ordered.fold<int>(0, (n, c) => n + c.senses.length);

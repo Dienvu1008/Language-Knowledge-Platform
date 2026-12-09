@@ -54,11 +54,11 @@ void main() {
     expect(r.candidates.first.senses.first.id.value, 'n1');
   });
 
-  test('with only function words around, repository order is kept', () async {
+  test('with only function words around, the lexeme with more senses '
+      'comes first (task 19.2)', () async {
     final r = await look('to the bank of');
-    expect(r.candidates.map((c) => c.lexeme.id.value), ['bank-v', 'bank-n']);
+    expect(r.candidates.map((c) => c.lexeme.id.value), ['bank-n', 'bank-v']);
   });
-
   test('Vietnamese function words are ignored too', () {
     expect(defaultStopWords['vi'], containsAll(['của', 'và', 'là']));
     expect(defaultStopWords['en'], isNot(contains('river')));
