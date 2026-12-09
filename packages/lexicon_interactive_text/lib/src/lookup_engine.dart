@@ -1,5 +1,7 @@
 import 'package:lexicon_core/lexicon_core.dart';
 
+import 'stop_words.dart';
+
 /// A lookup-able span of text (Requirement 6.1): surface text, character
 /// offsets and language.
 final class Token {
@@ -127,21 +129,31 @@ final class DefaultLookupEngine implements LookupEngine {
     required LanguageStrategyRegistry strategies,
     required LexemeRepository lexemes,
     required WordSenseRepository senses,
+    Map<String, Set<String>> stopWords = defaultStopWords,
   })  : _strategies = strategies,
         _lexemes = lexemes,
-        _senses = senses;
+        _senses = senses,
+        _stopWords = {for (final s in stopWords.values) ...s};
 
   final LanguageStrategyRegistry _strategies;
+
+  /// Function words of every configured language, ignored when scoring
+  /// senses against the surrounding text (glosses may be in a language other
+  /// than the text's). See [defaultStopWords].
+  final Set<String> _stopWords;
   final LexemeRepository _lexemes;
   final WordSenseRepository _senses;
 
-  static final RegExp _wordRe =
-      RegExp(r'[\p{L}\p{M}\p{N}]+', unicode: true);
+  static final RegExp _wordRe = RegExp(r'[\p{L}\p{M}\p{N}]+', unicode: true);
 
   @override
   List<Token> tokenize(String text, LanguageCode sourceLanguage) => [
         for (final s in _strategies.forLanguage(sourceLanguage).tokenize(text))
-          Token(text: s.text, start: s.start, end: s.end, language: sourceLanguage),
+          Token(
+              text: s.text,
+              start: s.start,
+              end: s.end,
+              language: sourceLanguage),
       ];
 
   @override
@@ -156,7 +168,8 @@ final class DefaultLookupEngine implements LookupEngine {
     final seen = <StableId>{};
 
     final contextWords = _words(strategy, surroundingText)
-      ..removeAll(_words(strategy, token.text));
+      ..removeAll(_words(strategy, token.text))
+      ..removeAll(_stopWords);
 
     Future<void> add(List<Lexeme> lexemes, LookupMatchKind kind) async {
       for (final lx in lexemes) {
@@ -165,7 +178,8 @@ final class DefaultLookupEngine implements LookupEngine {
         final scored = [
           for (var i = 0; i < senses.length; i++)
             (senses[i], _score(strategy, senses[i], contextWords), i),
-        ]..sort((a, b) => b.$2 != a.$2 ? b.$2.compareTo(a.$2) : a.$3.compareTo(b.$3));
+        ]..sort((a, b) =>
+            b.$2 != a.$2 ? b.$2.compareTo(a.$2) : a.$3.compareTo(b.$3));
         found.add(LookupCandidate(
           lexeme: lx,
           senses: [for (final s in scored) s.$1],
@@ -177,9 +191,12 @@ final class DefaultLookupEngine implements LookupEngine {
 
     Future<List<Lexeme>> byLemma(String text) async {
       final norm = strategy.normalize(text);
-      final out = [...await _lexemes.findByLemma(text, languageCode: sourceLanguage)];
+      final out = [
+        ...await _lexemes.findByLemma(text, languageCode: sourceLanguage)
+      ];
       if (norm != text) {
-        out.addAll(await _lexemes.findByLemma(norm, languageCode: sourceLanguage));
+        out.addAll(
+            await _lexemes.findByLemma(norm, languageCode: sourceLanguage));
       }
       return out;
     }
@@ -200,7 +217,8 @@ final class DefaultLookupEngine implements LookupEngine {
         ...await _lexemes.findByForm(token.text, languageCode: sourceLanguage)
       ];
       if (norm != token.text) {
-        forms.addAll(await _lexemes.findByForm(norm, languageCode: sourceLanguage));
+        forms.addAll(
+            await _lexemes.findByForm(norm, languageCode: sourceLanguage));
       }
       await add(forms, LookupMatchKind.inflectedForm);
     }
@@ -223,12 +241,16 @@ final class DefaultLookupEngine implements LookupEngine {
   }
 
   Set<String> _words(LanguageStrategy strategy, String text) => {
-        for (final m in _wordRe.allMatches(text)) strategy.normalize(m.group(0)!),
+        for (final m in _wordRe.allMatches(text))
+          strategy.normalize(m.group(0)!),
       };
 
-  int _score(LanguageStrategy strategy, WordSense sense, Set<String> contextWords) {
+  int _score(
+      LanguageStrategy strategy, WordSense sense, Set<String> contextWords) {
     if (contextWords.isEmpty) return 0;
-    return _words(strategy, sense.definitionText).intersection(contextWords).length;
+    return _words(strategy, sense.definitionText)
+        .intersection(contextWords)
+        .length;
   }
 
   /// Normalized text of the multiword span in [surroundingText] that contains
