@@ -31,6 +31,7 @@ Build config:
 {
   "version": "2024.06.01",
   "publishedAt": "2024-06-01T00:00:00Z",
+  "mergeLexemes": false,
   "sources": [{
     "adapter": "<registered adapter name>",
     "datasetVersion": "20240601",
@@ -45,6 +46,8 @@ Timestamps are read from the config, never from the clock.
 Several sources may use the same adapter; give each a distinct
 "options": {"sourceName": "..."} so their Stable_Identifiers do not collide.
 Every exclusion is written to <out>/validation_report.jsonl.
+"mergeLexemes": true merges lexemes with the same language, lemma and part
+of speech into one entry holding the senses of every source.
 ''';
 
 /// Runs the import CLI. Returns the process exit code.
@@ -131,7 +134,8 @@ Future<int> runImportCli(
     if (previousPath != null) {
       final file = File(previousPath);
       if (!file.existsSync()) {
-        throw FileSystemException('Previous release history not found', previousPath);
+        throw FileSystemException(
+            'Previous release history not found', previousPath);
       }
       previous = previousPath.toLowerCase().endsWith('.json')
           ? readPreviousRelease(file)
@@ -150,6 +154,7 @@ Future<int> runImportCli(
         ),
         previous: previous,
         batchSize: batchSize,
+        mergeLexemes: config['mergeLexemes'] as bool? ?? false,
         stagingDirectory: switch (opt('--staging-dir')) {
           final String d => Directory(d),
           null => null,

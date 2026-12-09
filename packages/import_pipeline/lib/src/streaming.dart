@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:lexicon_core/lexicon_core.dart';
@@ -9,6 +10,7 @@ import 'package:lexicon_data/src/knowledge/knowledge_database.dart'
     show KnowledgeDatabase;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
+import 'identifiers.dart';
 import 'license_gate.dart';
 import 'model.dart';
 import 'pipeline.dart';
@@ -70,6 +72,7 @@ final class StreamingImportPipeline {
     this.batchSize = 20000,
     this.sampleSize = 1000,
     this.stagingDirectory,
+    this.mergeLexemes = false,
     this.onProgress,
   }) : assert(batchSize > 0);
 
@@ -82,6 +85,10 @@ final class StreamingImportPipeline {
 
   /// Directory for the temporary staging database (default: system temp).
   final Directory? stagingDirectory;
+
+  /// Merge lexemes that share language, lemma and part of speech, across
+  /// and within sources (see [StreamingPublisher.mergeLexemes]).
+  final bool mergeLexemes;
   final void Function(StreamingProgress)? onProgress;
 
   Future<StreamingRunResult> run({
@@ -125,18 +132,21 @@ final class StreamingImportPipeline {
     void exclude(ValidationReportEntry e) {
       excluded++;
       if (sample.length < sampleSize) sample.add(e);
-      report.writeln(jsonEncode(
-          {'recordId': e.recordId, 'violatedConstraint': e.violatedConstraint}));
+      report.writeln(jsonEncode({
+        'recordId': e.recordId,
+        'violatedConstraint': e.violatedConstraint
+      }));
     }
 
-    final publisher =
-        StreamingPublisher(publishConfig, stagingDirectory: stagingDirectory);
+    final publisher = StreamingPublisher(publishConfig,
+        stagingDirectory: stagingDirectory, mergeLexemes: mergeLexemes);
     await publisher.open();
     final state = ValidationState();
     final enrich = enrichStage(policy: policy, previous: previous);
 
     try {
-      for (final (adapter, config, license) in accepted) {
+      for (var rank = 0; rank < accepted.length; rank++) {
+        final (adapter, config, license) = accepted[rank];
         var batch = <PipelineRecord>[];
         var read = 0;
         Future<void> flush() async {
@@ -146,7 +156,7 @@ final class StreamingImportPipeline {
           records = validateBatch(records, context, state);
           records = await enrich(records, context);
           context.validationReport.forEach(exclude);
-          publisher.add(records);
+          publisher.add(records, sourceRank: rank);
           batch = <PipelineRecord>[];
           onProgress?.call(StreamingProgress(
             sourceName: adapter.sourceName,
@@ -208,14 +218,31 @@ String _canon(String raw) => switch (LanguageCode.parse(raw)) {
 /// index through the staging file. Duplicate Stable_Identifiers are resolved
 /// while sorting: the first occurrence is kept and the others are reported.
 final class StreamingPublisher {
-  StreamingPublisher(this.config, {Directory? stagingDirectory})
+  StreamingPublisher(this.config,
+      {Directory? stagingDirectory, this.mergeLexemes = false})
       : stagingDirectory = stagingDirectory ?? Directory.systemTemp;
 
   final PublishConfig config;
 
+  /// When true, lexemes with the same language, lemma and part of speech
+  /// become one lexeme with the Stable_Identifier [mergedLexemeId], whatever
+  /// source or etymology they came from. Its senses keep their own
+  /// identifiers and provenance and are renumbered: earlier sources first
+  /// (source order of the run), then each source's own order. Duplicate
+  /// pronunciations (same IPA and region) and duplicate lexeme-level
+  /// translations (same target language and text) are kept once. The merged
+  /// lexeme row takes the source record of its first contributor.
+  final bool mergeLexemes;
+
   /// Where the staging database lives. Defaults to the system temp
   /// directory; put it on a fast local disk for large sources.
   final Directory stagingDirectory;
+
+  /// Distinguishes this publisher's temporary files from those of other
+  /// publishers in the same process (e.g. concurrent test suites). Only temp
+  /// file names use it; the release bytes do not.
+  final String _token =
+      '${pid}_${DateTime.now().microsecondsSinceEpoch}_${Random().nextInt(1 << 30)}';
 
   File? _staging;
   sqlite.Database? _db;
@@ -226,8 +253,8 @@ final class StreamingPublisher {
   /// Records appended so far (duplicates are only removed by [finish]).
   int get recordCount => _records;
 
-  File _file(String name) => File(
-      '${config.outputDirectory.path}${Platform.pathSeparator}$name');
+  File _file(String name) =>
+      File('${config.outputDirectory.path}${Platform.pathSeparator}$name');
 
   static const _copyOrder = {
     'source_record': 'id',
@@ -253,7 +280,7 @@ final class StreamingPublisher {
     config.outputDirectory.createSync(recursive: true);
     stagingDirectory.createSync(recursive: true);
     final staging = _staging = File('${stagingDirectory.path}'
-        '${Platform.pathSeparator}lkp_staging_${_safe(config.version)}_$pid.sqlite');
+        '${Platform.pathSeparator}lkp_staging_${_safe(config.version)}_$_token.sqlite');
     if (staging.existsSync()) staging.deleteSync();
     // The release schema gives the column lists; the staging copies are
     // created from it without constraints or indexes.
@@ -267,7 +294,11 @@ final class StreamingPublisher {
     }
     db.execute('CREATE TABLE s_meta (stable_id TEXT, entity_type TEXT, '
         'source_key TEXT, fingerprint TEXT, update_history TEXT)');
+    db.execute(
+        'CREATE TABLE s_lexmap (old_id TEXT, new_id TEXT, rank INTEGER)');
     _stmts
+      ..['lexmap'] = db
+          .prepare('INSERT INTO s_lexmap (old_id, new_id, rank) VALUES (?,?,?)')
       ..['meta'] = db.prepare('INSERT INTO s_meta (stable_id, entity_type, '
           'source_key, fingerprint, update_history) VALUES (?,?,?,?,?)')
       ..['source'] = db.prepare(
@@ -298,8 +329,9 @@ final class StreamingPublisher {
           'relation_type, source_record_id) VALUES (?,?,?,?,?)');
   }
 
-  /// Appends one enriched batch.
-  void add(List<PipelineRecord> records) {
+  /// Appends one enriched batch. [sourceRank] is the position of the
+  /// records' source in the run; it orders merged senses.
+  void add(List<PipelineRecord> records, {int sourceRank = 0}) {
     final db = _db!;
     db.execute('BEGIN');
     try {
@@ -339,13 +371,14 @@ final class StreamingPublisher {
         final stmt = _stmts[r.entityType]!;
         switch (r.entityType) {
           case EntityTypes.lexeme:
-            stmt.execute([
+            final lemma = _str(r, 'lemma');
+            final lang = lc(null);
+            final pos = _optStr(r, 'partOfSpeech');
+            stmt.execute([id, lemma, _str(r, 'foldedLemma'), lang, pos, src]);
+            _stmts['lexmap']!.execute([
               id,
-              _str(r, 'lemma'),
-              _str(r, 'foldedLemma'),
-              lc(null),
-              _optStr(r, 'partOfSpeech'),
-              src,
+              mergeLexemes ? mergedLexemeId(lang, pos ?? '', lemma).value : id,
+              sourceRank,
             ]);
           case EntityTypes.wordSense:
             stmt.execute([
@@ -436,9 +469,11 @@ final class StreamingPublisher {
       final wanted = {...config.idRemap.keys, ...config.idRemap.values};
       final present = {
         for (final row in staging.select(
-            'SELECT DISTINCT stable_id FROM s_meta WHERE stable_id IN '
+            'SELECT stable_id FROM s_meta WHERE entity_type <> ? AND '
+            'stable_id IN (${List.filled(wanted.length, '?').join(',')}) '
+            'UNION SELECT new_id FROM s_lexmap WHERE new_id IN '
             '(${List.filled(wanted.length, '?').join(',')})',
-            wanted.toList()))
+            [EntityTypes.lexeme, ...wanted, ...wanted]))
           row.columnAt(0) as String,
       };
       for (final e in config.idRemap.entries) {
@@ -465,8 +500,8 @@ final class StreamingPublisher {
         final row = cursor.current;
         final id = row.columnAt(0) as String;
         if (id == previousId) continue;
-        digestIn.add(utf8.encode(
-            '${previousId == null ? '' : '\n'}$id:${row.columnAt(1)}'));
+        digestIn.add(utf8
+            .encode('${previousId == null ? '' : '\n'}$id:${row.columnAt(1)}'));
         previousId = id;
       }
     } finally {
@@ -482,7 +517,7 @@ final class StreamingPublisher {
     // building FTS indexes reads back their own segments, which is slow on a
     // spinning disk.
     File work(String name) => File('${stagingDirectory.path}'
-        '${Platform.pathSeparator}lkp_build_${pid}_$name');
+        '${Platform.pathSeparator}lkp_build_${_token}_$name');
     final base = 'knowledge_${_safe(config.version)}';
     final dbFile = _file('$base.sqlite');
     final buildFile = work('$base.sqlite');
@@ -512,10 +547,7 @@ final class StreamingPublisher {
         insLang.execute([c, c]);
       }
       insLang.dispose();
-      for (final e in _copyOrder.entries) {
-        db.execute('INSERT OR IGNORE INTO main.${e.key} '
-            'SELECT * FROM staging.s_${e.key} ORDER BY ${e.value}, rowid');
-      }
+      _copyRecords(db);
       // Rows were inserted in Stable_Identifier order, so rowid order is
       // Stable_Identifier order.
       db.execute('INSERT INTO lexeme_fts (stable_id, lemma, folded_lemma) '
@@ -533,7 +565,11 @@ final class StreamingPublisher {
       db.execute(
           'INSERT INTO dataset_release (version, checksum, published_at) '
           'VALUES (?,?,?)',
-          [config.version, digestOut.value.toString(), _secs(config.publishedAt)]);
+          [
+            config.version,
+            digestOut.value.toString(),
+            _secs(config.publishedAt)
+          ]);
       final remap = config.idRemap.keys.toList()..sort();
       for (final k in remap) {
         db.execute(
@@ -542,7 +578,8 @@ final class StreamingPublisher {
             [k, config.idRemap[k], config.version]);
       }
       int count(String table) =>
-          db.select('SELECT count(*) FROM main.$table').first.columnAt(0) as int;
+          db.select('SELECT count(*) FROM main.$table').first.columnAt(0)
+              as int;
       for (final e in _countTables.entries) {
         counts[e.key] = count(e.value);
       }
@@ -618,6 +655,85 @@ final class StreamingPublisher {
     );
   }
 
+  /// Copies the staging tables into the attached release in
+  /// Stable_Identifier order, applying the lexeme map (identity unless
+  /// [mergeLexemes]). `INSERT OR IGNORE` keeps the first occurrence of a
+  /// duplicate identifier.
+  void _copyRecords(sqlite.Database db) {
+    db.execute('CREATE TEMP TABLE lexmap (old_id TEXT NOT NULL PRIMARY KEY, '
+        'new_id TEXT NOT NULL, rank INTEGER NOT NULL) WITHOUT ROWID');
+    db.execute('INSERT OR IGNORE INTO temp.lexmap '
+        'SELECT old_id, new_id, rank FROM staging.s_lexmap ORDER BY rowid');
+    String mapped(String column) => 'coalesce((SELECT m.new_id FROM '
+        'temp.lexmap m WHERE m.old_id = $column), $column)';
+
+    db.execute('INSERT OR IGNORE INTO main.source_record '
+        'SELECT * FROM staging.s_source_record ORDER BY id, rowid');
+    db.execute('INSERT OR IGNORE INTO main.lexeme (stable_id, lemma, '
+        'folded_lemma, language_code, part_of_speech, source_record_id) '
+        'SELECT m.new_id, l.lemma, l.folded_lemma, l.language_code, '
+        'l.part_of_speech, l.source_record_id FROM staging.s_lexeme l '
+        'JOIN temp.lexmap m ON m.old_id = l.stable_id '
+        'ORDER BY m.new_id, m.rank, l.stable_id, l.rowid');
+    db.execute('INSERT OR IGNORE INTO main.lexeme_form '
+        'SELECT f.stable_id, ${mapped('f.lexeme_id')}, f.form_text, f.kind '
+        'FROM staging.s_lexeme_form f ORDER BY f.stable_id, f.rowid');
+    if (mergeLexemes) {
+      db.execute('INSERT OR IGNORE INTO main.word_sense '
+          'SELECT stable_id, lexeme_id, definition_text, '
+          'definition_language_code, sense_order, source_record_id FROM ('
+          'SELECT w.stable_id, coalesce(m.new_id, w.lexeme_id) AS lexeme_id, '
+          'w.definition_text, w.definition_language_code, '
+          'row_number() OVER (PARTITION BY coalesce(m.new_id, w.lexeme_id) '
+          'ORDER BY coalesce(m.rank, 0), w.lexeme_id, w.sense_order, '
+          'w.stable_id) - 1 AS sense_order, w.source_record_id '
+          'FROM staging.s_word_sense w '
+          'LEFT JOIN temp.lexmap m ON m.old_id = w.lexeme_id '
+          'WHERE w.rowid IN (SELECT min(rowid) FROM staging.s_word_sense '
+          'GROUP BY stable_id)) ORDER BY stable_id');
+      db.execute('INSERT OR IGNORE INTO main.translation '
+          'SELECT stable_id, word_sense_id, lexeme_id, sense_unknown, '
+          'target_text, folded_target_text, target_language_code, '
+          'source_record_id FROM (SELECT t.*, row_number() OVER ('
+          'PARTITION BY CASE WHEN t.sense_unknown = 1 THEN t.lexeme_id '
+          'ELSE t.stable_id END, t.target_language_code, t.target_text '
+          'ORDER BY t.rank, t.stable_id) AS n FROM (SELECT x.stable_id, '
+          'x.word_sense_id, coalesce(m.new_id, x.lexeme_id) AS lexeme_id, '
+          'x.sense_unknown, x.target_text, x.folded_target_text, '
+          'x.target_language_code, x.source_record_id, '
+          'coalesce(m.rank, 0) AS rank FROM staging.s_translation x '
+          'LEFT JOIN temp.lexmap m ON m.old_id = x.lexeme_id) t) '
+          'WHERE n = 1 ORDER BY stable_id');
+      db.execute('INSERT OR IGNORE INTO main.pronunciation '
+          'SELECT stable_id, lexeme_id, lexeme_form_id, ipa, region, '
+          'audio_asset_ref, source_record_id FROM (SELECT p.stable_id, '
+          'coalesce(m.new_id, p.lexeme_id) AS lexeme_id, p.lexeme_form_id, '
+          'p.ipa, p.region, '
+          'p.audio_asset_ref, p.source_record_id, row_number() OVER ('
+          'PARTITION BY coalesce(m.new_id, p.lexeme_id), p.ipa, '
+          "coalesce(p.region, '') ORDER BY coalesce(m.rank, 0), "
+          'p.stable_id) AS n FROM staging.s_pronunciation p '
+          'LEFT JOIN temp.lexmap m ON m.old_id = p.lexeme_id) '
+          'WHERE n = 1 ORDER BY stable_id');
+    } else {
+      db.execute('INSERT OR IGNORE INTO main.word_sense '
+          'SELECT * FROM staging.s_word_sense ORDER BY stable_id, rowid');
+      db.execute('INSERT OR IGNORE INTO main.translation '
+          'SELECT * FROM staging.s_translation ORDER BY stable_id, rowid');
+      db.execute('INSERT OR IGNORE INTO main.pronunciation '
+          'SELECT * FROM staging.s_pronunciation ORDER BY stable_id, rowid');
+    }
+    db.execute('INSERT OR IGNORE INTO main.example_sentence '
+        'SELECT e.stable_id, e.word_sense_id, ${mapped('e.lexeme_id')}, '
+        'e.sentence_text, e.language_code, e.source_record_id '
+        'FROM staging.s_example_sentence e ORDER BY e.stable_id, e.rowid');
+    db.execute('INSERT OR IGNORE INTO main.word_relation '
+        'SELECT r.stable_id, ${mapped('r.from_lexeme_id')}, '
+        '${mapped('r.to_lexeme_id')}, r.relation_type, r.source_record_id '
+        'FROM staging.s_word_relation r ORDER BY r.stable_id, r.rowid');
+    db.execute('DROP TABLE temp.lexmap');
+  }
+
   /// Closes and deletes the staging database. Safe to call more than once.
   void discardStaging() {
     for (final s in _stmts.values) {
@@ -631,13 +747,22 @@ final class StreamingPublisher {
     if (stagingDirectory.existsSync()) {
       for (final e in stagingDirectory.listSync()) {
         if (e is File &&
-            e.uri.pathSegments.last.startsWith('lkp_build_${pid}_')) {
+            e.uri.pathSegments.last.startsWith('lkp_build_${_token}_')) {
           e.deleteSync();
         }
       }
     }
   }
 }
+
+/// Stable_Identifier of a merged lexeme (see [StreamingPublisher.mergeLexemes]).
+/// Derived from content only, so it does not change when a source is added
+/// or removed.
+StableId mergedLexemeId(
+        String languageCode, String partOfSpeech, String lemma) =>
+    stableIdFor(
+        'merged', EntityTypes.lexeme, '$languageCode/$partOfSpeech/$lemma');
+
 /// Moves [from] to [to]: a rename on the same volume, otherwise a sequential
 /// copy followed by deleting [from].
 Future<void> _moveInto(File from, File to) async {
