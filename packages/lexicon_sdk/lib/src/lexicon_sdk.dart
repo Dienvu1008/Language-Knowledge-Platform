@@ -142,7 +142,8 @@ final class LexiconSdk {
 
   // --- Speech -------------------------------------------------------------
 
-  Future<Result<SpeechResult, LkpError>> speak(String text, LanguageCode language,
+  Future<Result<SpeechResult, LkpError>> speak(
+      String text, LanguageCode language,
       {String? voiceId, double? rate}) {
     final t = _tts;
     if (t == null) return Future.value(unavailable(SdkCapability.tts));
@@ -260,7 +261,8 @@ final class LexiconSdk {
   Future<Result<bool, LkpError>> hasConsent(String providerName) {
     final c = _consent;
     if (c == null) return Future.value(unavailable(SdkCapability.ai));
-    return guardValue(_logger, SdkCapability.ai, () => c.hasConsent(providerName));
+    return guardValue(
+        _logger, SdkCapability.ai, () => c.hasConsent(providerName));
   }
 
   Future<Result<void, LkpError>> grantConsent(String providerName,
@@ -299,7 +301,8 @@ final class _ConsentGate implements AiConsentGate {
   _ConsentGate(this._store);
   final ConsentStore _store;
   @override
-  Future<bool> hasConsent(String providerName) => _store.hasConsent(providerName);
+  Future<bool> hasConsent(String providerName) =>
+      _store.hasConsent(providerName);
 }
 
 /// Composes registered capabilities into a [LexiconSdk].
@@ -372,9 +375,16 @@ final class LexiconSdkBuilder {
   ///
   /// Learning needs both databases; with only one given, learning is
   /// unavailable.
+  ///
+  /// Unless language strategies were set with [withLanguageStrategies], the
+  /// English and Vietnamese tokenizers are given every multiword headword of
+  /// the Knowledge_Database ([loadMultiwordHeadwords]), so "look up" or
+  /// "xe đạp" stay one token. On the 2026.12.08 release that is about 370,000
+  /// expressions, read once when opening.
   Future<Result<LexiconSdk, LkpError>> openFiles({
     File? knowledgeDatabase,
     File? userDatabase,
+    bool loadMultiwordHeadwords = true,
   }) async {
     final opened = <Future<void> Function()>[];
     Future<void> closeOpened() async {
@@ -429,6 +439,9 @@ final class LexiconSdkBuilder {
           wordRelations: repos.wordRelations,
         );
         _search ??= KnowledgeSearchEngine(kdb!);
+        if (_strategies == null && loadMultiwordHeadwords && _lookup == null) {
+          _strategies = await _strategiesWithHeadwords(repos);
+        }
         _lookup ??= DefaultLookupEngine(
           strategies: _strategies ??= _defaultStrategies(),
           lexemes: repos.lexemes,
@@ -454,6 +467,30 @@ final class LexiconSdkBuilder {
       return Failure(DatabaseOpenError(
           'Could not open the databases (${e.runtimeType}).'));
     }
+  }
+
+  /// Built-in strategies whose multiword lookups are the release's multiword
+  /// headwords, normalized the same way the tokenizers normalize text.
+  static Future<LanguageStrategyRegistry> _strategiesWithHeadwords(
+      KnowledgeRepositories repos) async {
+    Future<MultiwordLookup> lookupFor(
+        String tag, LanguageStrategy strategy, int maxWords) async {
+      final lemmas =
+          await repos.multiwordLemmas(LanguageCode(tag), maxWords: maxWords);
+      return multiwordLookupFromSet(
+          {for (final l in lemmas) strategy.normalize(l)});
+    }
+
+    final english = EnglishStrategy();
+    final vietnamese = VietnameseStrategy();
+    final registry = LanguageStrategyRegistry();
+    registerBuiltInStrategies(
+      registry,
+      englishLookup: await lookupFor('en', english, english.maxWords),
+      vietnameseLookup:
+          await lookupFor('vi', vietnamese, vietnamese.maxWords),
+    );
+    return registry;
   }
 
   static LanguageStrategyRegistry _defaultStrategies() {

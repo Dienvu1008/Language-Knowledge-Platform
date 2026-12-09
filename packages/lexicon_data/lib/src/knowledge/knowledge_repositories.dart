@@ -65,6 +65,25 @@ final class KnowledgeRepositories {
   }
 
   Future<void> close() => _db.close();
+
+  /// Every distinct lemma of [language] that contains a space, i.e. the
+  /// multiword headwords (phrasal verbs, compounds, Vietnamese multi-syllable
+  /// words). Tokenizers use them to keep such expressions as one token
+  /// (Requirement 6.4). One covering-index scan of the language's lexemes.
+  /// With [maxWords], longer expressions (which a tokenizer limited to that
+  /// many words could never match) are left out.
+  Future<List<String>> multiwordLemmas(LanguageCode language,
+      {int? maxWords}) async {
+    final rows = await _db.customSelect(
+        "SELECT DISTINCT lemma FROM lexeme WHERE language_code = ? "
+        "AND instr(lemma, ' ') > 0"
+        "${maxWords == null ? '' : " AND length(lemma) - length(replace(lemma, ' ', '')) < ?"}",
+        variables: [
+          Variable(language.tag),
+          if (maxWords != null) Variable(maxWords),
+        ]).get();
+    return [for (final r in rows) r.read<String>('lemma')];
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -74,8 +93,7 @@ final class KnowledgeRepositories {
 Future<List<QueryRow>> _query(
     KnowledgeDatabase db, String sql, List<Object> args) {
   return db
-      .customSelect(sql, variables: [for (final a in args) Variable(a)])
-      .get();
+      .customSelect(sql, variables: [for (final a in args) Variable(a)]).get();
 }
 
 StableId _id(QueryRow r, String col) => StableId(r.read<String>(col));
@@ -85,8 +103,7 @@ StableId? _idOrNull(QueryRow r, String col) {
   return v == null ? null : StableId(v);
 }
 
-LanguageCode _lang(QueryRow r, String col) =>
-    LanguageCode(r.read<String>(col));
+LanguageCode _lang(QueryRow r, String col) => LanguageCode(r.read<String>(col));
 
 Future<List<MediaAsset>> _media(KnowledgeDatabase db, StableId entity) async {
   final rows = await _query(
@@ -205,8 +222,8 @@ final class _LexemeRepositoryImpl implements LexemeRepository {
           id: _id(r, 'stable_id'),
           lexemeId: _id(r, 'lexeme_id'),
           formText: r.read<String>('form_text'),
-          kind: _enumByName(
-              LexemeFormKind.values, r.read<String>('kind'), LexemeFormKind.lemma),
+          kind: _enumByName(LexemeFormKind.values, r.read<String>('kind'),
+              LexemeFormKind.lemma),
           sourceRecordId: _id(r, 'source_record_id'),
         )
     ];
@@ -229,8 +246,8 @@ final class _LexemeRepositoryImpl implements LexemeRepository {
 
   @override
   Future<SourceRecord?> getSourceRecord(StableId sourceRecordId) async {
-    final rows = await _query(
-        _db, 'SELECT * FROM source_record WHERE id = ?', [sourceRecordId.value]);
+    final rows = await _query(_db, 'SELECT * FROM source_record WHERE id = ?',
+        [sourceRecordId.value]);
     if (rows.isEmpty) return null;
     final r = rows.first;
     final origin = _enumByName(ContentOrigin.values,
@@ -362,8 +379,8 @@ final class _PronunciationRepositoryImpl implements PronunciationRepository {
       ];
 
   @override
-  Future<List<Pronunciation>> getByLexeme(StableId lexemeId) async => _mapAll(
-      await _query(
+  Future<List<Pronunciation>> getByLexeme(StableId lexemeId) async =>
+      _mapAll(await _query(
           _db,
           'SELECT $_cols FROM pronunciation WHERE lexeme_id = ? '
           'ORDER BY stable_id',
