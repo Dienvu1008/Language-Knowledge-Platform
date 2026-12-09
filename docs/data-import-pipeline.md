@@ -53,4 +53,8 @@ Several sources may use the same adapter. Each needs its own
 `options.sourceName`, because Stable_Identifiers derive from the source name.
 The Kaikki adapter's options are documented on `KaikkiAdapter.fromOptions`.
 The first real release and its build config are in
-[releases/2026.12.05.md](releases/2026.12.05.md).
+[releases/2026.12.08.md](releases/2026.12.08.md).
+
+With `"mergeLexemes": true` in the build config, lexemes that share language,
+lemma and part of speech are merged into one entry across sources; see
+`StreamingPublisher.mergeLexemes` and `P/import_pipeline/test/lexeme_merge_test.dart`.

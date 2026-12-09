@@ -23,5 +23,5 @@
 | [adr/](adr/) | Architecture Decision Records |
 
 | [implementation-status.md](implementation-status.md) | Completed items and their test evidence |
-| [releases/](releases/2026.12.05.md) | Dataset_Release notes: sources, license, counts, checksums |
+| [releases/](releases/2026.12.08.md) | Dataset_Release notes: sources, license, counts, checksums |
 | [planning/](planning/README.md) | Task plans: Foundation, MVP, Post-MVP, Future |

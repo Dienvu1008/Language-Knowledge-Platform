@@ -62,7 +62,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 4.8 CLI without Flutter | complete | `P/import_pipeline/test/fixture_import_test.dart` (`runImportCli`), entry point `P/import_pipeline/bin/import.dart` |
 | 4.9 determinism | complete | `P/import_pipeline/test/property_import_determinism_test.dart`, `P/import_pipeline/test/publish_test.dart` |
 | 4.10, 4.11 source assessment and license documentation | doc-only | `docs/data-sources-and-licensing.md` |
-| 4.12 import at least one source to produce the English-Vietnamese MVP release | complete (built, not yet published) | Dataset_Release 2026.12.05 built from the Kaikki English, Vietnamese and viwiktionary dumps: 1,712,752 lexemes, 2,083,110 senses, 0 records excluded. Release notes, counts and checksum: `docs/releases/2026.12.05.md`; build config: `docs/releases/2026.12.05.build.json`. Streaming import tested in `P/import_pipeline/test/streaming_pipeline_test.dart`, adapter options in `P/import_pipeline/test/kaikki_options_test.dart`. The release file is not committed (3.8 GB) and not yet published |
+| 4.12 import at least one source to produce the English-Vietnamese MVP release | complete | Dataset_Release 2026.12.08, published as GitHub release `data-2026.12.08`: built from the Kaikki English, Vietnamese and viwiktionary dumps with lexemes merged across sources; 1,563,456 lexemes, 2,083,110 senses, 0 records excluded. Notes, counts and checksums: `docs/releases/2026.12.08.md`; build config: `docs/releases/2026.12.08.build.json`. Tests: `P/import_pipeline/test/streaming_pipeline_test.dart`, `P/import_pipeline/test/lexeme_merge_test.dart`, `P/import_pipeline/test/kaikki_options_test.dart` |
 | 4.13, 4.14 incomplete license refuses import, no release | complete | `P/import_pipeline/test/property_missing_license_test.dart`, `P/import_pipeline/test/fixture_import_test.dart` ("a missing license is rejected and no records are published") |
 
 ### Requirement 5: Dictionary search
@@ -78,7 +78,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 5.9 structured results | complete | `P/lexicon_search/test/property_result_structure_test.dart` |
 | 5.10 language filters | complete | `P/lexicon_search/test/search_unit_test.dart` (language filters group) |
 | 5.11 offline | complete | `P/lexicon_sdk/test/offline_test.dart` |
-| 5.12 100k Lexemes, 100 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: search p95 13.5 ms, autocomplete p95 20.5 ms. One device only; not an automated pass/fail test. CI runs only the smoke benchmark `tool/benchmark_smoke.dart`. On the real 1.7M-lexeme release (SSD, warm): search median 15 ms, max 114 ms over 17 queries; autocomplete max 3 ms (`docs/releases/2026.12.05.md`). Regression tests for the fixes this needed: `P/lexicon_search/test/search_real_data_regression_test.dart`, `P/lexicon_search/test/search_folded_collision_test.dart` |
+| 5.12 100k Lexemes, 100 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: search p95 13.5 ms, autocomplete p95 20.5 ms. One device only; not an automated pass/fail test. CI runs only the smoke benchmark `tool/benchmark_smoke.dart`. On the real 1.6M-lexeme release (SSD, warm): search median 15 ms, max 114 ms over 17 queries; autocomplete max 3 ms (`docs/releases/2026.12.08.md`). Regression tests for the fixes this needed: `P/lexicon_search/test/search_real_data_regression_test.dart`, `P/lexicon_search/test/search_folded_collision_test.dart` |
 | 5.13 empty query | complete | `P/lexicon_search/test/property_empty_query_test.dart` |
 
 ### Requirement 6: Interactive lookup
@@ -264,7 +264,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 ## Open gaps
 
 1. CI runs on GitHub (`.github/workflows/ci.yml`) and passes, but `phase-gate` is not yet a required check in branch protection (18.12, 16.8).
-2. Dataset_Release 2026.12.05 is built but not published; publishing needs a decision on hosting and compression (4.12).
+2. Dataset_Release 2026.12.08 is published; it has no audio, word relations or lexeme forms yet (4.12).
 3. No grammar package (15.3), no widget tests for the reference client's TTS, save and history actions (17.3), and no real-device TTS test (9.1).
 4. Benchmarks cover one device (5.12, 6.12, 18.9).
 
