@@ -50,6 +50,14 @@ final class KnowledgeSearchEngine implements SearchEngine {
   static const int maxFuzzyDistance = 2;
   static const int _fuzzyCandidateLimit = 500;
 
+  /// FTS5 matches ranked by `bm25` and kept before joining to the entity
+  /// tables (task 19.3). Joining every match first made very common terms
+  /// slow: "người" occurs in tens of thousands of glosses (388 ms -> 32 ms on
+  /// the 2026.12.08 release). Language filters apply after the cap, so the
+  /// cap is generous; headword matches do not go through this path and
+  /// always keep their place ahead of definition and translation matches.
+  static int _ftsCandidates(int limit) => max(limit * 10, 200);
+
   /// Bound parameters per `IN (...)` lookup of one-edit variants.
   static const int _variantChunk = 400;
 
@@ -239,8 +247,8 @@ final class KnowledgeSearchEngine implements SearchEngine {
       LanguageCode? source, LanguageCode? target, int limit) async {
     final match = _matchExpression('folded_text', _tokens(folded));
     if (match == null) return const [];
-    final vars = <Object>[match];
-    final where = StringBuffer('translation_fts MATCH ?');
+    final vars = <Object>[match, _ftsCandidates(limit)];
+    final where = StringBuffer('1');
     if (source != null) {
       where.write(' AND l.language_code = ?');
       vars.add(source.tag);
@@ -252,9 +260,10 @@ final class KnowledgeSearchEngine implements SearchEngine {
     vars.add(limit);
     final rows = await _select(
         'SELECT l.stable_id, l.lemma, l.language_code, t.target_text, '
-        'bm25(translation_fts) AS score '
-        'FROM translation_fts '
-        'JOIN translation t ON t.stable_id = translation_fts.stable_id '
+        'm.rank AS score '
+        'FROM (SELECT stable_id, rank FROM translation_fts '
+        'WHERE translation_fts MATCH ? ORDER BY rank LIMIT ?) m '
+        'JOIN translation t ON t.stable_id = m.stable_id '
         'LEFT JOIN word_sense tws ON tws.stable_id = t.word_sense_id '
         'JOIN lexeme l ON l.stable_id = COALESCE(tws.lexeme_id, t.lexeme_id) '
         'WHERE $where ORDER BY score, l.lemma LIMIT ?',
@@ -288,15 +297,16 @@ final class KnowledgeSearchEngine implements SearchEngine {
       String q, LanguageCode? source, LanguageCode? target, int limit) async {
     final match = _matchExpression('definition_text', _tokens(q.toLowerCase()));
     if (match == null) return const [];
-    final vars = <Object>[match];
-    final where = StringBuffer('definition_fts MATCH ?');
+    final vars = <Object>[match, _ftsCandidates(limit)];
+    final where = StringBuffer('1');
     _addFilters(where, vars, source, target);
     vars.add(limit);
     final rows = await _select(
         'SELECT ws.stable_id, ws.lexeme_id, ws.definition_text, l.lemma, '
-        'l.language_code, bm25(definition_fts) AS score '
-        'FROM definition_fts '
-        'JOIN word_sense ws ON ws.stable_id = definition_fts.stable_id '
+        'l.language_code, m.rank AS score '
+        'FROM (SELECT stable_id, rank FROM definition_fts '
+        'WHERE definition_fts MATCH ? ORDER BY rank LIMIT ?) m '
+        'JOIN word_sense ws ON ws.stable_id = m.stable_id '
         'JOIN lexeme l ON l.stable_id = ws.lexeme_id '
         'WHERE $where ORDER BY score, l.lemma LIMIT ?',
         vars);
@@ -422,7 +432,11 @@ final class KnowledgeSearchEngine implements SearchEngine {
 
     collect(await byEdits());
     final lemmas = {for (final r in out) r.headword.toLowerCase()};
-    if (lemmas.length < limit && grams.isNotEmpty) {
+    // The trigram step only runs for single words. A phrase shares common
+    // trigrams ("ter", " in") with millions of lemmas, and ranking them cost
+    // ~280 ms for "interested in" on the 2026.12.08 release (task 19.3);
+    // one-edit typos in phrases are still found by step 1.
+    if (lemmas.length < limit && grams.isNotEmpty && !folded.contains(' ')) {
       collect(await byTrigrams());
     }
     return out;
