@@ -21,6 +21,7 @@ dependencies:
   ai_engine:
     path: ../ai_engine
 dev_dependencies:
+  crypto: ^3.0.0
   drift: ^2.20.0
   lints: ^5.0.0
   test: ^1.25.0

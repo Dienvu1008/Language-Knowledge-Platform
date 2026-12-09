@@ -26,3 +26,6 @@ packages/*/pubspec.lock
 # OS
 .DS_Store
 Thumbs.db
+
+# Datasets downloaded by the SDK examples
+packages/lexicon_sdk/example/data/
