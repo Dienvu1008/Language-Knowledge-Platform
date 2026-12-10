@@ -5,7 +5,7 @@ An item is reported complete only when this table cites test evidence for it: a 
 ## Verification basis
 
 - **Local full-suite run, 2026-12-05** (Windows 11, Dart 3.13.2): `dart test` in every package that has a `test/` directory, `flutter test` in `reference_client`, and `dart test test` at the repository root. All passed: ai_engine 15, import_pipeline 35, learning_engine 65, lexicon_core 49, lexicon_data 29, lexicon_interactive_text 54, lexicon_sdk 15, lexicon_search 51, reference_client 6, speech_engine 51, root layering check 3.
-- **GitHub CI has not run.** `.github/workflows/ci.yml` exists (job `full-suite`, gate job `phase-gate`), but no run has happened on GitHub. No row below cites a CI run link. Requirement 18.12 is therefore `partial` until a green CI run is recorded here.
+- **GitHub CI, run #12, 2026-12-10** ([48458516910](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)) on commit `97f3824` ("spec: mark checkpoint 20 complete"): workflow `.github/workflows/ci.yml`, jobs `full-suite` and `phase-gate`, conclusion `success`. The job runs the layering check, `dart analyze --fatal-infos`, every package's tests, `flutter test` in `reference_client`, and the benchmark smoke run. `phase-gate` is not yet a required check in branch protection.
 - **Architecture review gate (19.6, 19.7, 19.9)** was approved by the user in-session at task 3 (recorded as complete in `.kiro/specs/language-knowledge-platform/tasks.md`). There is no separate written approval artifact in the repository.
 - **Benchmarks** ran on one device (Windows 11 Pro, Intel 12 logical processors) against a 100,000-Lexeme generated fixture. Results are in `packages/lexicon_sdk/benchmark/results/search_lookup_100k.md` and `packages/import_pipeline/benchmark/results/import_100k.md`.
 - Paths below are relative to the repository root. `P/` abbreviates `packages/`.
@@ -207,7 +207,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 16.1, 16.3, 16.4 SDK interfaces, single entry point, capability query | complete | `P/lexicon_sdk/test/lexicon_sdk_test.dart` ("registered capabilities are available; unregistered are not") |
 | 16.2 no Drift types in public API | partial | The SDK tests use only SDK types, but no test or lint asserts that `lexicon_sdk` exports no Drift type |
 | 16.5, 16.6, 16.7 dependency direction, no cycles, no app dependency | complete | `test/check_layering_property_test.dart`, `tool/check_layering.dart` |
-| 16.8 automated check fails the build | partial | The check and its property test exist and the CI workflow runs `dart run tool/check_layering.dart`. CI has not run on GitHub |
+| 16.8 automated check fails the build | partial | The check and its property test exist, and CI runs `dart run tool/check_layering.dart` as a step of `full-suite` (green in [run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)). A failing check fails the run, but `phase-gate` is not a required check in branch protection, so a merge is not blocked |
 | 16.9 no Flutter UI in core, search, lookup, learning | complete | `test/check_layering_property_test.dart` |
 | 16.10 public interface and semver documented | doc-only | `docs/sdk-design.md`, `docs/package-architecture.md` |
 
@@ -237,7 +237,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 18.9 benchmarks with device and size | complete | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`, `P/import_pipeline/benchmark/results/import_100k.md` (import p95 41.0 s, no target defined, 155.4 MiB output). Sources: `P/lexicon_sdk/benchmark/bin/search_lookup_benchmark.dart`, `P/import_pipeline/benchmark/bin/import_benchmark.dart` |
 | 18.10 typed errors from public SDK operations | partial | `P/lexicon_sdk/test/lexicon_sdk_test.dart` (DatabaseOpenError, CapabilityUnavailableError), `P/lexicon_core/test/core_unit_test.dart` (Result, LkpError). Not every public operation has a failure-path test |
 | 18.11 logging interface, no sensitive data | partial | `P/lexicon_core/test/value_types_test.dart` ("LkpLogger redaction"). No test checks that the other packages avoid logging notes, recordings or cloud text |
-| 18.12 full suite passes in CI before a phase is complete | partial | Passed locally (see Verification basis). `.github/workflows/ci.yml` has not run on GitHub, so no CI evidence exists |
+| 18.12 full suite passes in CI before a phase is complete | complete | [CI run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910) on `97f3824`, the commit that closes the MVP phase (checkpoint 20): `full-suite` and `phase-gate` succeeded. Making `phase-gate` a required check is tracked under 16.8 |
 
 ### Requirement 19: Documentation and phase gates
 
@@ -263,7 +263,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 
 ## Open gaps
 
-1. CI runs on GitHub (`.github/workflows/ci.yml`) and passes, but `phase-gate` is not yet a required check in branch protection (18.12, 16.8).
+1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).
 2. Dataset_Release 2026.12.08 is published; it has no audio, word relations or lexeme forms yet (4.12).
 3. No grammar package (15.3), no widget tests for the reference client's TTS, save and history actions (17.3), and no real-device TTS test (9.1).
 4. Benchmarks cover one device (5.12, 6.12, 18.9).
