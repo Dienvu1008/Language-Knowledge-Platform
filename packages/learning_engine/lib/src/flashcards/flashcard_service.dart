@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:lexicon_core/lexicon_core.dart';
 import 'package:lexicon_data/lexicon_data.dart';
 
+import '../srs/fsrs_algorithm.dart';
 import '../srs/srs_algorithm.dart';
 import '../vocabulary/vocabulary_service.dart';
 import 'flashcard_models.dart';
@@ -150,6 +151,52 @@ class FlashcardService extends VocabularyService {
         flashcard: _toCard(await _cardRowBySavedItem(row.savedItemId))
             .valueOrNull!,
         reviewHistoryId: StableId(historyId)));
+  }
+
+  /// Converts a flashcard to [fsrs] by replaying its review history, oldest
+  /// first, from `fsrs.initial()` (PM-6 Requirement 5.5). Writes the final
+  /// state and next review time in one transaction, and nothing when any
+  /// row fails to replay. Adds no review history. A card without history
+  /// gets the initial FSRS state and stays due at its current time.
+  Future<Result<Flashcard, LkpError>> rescheduleFromHistory(
+      StableId flashcardId, FsrsAlgorithm fsrs) async {
+    final row = await (db.select(db.flashcards)
+          ..where((t) => t.id.equals(flashcardId.value)))
+        .getSingleOrNull();
+    if (row == null) {
+      return const Result.failure(NotFoundError('Flashcard not found.'));
+    }
+    final history = await (db.select(db.reviewHistory)
+          ..where((t) => t.flashcardId.equals(flashcardId.value))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.reviewedAt),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .get();
+    var state = fsrs.initial();
+    try {
+      for (final h in history) {
+        state =
+            fsrs.schedule(state, ReviewRating.fromValue(h.rating), h.reviewedAt);
+      }
+    } on ArgumentError {
+      return const Result.failure(
+          ValidationError('Review history cannot be replayed.'));
+    } on FormatException {
+      return const Result.failure(
+          ValidationError('Review history cannot be replayed.'));
+    }
+    final due = state.nextReviewAt ?? row.nextReviewTime;
+    final now = clock();
+    await db.transaction(() async {
+      await (db.update(db.flashcards)
+            ..where((t) => t.id.equals(flashcardId.value)))
+          .write(FlashcardsCompanion(
+              algorithmStateJson: Value(jsonEncode(state.toJson())),
+              nextReviewTime: Value(due),
+              lastModified: Value(now)));
+    });
+    return _toCard(await _cardRowBySavedItem(row.savedItemId));
   }
 
   Future<dynamic> _cardRowBySavedItem(String savedItemId) =>

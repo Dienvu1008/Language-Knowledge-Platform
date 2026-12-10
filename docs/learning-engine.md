@@ -37,6 +37,15 @@ abstract class SrsAlgorithm {
 - Rating 3 or higher: `repetitions += 1`. Interval is 1 after the first pass, 6 after the second, then `interval * easeFactor`. Ease factor changes by the standard SM-2 delta and is floored at 1.3.
 - `nextReviewTime = now + intervalDays`.
 
+`FsrsAlgorithm` (FSRS-6, PM-6) is the second implementation. See [ADR 0007](adr/0007-fsrs-alongside-sm2.md) and `.kiro/specs/pm-6-fsrs/`.
+- State is stored in `SrsState.algorithmData` as `phase`, `step`, `stability`, `difficulty` and `lastReview`. `easeFactor` is 0.0 and unused.
+- Ratings: `ReviewRating` 0 to 2 map to Again, 3 to Hard, 4 to Good and 5 to Easy (`fsrsGradeOf`). `reviewRatingOf` converts an FSRS button back.
+- New and lapsed cards go through learning steps of 1 and 10 minutes (relearning 10 minutes). Then intervals come from Stability and the desired retention (default 0.9), between 1 day and `maximumIntervalDays` (default 36,500).
+- There is no interval fuzz, so `schedule` stays pure.
+- `SrsDispatcher(defaultAlgorithm: FsrsAlgorithm(), others: [Sm2Algorithm()])` schedules each card with the algorithm named by its discriminator, so SM-2 cards keep SM-2 after the switch.
+- `rescheduleFromHistory(flashcardId, fsrs)` converts a card to FSRS by replaying its `REVIEW_HISTORY`. It writes nothing if the replay fails.
+- SDK: `LexiconSdkBuilder.withSrsAlgorithm(SrsAlgorithmChoice.fsrs)`. The default is SM-2.
+
 `schedule` is pure and deterministic, and next review time is always after `now`. A higher rating from the same state never yields an earlier review than a lower rating. Due cards are those with next review time not later than the supplied time. Starting a session records it as a distinct `started` state. Each review appends a `REVIEW_HISTORY` row.
 
 ## Backup

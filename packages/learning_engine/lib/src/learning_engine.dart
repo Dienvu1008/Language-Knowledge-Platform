@@ -4,6 +4,7 @@ import 'package:lexicon_core/lexicon_core.dart';
 
 import 'flashcards/flashcard_models.dart';
 import 'history/history_service.dart';
+import 'srs/fsrs_algorithm.dart';
 import 'srs/srs_algorithm.dart';
 import 'vocabulary/vocabulary_models.dart';
 
@@ -82,6 +83,11 @@ abstract interface class LearningEngine {
   /// (Requirements 13.3, 13.8).
   Future<Result<ReviewOutcome, LkpError>> submitReview(
       StableId flashcardId, ReviewRating rating, DateTime now);
+
+  /// Converts a flashcard to [fsrs] by replaying its stored review history.
+  /// Writes nothing when the replay fails; adds no review history (PM-6).
+  Future<Result<Flashcard, LkpError>> rescheduleFromHistory(
+      StableId flashcardId, FsrsAlgorithm fsrs);
 
   /// Exports the User_Database as a single backup file image (Requirement
   /// 12.10).

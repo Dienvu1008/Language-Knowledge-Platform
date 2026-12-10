@@ -21,6 +21,10 @@ export 'package:learning_engine/learning_engine.dart'
         ReviewSessionState,
         ReviewOutcome,
         ReviewRating,
+        FsrsAlgorithm,
+        FsrsGrade,
+        fsrsGradeOf,
+        reviewRatingOf,
         LookupHistoryEntry,
         HistoryLookupContext,
         LearningEngine;
@@ -59,6 +63,7 @@ export 'package:speech_engine/speech_engine.dart'
 
 export 'src/attribution.dart';
 export 'src/capability.dart' show SdkCapability, CapabilityStatus;
-export 'src/lexicon_sdk.dart' show LexiconSdk, LexiconSdkBuilder;
+export 'src/lexicon_sdk.dart'
+    show LexiconSdk, LexiconSdkBuilder, SrsAlgorithmChoice;
 export 'src/sdk_knowledge.dart' show RepositorySet, SdkKnowledge;
 export 'src/sdk_learning.dart' show SdkLearning;

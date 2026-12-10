@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+
 /// A recall-quality rating for one flashcard review (SM-2 scale, 0 to 5).
 enum ReviewRating {
   /// Complete blackout.
@@ -47,22 +49,32 @@ class SrsState {
     required this.easeFactor,
     required this.intervalDays,
     this.nextReviewAt,
+    this.algorithmData = const {},
   });
 
   /// Discriminator naming the algorithm that produced this state.
   final String algorithm;
 
-  /// Consecutive successful reviews.
+  /// Reviews counted by the algorithm. For SM-2, consecutive successful
+  /// reviews; for FSRS, all reviews.
   final int repetitions;
 
-  /// SM-2 ease factor, never below [Sm2Algorithm.minEaseFactor].
+  /// SM-2 ease factor, never below [Sm2Algorithm.minEaseFactor] in SM-2
+  /// states. Other algorithms write 0.0 and ignore it.
   final double easeFactor;
 
-  /// Current interval in whole days.
+  /// Current interval in whole days (0 for intervals shorter than a day).
   final int intervalDays;
 
   /// When the card is next due. Null until the first review.
   final DateTime? nextReviewAt;
+
+  /// Algorithm-specific fields with JSON-safe values (strings, numbers,
+  /// booleans, null). Empty for SM-2. Written to JSON only when not empty,
+  /// so SM-2 JSON is unchanged from the MVP format.
+  final Map<String, Object?> algorithmData;
+
+  static const _deep = DeepCollectionEquality();
 
   /// Parses a state produced by [toJson]. Throws [FormatException] on
   /// missing or mistyped fields.
@@ -72,11 +84,13 @@ class SrsState {
     final ease = json['easeFactor'];
     final interval = json['intervalDays'];
     final next = json['nextReviewAt'];
+    final data = json['algorithmData'];
     if (algorithm is! String ||
         repetitions is! int ||
         ease is! num ||
         interval is! int ||
-        (next != null && next is! String)) {
+        (next != null && next is! String) ||
+        (data != null && data is! Map)) {
       throw FormatException('Invalid SRS state JSON: $json');
     }
     return SrsState(
@@ -85,6 +99,10 @@ class SrsState {
       easeFactor: ease.toDouble(),
       intervalDays: interval,
       nextReviewAt: next == null ? null : DateTime.parse(next as String),
+      algorithmData: data == null
+          ? const {}
+          : Map<String, Object?>.unmodifiable(
+              (data as Map).cast<String, Object?>()),
     );
   }
 
@@ -94,6 +112,7 @@ class SrsState {
         'easeFactor': easeFactor,
         'intervalDays': intervalDays,
         'nextReviewAt': nextReviewAt?.toUtc().toIso8601String(),
+        if (algorithmData.isNotEmpty) 'algorithmData': algorithmData,
       };
 
   @override
@@ -103,15 +122,17 @@ class SrsState {
       other.repetitions == repetitions &&
       other.easeFactor == easeFactor &&
       other.intervalDays == intervalDays &&
-      other.nextReviewAt == nextReviewAt;
+      other.nextReviewAt == nextReviewAt &&
+      _deep.equals(other.algorithmData, algorithmData);
 
   @override
-  int get hashCode =>
-      Object.hash(algorithm, repetitions, easeFactor, intervalDays, nextReviewAt);
+  int get hashCode => Object.hash(algorithm, repetitions, easeFactor,
+      intervalDays, nextReviewAt, _deep.hash(algorithmData));
 
   @override
   String toString() => 'SrsState($algorithm, reps=$repetitions, '
-      'ease=$easeFactor, interval=${intervalDays}d, next=$nextReviewAt)';
+      'ease=$easeFactor, interval=${intervalDays}d, next=$nextReviewAt'
+      '${algorithmData.isEmpty ? '' : ', data=$algorithmData'})';
 }
 
 /// A spaced-repetition scheduling algorithm.

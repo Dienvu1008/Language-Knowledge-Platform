@@ -82,6 +82,13 @@ final class SdkLearning {
           StableId flashcardId, ReviewRating rating, DateTime now) =>
       _r((e) => e.submitReview(flashcardId, rating, now));
 
+  /// Converts a flashcard to FSRS by replaying its review history (PM-6).
+  /// [fsrs] defaults to FSRS with default parameters.
+  Future<Result<Flashcard, LkpError>> rescheduleFromHistory(
+          StableId flashcardId,
+          {FsrsAlgorithm? fsrs}) =>
+      _r((e) => e.rescheduleFromHistory(flashcardId, fsrs ?? FsrsAlgorithm()));
+
   Future<Result<Uint8List, LkpError>> exportBackup() =>
       _v((e) => e.exportBackup());
   Future<Result<void, LkpError>> restoreBackup(Uint8List data) =>

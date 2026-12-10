@@ -324,6 +324,7 @@ final class LexiconSdkBuilder {
   ConsentStore? _consent;
   LanguageStrategyRegistry? _strategies;
   DateTime Function()? _clock;
+  SrsAlgorithmChoice _srsChoice = SrsAlgorithmChoice.sm2;
   final List<Future<void> Function()> _closers = [];
 
   NativeOsTtsProvider? _nativeTts;
@@ -348,6 +349,13 @@ final class LexiconSdkBuilder {
       this.._strategies = r;
   LexiconSdkBuilder withClock(DateTime Function() clock) =>
       this.._clock = clock;
+
+  /// Chooses the scheduling algorithm for new flashcards in the learning
+  /// engine built by [openFiles]. The default is [SrsAlgorithmChoice.sm2].
+  /// With [SrsAlgorithmChoice.fsrs], existing SM-2 cards keep being
+  /// scheduled with SM-2 (PM-6 Requirement 5).
+  LexiconSdkBuilder withSrsAlgorithm(SrsAlgorithmChoice choice) =>
+      this.._srsChoice = choice;
 
   /// Registers an AI provider. [build] wraps it in a [DefaultAiEngine] gated
   /// by the consent store. Without a provider (or engine) AI is unavailable.
@@ -455,7 +463,12 @@ final class LexiconSdkBuilder {
             db: udb,
             senses: repos.wordSenses,
             lexemes: repos.lexemes,
-            srsAlgorithm: const Sm2Algorithm(),
+            srsAlgorithm: switch (_srsChoice) {
+              SrsAlgorithmChoice.sm2 => const Sm2Algorithm(),
+              SrsAlgorithmChoice.fsrs => SrsDispatcher(
+                  defaultAlgorithm: FsrsAlgorithm(),
+                  others: const [Sm2Algorithm()]),
+            },
             clock: _clock,
           );
         }
@@ -534,4 +547,13 @@ final class LexiconSdkBuilder {
       closers: List.of(_closers),
     );
   }
+}
+
+/// Scheduling algorithm for new flashcards (PM-6).
+enum SrsAlgorithmChoice {
+  /// SM-2, the MVP algorithm and the default.
+  sm2,
+
+  /// FSRS-6 with default parameters. Existing SM-2 cards stay on SM-2.
+  fsrs,
 }

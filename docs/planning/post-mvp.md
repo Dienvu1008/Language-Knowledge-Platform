@@ -69,6 +69,7 @@ Category: Post-MVP. Each task must be approved before implementation if it affec
 
 ## PM-6 FSRS algorithm
 
+- **Spec**: `.kiro/specs/pm-6-fsrs/` (requirements, design and tasks, approved 2026-12-10); decision record [ADR 0007](../adr/0007-fsrs-alongside-sm2.md)
 - **Identifier**: PM-6
 - **Objective**: Offer FSRS as an alternative `SrsAlgorithm`.
 - **Scope**: A new implementation selected through the discriminator in stored state.

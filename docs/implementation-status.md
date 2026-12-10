@@ -261,6 +261,29 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 20.6, 20.7 `id`, `last_modified`, per-skill progress with optional CEFR | complete | `P/lexicon_data/test/reservation_schema_test.dart` |
 | 20.8 no backend dependency | partial | `test/check_layering_property_test.dart` restricts package edges; no test scans pubspecs for HTTP or backend packages. `P/lexicon_sdk/test/offline_test.dart` shows core operations run with sockets blocked |
 
+## Post-MVP
+
+### PM-6: FSRS scheduling (`.kiro/specs/pm-6-fsrs/`, ADR 0007)
+
+Local run, 2026-12-10 (Windows 11, Flutter 3.47.2, Dart 3.13.2): layering check, `dart analyze --fatal-infos .`, and every package's tests passed (learning_engine 103, lexicon_sdk 20, reference_client 6, others unchanged). A CI run link for the commit that adds PM-6 is still to be recorded here.
+
+| PM-6 criteria | Status | Evidence |
+|---|---|---|
+| 1.1-1.3 FSRS-6 behind `SrsAlgorithm`, reference formulas, default parameters | complete | `P/learning_engine/lib/src/srs/fsrs_algorithm.dart`; golden values from py-fsrs `tests/test_basic.py` in `P/learning_engine/test/fsrs_golden_test.dart` (interval sequence `[0, 2, 11, 46, 163, 498, 0, 0, 2, 4, 7, 12, 21]`, S 53.62691 and D 6.3574867, ten Easy reviews give D 1) |
+| 1.4-1.6 parameter, retention, interval and step validation; steps and empty step lists | complete | `P/learning_engine/test/fsrs_unit_test.dart` (constructor validation, scheduling groups) |
+| 1.7 bounds | complete | `P/learning_engine/test/property_fsrs_test.dart` (F5, random in-bounds parameter sets) |
+| 1.8 non-FSRS state rejected | complete | `P/learning_engine/test/fsrs_unit_test.dart` ("a non-FSRS state is rejected") |
+| 2.1-2.3 rating mapping | complete | `P/learning_engine/test/fsrs_unit_test.dart` (rating mapping group) |
+| 3.1-3.3 purity, strictly after now, rating monotonicity | complete | `P/learning_engine/test/property_fsrs_test.dart` (F1, F2, F3; the shared checks in `P/learning_engine/test/support/srs_checks.dart` also run on SM-2) |
+| 3.4 retention ordering | complete | `P/learning_engine/test/property_fsrs_test.dart` (F4) |
+| 4.1-4.4 state in `algorithmData`, MVP JSON unchanged, no schema change | complete | `P/learning_engine/test/property_srs_state_json_test.dart` (F6, MVP JSON byte-identical); User_Database schema version unchanged |
+| 5.1-5.3 dispatcher, SM-2 cards stay on SM-2, unknown discriminator | complete | `P/learning_engine/test/property_srs_dispatcher_test.dart` (F7), `P/learning_engine/test/fsrs_flashcards_test.dart` (mixed deck, unknown discriminator leaves the card unchanged) |
+| 5.4 SDK choice, SM-2 default | complete | `P/lexicon_sdk/test/srs_choice_test.dart` |
+| 5.5 `rescheduleFromHistory` | complete | `P/learning_engine/test/fsrs_flashcards_test.dart` (F8 against folding `schedule`; unknown card, empty history, bad history writes nothing) |
+| 6.2 Properties 38, 39, 40 on FSRS | complete | 38 and 40: `P/learning_engine/test/property_fsrs_test.dart`; 39: an example-based test with FSRS cards in `P/learning_engine/test/fsrs_flashcards_test.dart` ("due filtering includes FSRS cards"). The due query reads only `next_review_time` and did not change, so the platform's Property 39 test covers it |
+| 6.4 existing SM-2 tests unchanged | complete | No existing test file was edited; all pass |
+| 6.5 status with CI evidence | partial | Local run recorded above; CI link pending |
+
 ## Open gaps
 
 1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).

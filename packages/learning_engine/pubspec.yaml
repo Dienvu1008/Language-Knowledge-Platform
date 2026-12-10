@@ -10,6 +10,7 @@ dependencies:
     path: ../lexicon_core
   lexicon_data:
     path: ../lexicon_data
+  collection: ^1.18.0
 dev_dependencies:
   drift: ^2.20.0
   lints: ^5.0.0
