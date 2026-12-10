@@ -265,7 +265,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 
 ### PM-6: FSRS scheduling (`.kiro/specs/pm-6-fsrs/`, ADR 0007)
 
-Local run, 2026-12-10 (Windows 11, Flutter 3.47.2, Dart 3.13.2): layering check, `dart analyze --fatal-infos .`, and every package's tests passed (learning_engine 103, lexicon_sdk 20, reference_client 6, others unchanged). A CI run link for the commit that adds PM-6 is still to be recorded here.
+Local run, 2026-12-10 (Windows 11, Flutter 3.47.2, Dart 3.13.2): layering check, `dart analyze --fatal-infos .`, and every package's tests passed (learning_engine 103, lexicon_sdk 20, reference_client 6, others unchanged). GitHub [CI run #13](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48499318161) on `1ec5ca8` (PM-6 code in `176b3c7`, changelog in `1ec5ca8`): `full-suite` and `phase-gate` succeeded.
 
 | PM-6 criteria | Status | Evidence |
 |---|---|---|
@@ -282,7 +282,7 @@ Local run, 2026-12-10 (Windows 11, Flutter 3.47.2, Dart 3.13.2): layering check,
 | 5.5 `rescheduleFromHistory` | complete | `P/learning_engine/test/fsrs_flashcards_test.dart` (F8 against folding `schedule`; unknown card, empty history, bad history writes nothing) |
 | 6.2 Properties 38, 39, 40 on FSRS | complete | 38 and 40: `P/learning_engine/test/property_fsrs_test.dart`; 39: an example-based test with FSRS cards in `P/learning_engine/test/fsrs_flashcards_test.dart` ("due filtering includes FSRS cards"). The due query reads only `next_review_time` and did not change, so the platform's Property 39 test covers it |
 | 6.4 existing SM-2 tests unchanged | complete | No existing test file was edited; all pass |
-| 6.5 status with CI evidence | partial | Local run recorded above; CI link pending |
+| 6.5 status with CI evidence | complete | [CI run #13](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48499318161) |
 
 ## Open gaps
 

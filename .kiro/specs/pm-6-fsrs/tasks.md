@@ -55,6 +55,6 @@ Property tests use `package:glados` with at least 100 runs and carry
   - [x] 7.1 Add `docs/adr/0007-fsrs-alongside-sm2.md`; update `docs/learning-engine.md`, `docs/planning/post-mvp.md` and `docs/implementation-status.md`
     - _Requirements: 6.5_
 
-- [ ] 8. Checkpoint: full suite passes locally and in CI
+- [x] 8. Checkpoint: full suite passes locally and in CI
   - Run the layering check, `dart analyze --fatal-infos`, every package's tests and `flutter test` in `reference_client`; record the CI run link in `docs/implementation-status.md`
   - _Requirements: 6.4, 6.5_
