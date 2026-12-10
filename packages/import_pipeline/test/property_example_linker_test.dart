@@ -3,7 +3,6 @@
 library;
 
 import 'dart:io';
-import 'dart:math';
 
 import 'package:glados/glados.dart';
 import 'package:import_pipeline/import_pipeline.dart';
