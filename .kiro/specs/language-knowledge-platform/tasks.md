@@ -454,7 +454,7 @@ comment `// Feature: language-knowledge-platform, Property N: <title>`.
   - [x] 19.4 Re-measure on the real release and update status
     - Run `/bench` of `packages/lexicon_sdk/example/dictionary_cli.dart` on the 2026.12.08 release before and after, and record the numbers in `docs/implementation-status.md`
     - _Requirements: 5.12, 6.12, 18.9_
-- [-] 20. Checkpoint - Ensure all tests pass after the real-data fixes
+- [x] 20. Checkpoint - Ensure all tests pass after the real-data fixes
   - Ensure all tests pass, ask the user if questions arise.
 ## Notes
 
