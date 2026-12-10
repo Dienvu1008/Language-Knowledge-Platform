@@ -1,0 +1,86 @@
+{
+    "version":  "2026.12.10",
+    "publishedAt":  "2026-12-10T00:00:00Z",
+    "mergeLexemes":  true,
+    "sentenceCap":  5,
+    "sources":  [
+                    {
+                        "adapter":  "kaikki",
+                        "datasetVersion":  "enwiktionary-2026-10-01",
+                        "languageCode":  "en",
+                        "importTimestamp":  "2026-12-10T00:00:00Z",
+                        "options":  {
+                                        "sourceName":  "kaikki-enwiktionary",
+                                        "inputPaths":  [
+                                                           "<data>/kaikki/kaikki.org-dictionary-English.jsonl",
+                                                           "<data>/kaikki/kaikki.org-dictionary-Vietnamese.jsonl"
+                                                       ],
+                                        "entryLanguages":  [
+                                                               "en",
+                                                               "vi"
+                                                           ],
+                                        "definitionLanguageCode":  "en",
+                                        "targetLanguages":  [
+                                                                "vi",
+                                                                "en"
+                                                            ]
+                                    },
+                        "license":  {
+                                        "attributionText":  "Wiktionary contributors, via Kaikki.org (Wiktextract by Tatu Ylonen). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+                                        "licenseId":  "CC-BY-SA-4.0"
+                                    }
+                    },
+                    {
+                        "adapter":  "kaikki",
+                        "datasetVersion":  "viwiktionary-2026-10-02",
+                        "languageCode":  "vi",
+                        "importTimestamp":  "2026-12-10T00:00:00Z",
+                        "options":  {
+                                        "sourceName":  "kaikki-viwiktionary",
+                                        "inputPaths":  [
+                                                           "<data>/kaikki/viwiktionary/raw-wiktextract-data.jsonl"
+                                                       ],
+                                        "entryLanguages":  [
+                                                               "vi",
+                                                               "en"
+                                                           ],
+                                        "definitionLanguageCode":  "vi",
+                                        "targetLanguages":  [
+                                                                "en",
+                                                                "vi"
+                                                            ]
+                                    },
+                        "license":  {
+                                        "attributionText":  "Wiktionary contributors, via Kaikki.org (Wiktextract by Tatu Ylonen). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+                                        "licenseId":  "CC-BY-SA-4.0"
+                                    }
+                    },
+                    {
+                        "adapter":  "tatoeba",
+                        "datasetVersion":  "tatoeba-2026-12-05",
+                        "languageCode":  "en",
+                        "importTimestamp":  "2026-12-10T00:00:00Z",
+                        "options":  {
+                                        "sourceName":  "tatoeba",
+                                        "sentences":  [
+                                                          "<data>/tatoeba/eng_sentences_detailed.tsv",
+                                                          "<data>/tatoeba/vie_sentences_detailed.tsv"
+                                                      ],
+                                        "links":  [
+                                                      "<data>/tatoeba/eng-vie_links.tsv"
+                                                  ],
+                                        "cc0":  [
+                                                    "<data>/tatoeba/eng_sentences_CC0.tsv"
+                                                ],
+                                        "languages":  {
+                                                          "eng":  "en",
+                                                          "vie":  "vi"
+                                                      }
+                                    },
+                        "license":  {
+                                        "attributionText":  "Sentences from Tatoeba (https://tatoeba.org). Licensed under CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/); some sentences under CC0 1.0.",
+                                        "licenseId":  "CC-BY-2.0-FR"
+                                    }
+                    }
+                ]
+}

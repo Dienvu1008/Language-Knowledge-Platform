@@ -284,6 +284,22 @@ Local run, 2026-12-10 (Windows 11, Flutter 3.47.2, Dart 3.13.2): layering check,
 | 6.4 existing SM-2 tests unchanged | complete | No existing test file was edited; all pass |
 | 6.5 status with CI evidence | complete | [CI run #13](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48499318161) |
 
+### PM-1: Tatoeba example sentences (`.kiro/specs/pm-1-tatoeba/`, ADR 0008)
+
+Code, tests and docs are done (tasks 1 to 9). The release build (task 10) is pending, because the Kaikki English dump is still downloading. Evidence: [CI run #16](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48515645047) on `fbfcd8c` (PM-1 code in `1d8efb0`). `full-suite` and `phase-gate` succeeded.
+
+| PM-1 criteria | Status | Evidence |
+|---|---|---|
+| 1.1-1.7 Tatoeba adapter | complete | `P/import_pipeline/test/tatoeba_adapter_test.dart` (unit tests, malformed line, options; Property T7, line-order independence and only paired sentences) |
+| 2.1-2.7 per-record license override | complete | `P/import_pipeline/test/license_override_test.dart` (Property T6, fingerprint checks); per-sentence CC BY / CC0 credits in `P/import_pipeline/test/tatoeba_import_test.dart` |
+| 2.2 license gate still applies | complete | `P/import_pipeline/test/tatoeba_import_test.dart` ("a Tatoeba source without license documentation is rejected") |
+| 3.1-3.8 linking, longest match, case, cap, drops, determinism | complete | `P/import_pipeline/test/property_example_linker_test.dart` (T1 order and batch independence, T2 cap and ranking, T3 longest match, T4 exact before folded, T5 integrity); exact expectations in `P/import_pipeline/test/tatoeba_import_test.dart` ("look up" as one expression, Vietnamese "xe đạp", ranks, dropped pair) |
+| 4.1-4.3 sentence translations | complete | `P/import_pipeline/test/tatoeba_import_test.dart`, `P/lexicon_data/test/example_links_test.dart` |
+| 5.1-5.6 format 2, `user_version` 1, format 1 compatibility, manifest, integrity | complete | `P/lexicon_data/test/example_links_test.dart` (format 1 and 2, `user_version`), `P/import_pipeline/test/tatoeba_import_test.dart` (manifest `formatVersion`, counts, a Kaikki-only build), `checkReleaseIntegrity` in both publishers |
+| 6.1-6.5 repository, SDK, client | complete | `P/lexicon_data/test/example_links_test.dart`, `P/lexicon_sdk/test/examples_test.dart`, `P/reference_client/test/examples_section_test.dart` |
+| 7.1-7.2 tests and docs | complete | The files above; ADR 0008, `docs/data-sources-and-licensing.md`, `docs/data-import-pipeline.md`, `docs/database-schema.md` |
+| 7.3-7.4 release built and published | pending | Waiting for the Kaikki English dump. Publishing needs the user's approval of the release notes |
+
 ## Open gaps
 
 1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).

@@ -58,7 +58,7 @@ Property tests use `package:glados` with at least 100 runs and carry
   - [x] 8.1 ADR 0008; update the licensing, import-pipeline, schema and post-MVP docs
     - _Requirements: 7.2_
 
-- [ ] 9. Checkpoint: full suite passes locally and in CI
+- [x] 9. Checkpoint: full suite passes locally and in CI ([run #16](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48515645047))
 
 - [ ] 10. Release build
   - [ ] 10.1 Build config `docs/releases/<version>.build.json`; build the release from the downloaded data; check integrity and counts
