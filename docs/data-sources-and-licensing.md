@@ -13,6 +13,15 @@ Assessment of the five candidate sources (Requirements 4.10, 4.11). Licensing st
 ## MVP decision (Requirement 4.12)
 Kaikki/Wiktextract is the sole source for the first Dataset_Release. It already provides parsed senses, forms, pronunciations and translations under one CC BY-SA 4.0 obligation, which keeps per-record licensing simple. Tatoeba and Wikimedia Commons are the first two post-MVP additions. Each needs its own `ImportAdapter` and `SourceLicenseManifest` entry before any import, with no change to the pipeline stages.
 
+## Tatoeba (PM-1)
+Implemented by `TatoebaAdapter` ([ADR 0008](adr/0008-tatoeba-example-sentences.md)). The user approved combining it with the CC BY-SA 4.0 release on 2026-12-10.
+- **Source-level license:** `CC-BY-2.0-FR` with a general Tatoeba credit. This satisfies the license gate.
+- **Per-sentence license and credit:** each sentence carries its own values in `source_record`.
+  - Sentences listed in the CC0 export get `CC0-1.0` and the credit `Tatoeba sentence #<id> (<url>), CC0 1.0.`
+  - All others get `CC-BY-2.0-FR` and the credit `Tatoeba sentence #<id> by <username> (<url>), CC BY 2.0 FR.` When no username is recorded, the credit names "Tatoeba contributors".
+- **Sharing terms:** CC BY 2.0 FR and CC0 content can be included in the CC BY-SA 4.0 Knowledge_Database, provided each sentence keeps its attribution. This is an engineering assessment, not legal advice.
+- **Not imported:** Tatoeba audio. Each audio file has its own license, and audio belongs to PM-2.
+
 ## Obligations carried into the product
 - Every record keeps `license_id` and `attribution_text` in `SOURCE_RECORD`. Every `MediaAsset` keeps license and attribution.
 - The Reference_Client shows source and license of the displayed record, and an app-level credits screen lists the sources.

@@ -7,6 +7,23 @@ lockstep with the SDK.
 ## Unreleased
 
 ### Added
+- Tatoeba example sentences (PM-1, ADR 0008):
+  - `SdkKnowledge.getExamplesOfLexeme(lexemeId)` returns a lexeme's own examples, then the
+    corpus sentences linked to it, by rank.
+  - `SdkKnowledge.getTranslationsOfExample(exampleId)` returns translations as example
+    sentences in their own language. Use `attributionForSourceRecord` for the credit of each
+    sentence.
+  - `ExampleRepository.getTranslations` (`lexicon_core`).
+  - Knowledge_Database format 2 adds the tables `example_link` and `example_translation`, and
+    the manifest field `formatVersion`. Format 1 releases (2026.12.08) still open; the new reads
+    then return the old results.
+  - `import_pipeline`:
+    - `TatoebaAdapter`;
+    - per-record license override on `RawRecord`;
+    - `corpusSentence` and `sentenceTranslation` record types;
+    - `ExampleLinker`;
+    - `checkReleaseIntegrity`;
+    - the `"sentenceCap"` build option.
 - FSRS-6 scheduling (PM-6, ADR 0007):
   - `LexiconSdkBuilder.withSrsAlgorithm(SrsAlgorithmChoice)` chooses the algorithm for new
     flashcards. The default stays `SrsAlgorithmChoice.sm2`.
@@ -24,6 +41,8 @@ lockstep with the SDK.
 - None for existing consumers. SM-2 stays the default, and no User_Database migration is needed.
 
 ### Notes
+- Breaking for custom implementations of `ExampleRepository` only, because the interface gained
+  `getTranslations`. That is allowed in a pre-1.0 MINOR release.
 - Breaking for custom implementations of the `LearningEngine` interface only, because the
   interface gained `rescheduleFromHistory`. That is allowed in a pre-1.0 MINOR release under rule
   2 of the versioning policy. The SDK's own `DefaultLearningEngine` implements it.

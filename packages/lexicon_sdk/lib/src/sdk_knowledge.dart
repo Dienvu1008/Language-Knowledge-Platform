@@ -90,6 +90,20 @@ final class SdkKnowledge {
           StableId wordSenseId) =>
       _v((r) => r.examples.getByWordSense(wordSenseId));
 
+  /// Examples of a lexeme: its own examples, then corpus sentences linked to
+  /// it (e.g. Tatoeba) in link rank order (PM-1). Examples with a
+  /// `wordSenseId` are also returned by [getExamplesOfSense].
+  Future<Result<List<ExampleSentence>, LkpError>> getExamplesOfLexeme(
+          StableId lexemeId) =>
+      _v((r) => r.examples.getByLexeme(lexemeId));
+
+  /// Translations of an example sentence, each with its own language and
+  /// source record (use `LexiconSdk.attributionForSourceRecord` for their
+  /// credit). Empty for releases without sentence translations (PM-1).
+  Future<Result<List<ExampleSentence>, LkpError>> getTranslationsOfExample(
+          StableId exampleId) =>
+      _v((r) => r.examples.getTranslations(exampleId));
+
   Future<Result<List<WordRelation>, LkpError>> getRelations(StableId lexemeId,
           {WordRelationType? type}) =>
       _v((r) => r.wordRelations.getFromLexeme(lexemeId, type: type));

@@ -38,7 +38,14 @@ abstract interface class PronunciationRepository {
 
 abstract interface class ExampleRepository {
   Future<List<ExampleSentence>> getByWordSense(StableId wordSenseId);
+
+  /// Examples attached to [lexemeId], including corpus sentences linked to
+  /// it (e.g. Tatoeba).
   Future<List<ExampleSentence>> getByLexeme(StableId lexemeId);
+
+  /// Translations of the example [exampleId], each an example sentence in
+  /// its own language with its own source record. Empty when none exist.
+  Future<List<ExampleSentence>> getTranslations(StableId exampleId);
 }
 
 abstract interface class WordRelationRepository {

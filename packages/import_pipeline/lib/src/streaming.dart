@@ -10,6 +10,7 @@ import 'package:lexicon_data/src/knowledge/knowledge_database.dart'
     show KnowledgeDatabase;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
+import 'example_linker.dart';
 import 'identifiers.dart';
 import 'license_gate.dart';
 import 'model.dart';
@@ -167,8 +168,11 @@ final class StreamingImportPipeline {
         }
 
         await for (final raw in adapter.read(config)) {
+          // Batches end before a record that others reference, so every
+          // reference points into this batch or an earlier one.
           if (batch.length >= batchSize &&
-              raw.entityType == EntityTypes.lexeme) {
+              (raw.entityType == EntityTypes.lexeme ||
+                  raw.entityType == EntityTypes.corpusSentence)) {
             await flush();
           }
           read++;
@@ -223,6 +227,9 @@ final class StreamingPublisher {
       : stagingDirectory = stagingDirectory ?? Directory.systemTemp;
 
   final PublishConfig config;
+
+  /// Most corpus sentences linked to one lexeme per source (PM-1).
+  int get sentenceCap => config.sentenceCap;
 
   /// When true, lexemes with the same language, lemma and part of speech
   /// become one lexeme with the Stable_Identifier [mergedLexemeId], whatever
@@ -296,6 +303,9 @@ final class StreamingPublisher {
         'source_key TEXT, fingerprint TEXT, update_history TEXT)');
     db.execute(
         'CREATE TABLE s_lexmap (old_id TEXT, new_id TEXT, rank INTEGER)');
+    db.execute('CREATE TABLE s_corpus (stable_id TEXT, corpus_order INTEGER)');
+    db.execute('CREATE TABLE s_example_translation (example_id TEXT, '
+        'translation_example_id TEXT)');
     _stmts
       ..['lexmap'] = db
           .prepare('INSERT INTO s_lexmap (old_id, new_id, rank) VALUES (?,?,?)')
@@ -326,7 +336,16 @@ final class StreamingPublisher {
           'VALUES (?,?,?,?,?,?)')
       ..[EntityTypes.wordRelation] = db.prepare(
           'INSERT INTO s_word_relation (stable_id, from_lexeme_id, to_lexeme_id, '
-          'relation_type, source_record_id) VALUES (?,?,?,?,?)');
+          'relation_type, source_record_id) VALUES (?,?,?,?,?)')
+      ..[EntityTypes.corpusSentence] = db.prepare(
+          'INSERT INTO s_example_sentence (stable_id, word_sense_id, lexeme_id, '
+          'sentence_text, language_code, source_record_id) '
+          'VALUES (?,NULL,NULL,?,?,?)')
+      ..['corpus'] = db.prepare(
+          'INSERT INTO s_corpus (stable_id, corpus_order) VALUES (?,?)')
+      ..[EntityTypes.sentenceTranslation] = db.prepare(
+          'INSERT INTO s_example_translation (example_id, '
+          'translation_example_id) VALUES (?,?)');
   }
 
   /// Appends one enriched batch. [sourceRank] is the position of the
@@ -349,6 +368,13 @@ final class StreamingPublisher {
         _records++;
         final pl = p.languageCode.tag;
         _languages.add(pl);
+        if (r.entityType == EntityTypes.sentenceTranslation) {
+          // A pair has no row of its own and no source record: each
+          // sentence keeps its own attribution.
+          _stmts[r.entityType]!
+              .execute([_str(r, 'fromSentenceId'), _str(r, 'toSentenceId')]);
+          continue;
+        }
         final src = _str(r, 'sourceRecordId');
         _stmts['source']!.execute([
           src,
@@ -427,6 +453,10 @@ final class StreamingPublisher {
               _str(r, 'relationType'),
               src,
             ]);
+          case EntityTypes.corpusSentence:
+            stmt.execute(
+                [id, _str(r, 'text'), lc(_optStr(r, 'languageCode')), src]);
+            _stmts['corpus']!.execute([id, r.fields['corpusOrder']]);
         }
       }
       db.execute('COMMIT');
@@ -548,6 +578,18 @@ final class StreamingPublisher {
       }
       insLang.dispose();
       _copyRecords(db);
+      // PM-1: link corpus sentences to the final (merged) lexemes, drop the
+      // unlinked ones, then check the new tables' integrity.
+      ExampleLinker.createCorpusTable(db);
+      db.execute('INSERT OR IGNORE INTO temp.corpus (example_id, corpus_order) '
+          'SELECT stable_id, corpus_order FROM staging.s_corpus '
+          'ORDER BY stable_id, rowid');
+      db.execute('INSERT OR IGNORE INTO main.example_translation (example_id, '
+          'translation_example_id) SELECT example_id, translation_example_id '
+          'FROM staging.s_example_translation '
+          'ORDER BY example_id, translation_example_id');
+      final link = ExampleLinker(sentenceCap: sentenceCap).run(db);
+      checkReleaseIntegrity(db);
       // Rows were inserted in Stable_Identifier order, so rowid order is
       // Stable_Identifier order.
       db.execute('INSERT INTO lexeme_fts (stable_id, lemma, folded_lemma) '
@@ -586,6 +628,9 @@ final class StreamingPublisher {
       counts['sourceRecord'] = count('source_record');
       counts['language'] = langCodes.length;
       counts['idRemap'] = config.idRemap.length;
+      counts['exampleLink'] = link.links;
+      counts['exampleTranslation'] = link.translations;
+      counts['corpusSentencesDropped'] = link.droppedSentences;
       db.execute('COMMIT');
       db.execute('DETACH DATABASE staging');
       for (final fts in [
@@ -634,6 +679,7 @@ final class StreamingPublisher {
     final manifest = <String, Object?>{
       'version': config.version,
       'schemaVersion': KnowledgeDatabase.knowledgeSchemaVersion,
+      'formatVersion': KnowledgeDatabase.formatVersion,
       'databaseFile': dbFile.uri.pathSegments.last,
       'checksum': checksum,
       'checksumAlgorithm': 'sha256',

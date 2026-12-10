@@ -422,13 +422,80 @@ final class _ExampleRepositoryImpl implements ExampleRepository {
           'ORDER BY stable_id',
           [wordSenseId.value]));
 
+  // Format 2 tables (PM-1) are optional: a format 1 release lacks them.
+  Future<bool>? _hasLinks;
+  Future<bool>? _hasTranslations;
+
+  /// Examples whose `lexeme_id` is [lexemeId] (ordered by identifier), then
+  /// corpus sentences linked to it through `example_link` (ordered by link
+  /// rank). Linked sentences are returned with `lexemeId` set to
+  /// [lexemeId] and no sense (PM-1 Requirement 6.1, 6.3).
   @override
-  Future<List<ExampleSentence>> getByLexeme(StableId lexemeId) async =>
-      _mapAll(await _query(
-          _db,
-          'SELECT $_cols FROM example_sentence WHERE lexeme_id = ? '
-          'ORDER BY stable_id',
-          [lexemeId.value]));
+  Future<List<ExampleSentence>> getByLexeme(StableId lexemeId) async {
+    final own = _mapAll(await _query(
+        _db,
+        'SELECT $_cols FROM example_sentence WHERE lexeme_id = ? '
+        'ORDER BY stable_id',
+        [lexemeId.value]));
+    if (!await (_hasLinks ??= _db.hasTable('example_link'))) return own;
+    final linked = await _query(
+        _db,
+        'SELECT e.stable_id, e.sentence_text, e.language_code, '
+        'e.source_record_id FROM example_link l '
+        'JOIN example_sentence e ON e.stable_id = l.example_id '
+        'WHERE l.lexeme_id = ? ORDER BY l.rank, l.example_id',
+        [lexemeId.value]);
+    final seen = {for (final e in own) e.id};
+    return [
+      ...own,
+      for (final r in linked)
+        if (!seen.contains(_id(r, 'stable_id')))
+          ExampleSentence(
+            id: _id(r, 'stable_id'),
+            lexemeId: lexemeId,
+            text: r.read<String>('sentence_text'),
+            languageCode: _lang(r, 'language_code'),
+            sourceRecordId: _id(r, 'source_record_id'),
+          ),
+    ];
+  }
+
+  /// Translations of [exampleId] as example sentences in their own
+  /// language, ordered by identifier. Empty for a format 1 release.
+  @override
+  Future<List<ExampleSentence>> getTranslations(StableId exampleId) async {
+    if (!await (_hasTranslations ??= _db.hasTable('example_translation'))) {
+      return const [];
+    }
+    final rows = await _query(
+        _db,
+        'SELECT e.stable_id, e.word_sense_id, e.lexeme_id, e.sentence_text, '
+        'e.language_code, e.source_record_id, '
+        '(SELECT l.lexeme_id FROM example_link l WHERE l.example_id = '
+        'e.stable_id ORDER BY l.lexeme_id LIMIT 1) AS linked_lexeme_id '
+        'FROM example_translation t '
+        'JOIN example_sentence e ON e.stable_id = t.translation_example_id '
+        'WHERE t.example_id = ? ORDER BY e.stable_id',
+        [exampleId.value]);
+    return [
+      for (final r in rows)
+        // A published sentence always has a sense, a lexeme or a link (the
+        // release integrity check); skip anything else rather than fail.
+        if ((_idOrNull(r, 'word_sense_id') ??
+                _idOrNull(r, 'lexeme_id') ??
+                _idOrNull(r, 'linked_lexeme_id')) !=
+            null)
+          ExampleSentence(
+            id: _id(r, 'stable_id'),
+            wordSenseId: _idOrNull(r, 'word_sense_id'),
+            lexemeId:
+                _idOrNull(r, 'lexeme_id') ?? _idOrNull(r, 'linked_lexeme_id'),
+            text: r.read<String>('sentence_text'),
+            languageCode: _lang(r, 'language_code'),
+            sourceRecordId: _id(r, 'source_record_id'),
+          ),
+    ];
+  }
 }
 
 final class _WordRelationRepositoryImpl implements WordRelationRepository {

@@ -8,6 +8,8 @@ import 'package:import_pipeline/import_pipeline.dart';
 /// Kaikki use [kaikkiLicenseEntry] (CC-BY-SA-4.0 with attribution).
 final Map<String, AdapterFactory> adapters = {
   'kaikki': KaikkiAdapter.fromOptions,
+  // Tatoeba sentence pairs (PM-1); use [tatoebaLicenseEntry] as its license.
+  'tatoeba': TatoebaAdapter.fromOptions,
 };
 
 Future<void> main(List<String> args) async {

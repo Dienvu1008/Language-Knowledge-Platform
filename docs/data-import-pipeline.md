@@ -55,6 +55,20 @@ The Kaikki adapter's options are documented on `KaikkiAdapter.fromOptions`.
 The first real release and its build config are in
 [releases/2026.12.08.md](releases/2026.12.08.md).
 
+## Corpus sentences and per-record licenses (PM-1)
+
+See [ADR 0008](adr/0008-tatoeba-example-sentences.md) and `.kiro/specs/pm-1-tatoeba/`.
+
+- **Per-record license.** `RawRecord.licenseId` and `RawRecord.attributionText` override the source's license for one record, and only when both are non-blank. When only one is set, the record is excluded at Validate. The source still needs its own license entry to pass the gate.
+- **Record types.** `corpusSentence` is a sentence with no headword (`text`, `languageCode`, `corpusOrder`). `sentenceTranslation` (`fromSentenceKey`, `toSentenceKey`) pairs two of them. Streaming batches also end before a `corpusSentence`.
+- **Link step.** After records are copied and lexemes merged, `ExampleLinker` does the following:
+  - It tokenizes each corpus sentence (`DefaultUnicodeStrategy`) and takes greedy longest matches of up to 6 tokens against the release's lemmas, exact first and then lowercased.
+  - It writes `example_link` rows, at most `"sentenceCap"` (default 5) per lexeme and source. Sentences of 4 to 20 tokens come first, then fewer tokens, then lower corpus order.
+  - It deletes corpus sentences that received no link, together with their source records and translations.
+- **Integrity.** `checkReleaseIntegrity` then fails the build on dangling links or translations, or on an example attached to nothing.
+- **Manifest.** It adds `formatVersion`, plus the counts `exampleLink`, `exampleTranslation` and `corpusSentencesDropped`.
+- **Tatoeba adapter.** `TatoebaAdapter` (`"adapter": "tatoeba"`) reads the per-language `*_sentences_detailed.tsv`, `eng-vie_links.tsv` and `*_sentences_CC0.tsv` exports. It emits only sentences in an English-Vietnamese pair. See `TatoebaAdapter.fromOptions`.
+
 With `"mergeLexemes": true` in the build config, lexemes that share language,
 lemma and part of speech are merged into one entry across sources; see
 `StreamingPublisher.mergeLexemes` and `P/import_pipeline/test/lexeme_merge_test.dart`.

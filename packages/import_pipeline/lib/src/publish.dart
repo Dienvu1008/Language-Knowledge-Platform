@@ -10,6 +10,7 @@ import 'package:lexicon_core/lexicon_core.dart';
 import 'package:lexicon_data/src/knowledge/knowledge_database.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
+import 'example_linker.dart';
 import 'model.dart';
 import 'pipeline.dart';
 import 'record_schema.dart';
@@ -23,7 +24,16 @@ final class PublishConfig {
     required this.version,
     required this.publishedAt,
     Map<String, String> idRemap = const {},
-  }) : idRemap = Map.unmodifiable(idRemap);
+    this.sentenceCap = 5,
+  }) : idRemap = Map.unmodifiable(idRemap) {
+    if (sentenceCap < 1) {
+      throw ArgumentError.value(sentenceCap, 'sentenceCap', 'must be at least 1');
+    }
+  }
+
+  /// Most corpus sentences linked to one lexeme per source (PM-1
+  /// Requirement 3.5).
+  final int sentenceCap;
 
   final Directory outputDirectory;
 
@@ -120,6 +130,7 @@ Future<PublishResult> publishRelease(
   final manifest = <String, Object?>{
     'version': config.version,
     'schemaVersion': KnowledgeDatabase.knowledgeSchemaVersion,
+    'formatVersion': KnowledgeDatabase.formatVersion,
     'databaseFile': dbFile.uri.pathSegments.last,
     'checksum': checksum,
     'checksumAlgorithm': 'sha256',
@@ -258,6 +269,8 @@ Map<String, int> _populate(
         'verification_status, content_origin, update_history) '
         'VALUES (?,?,?,?,?,?,?,?,?,?)');
     for (final r in records) {
+      // A sentence pair has no row of its own and no source record.
+      if (r.entityType == EntityTypes.sentenceTranslation) continue;
       final p = r.provenance;
       insSource.execute([
         _str(r, 'sourceRecordId'),
@@ -297,7 +310,17 @@ Map<String, int> _populate(
       EntityTypes.wordRelation: db.prepare(
           'INSERT INTO word_relation (stable_id, from_lexeme_id, to_lexeme_id, '
           'relation_type, source_record_id) VALUES (?,?,?,?,?)'),
+      EntityTypes.corpusSentence: db.prepare(
+          'INSERT INTO example_sentence (stable_id, word_sense_id, lexeme_id, '
+          'sentence_text, language_code, source_record_id) '
+          'VALUES (?,NULL,NULL,?,?,?)'),
+      EntityTypes.sentenceTranslation: db.prepare(
+          'INSERT OR IGNORE INTO example_translation (example_id, '
+          'translation_example_id) VALUES (?,?)'),
     };
+    ExampleLinker.createCorpusTable(db);
+    final insCorpus = db.prepare(
+        'INSERT INTO temp.corpus (example_id, corpus_order) VALUES (?,?)');
     final insLexemeFts = db.prepare(
         'INSERT INTO lexeme_fts (stable_id, lemma, folded_lemma) VALUES (?,?,?)');
     final insTransFts = db.prepare(
@@ -312,8 +335,17 @@ Map<String, int> _populate(
       final id = _str(r, 'stableId');
       final src = _str(r, 'sourceRecordId');
       final pl = r.provenance.languageCode.tag;
-      counts[r.entityType] = counts[r.entityType]! + 1;
+      if (counts.containsKey(r.entityType)) {
+        counts[r.entityType] = counts[r.entityType]! + 1;
+      }
       switch (r.entityType) {
+        case EntityTypes.corpusSentence:
+          stmts[r.entityType]!.execute(
+              [id, _str(r, 'text'), lc(_optStr(r, 'languageCode'), pl), src]);
+          insCorpus.execute([id, r.fields['corpusOrder']]);
+        case EntityTypes.sentenceTranslation:
+          stmts[r.entityType]!
+              .execute([_str(r, 'fromSentenceId'), _str(r, 'toSentenceId')]);
         case EntityTypes.lexeme:
           final lemma = _str(r, 'lemma');
           final folded = _str(r, 'foldedLemma');
@@ -381,9 +413,22 @@ Map<String, int> _populate(
       insTransFts,
       insDefFts,
       insTrigram,
+      insCorpus,
     ]) {
       s.dispose();
     }
+
+    // PM-1: link corpus sentences, drop the unlinked ones, check integrity.
+    final link = ExampleLinker(sentenceCap: config.sentenceCap).run(db);
+    checkReleaseIntegrity(db);
+    counts[EntityTypes.exampleSentence] = db
+        .select('SELECT count(*) FROM example_sentence')
+        .first
+        .values
+        .first as int;
+    counts['exampleLink'] = link.links;
+    counts['exampleTranslation'] = link.translations;
+    counts['corpusSentencesDropped'] = link.droppedSentences;
 
     // The release row cannot hold the file's own SHA-256, so it holds a digest
     // of the sorted record fingerprints; the file hash is in the manifest.

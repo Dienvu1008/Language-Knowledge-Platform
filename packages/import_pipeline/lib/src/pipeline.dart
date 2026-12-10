@@ -137,26 +137,51 @@ final class ImportPipeline {
   }
 }
 
+/// Field set on a record whose license override is incomplete; Validate
+/// excludes such records (PM-1 Requirement 2.3).
+const String licenseOverrideInvalidField = '_licenseOverrideInvalid';
+
+/// Fields that carry an applied license override, so the content fingerprint
+/// (and thus update history) sees a change of license or contributor
+/// (PM-1 Requirement 2.6).
+const String licenseOverrideIdField = '_licenseId';
+const String licenseOverrideAttributionField = '_attributionText';
+
 /// Builds the Provenance_Record naming the adapter source and dataset version
-/// (Requirement 4.3, 2.2) and wraps [raw] with it.
+/// (Requirement 4.3, 2.2) and wraps [raw] with it. A complete per-record
+/// license override replaces the source's license and attribution.
 PipelineRecord attachProvenance({
   required RawRecord raw,
   required String sourceName,
   required SourceConfig config,
   required SourceLicenseEntry license,
-}) =>
-    PipelineRecord(
-      entityType: raw.entityType,
-      sourceRecordKey: raw.sourceRecordKey,
-      fields: Map.unmodifiable(raw.fields),
-      provenance: ProvenanceRecord(
-        sourceName: sourceName,
-        licenseId: license.licenseId!,
-        attributionText: license.attributionText!,
-        languageCode: raw.languageCode ?? config.languageCode,
-        importTimestamp: config.importTimestamp,
-        datasetVersion: config.datasetVersion,
-        verificationStatus: VerificationStatus.unverified,
-        contentOrigin: ContentOrigin.imported,
-      ),
-    );
+}) {
+  final overrideId = raw.licenseId;
+  final overrideText = raw.attributionText;
+  final complete = overrideId != null &&
+      overrideId.trim().isNotEmpty &&
+      overrideText != null &&
+      overrideText.trim().isNotEmpty;
+  final fields = Map<String, Object?>.of(raw.fields);
+  if (complete) {
+    fields[licenseOverrideIdField] = overrideId;
+    fields[licenseOverrideAttributionField] = overrideText;
+  } else if (overrideId != null || overrideText != null) {
+    fields[licenseOverrideInvalidField] = true;
+  }
+  return PipelineRecord(
+    entityType: raw.entityType,
+    sourceRecordKey: raw.sourceRecordKey,
+    fields: Map.unmodifiable(fields),
+    provenance: ProvenanceRecord(
+      sourceName: sourceName,
+      licenseId: complete ? overrideId : license.licenseId!,
+      attributionText: complete ? overrideText : license.attributionText!,
+      languageCode: raw.languageCode ?? config.languageCode,
+      importTimestamp: config.importTimestamp,
+      datasetVersion: config.datasetVersion,
+      verificationStatus: VerificationStatus.unverified,
+      contentOrigin: ContentOrigin.imported,
+    ),
+  );
+}

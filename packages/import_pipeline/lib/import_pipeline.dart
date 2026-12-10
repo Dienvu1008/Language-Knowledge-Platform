@@ -2,7 +2,9 @@
 library;
 
 export 'src/adapters/kaikki_adapter.dart';
+export 'src/adapters/tatoeba_adapter.dart';
 export 'src/cli.dart';
+export 'src/example_linker.dart';
 export 'src/identifiers.dart';
 export 'src/license_gate.dart';
 export 'src/model.dart';

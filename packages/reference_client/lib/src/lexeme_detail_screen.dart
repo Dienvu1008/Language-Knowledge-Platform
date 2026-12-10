@@ -15,14 +15,24 @@ class _SenseData {
   final RecordAttribution? attribution;
 }
 
+/// A lexeme-level example (e.g. a Tatoeba sentence) with its translations
+/// and the credit of each sentence (PM-1 Requirement 6.5).
+class _ExampleData {
+  _ExampleData(this.example, this.attribution, this.translations);
+  final ExampleSentence example;
+  final RecordAttribution? attribution;
+  final List<(ExampleSentence, RecordAttribution?)> translations;
+}
+
 class _LexemeData {
   _LexemeData(this.lexeme, this.pronunciations, this.lexemeTranslations,
-      this.senses, this.attribution);
+      this.senses, this.attribution, this.examples);
   final Lexeme lexeme;
   final List<Pronunciation> pronunciations;
   final List<Translation> lexemeTranslations;
   final List<_SenseData> senses;
   final RecordAttribution? attribution;
+  final List<_ExampleData> examples;
 }
 
 /// Lexeme detail screen (Requirements 17.2, 17.3, 17.5). Owns at most one
@@ -88,12 +98,34 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
         (await widget.sdk.attributionForSense(s)).valueOrNull,
       ));
     }
+    // Lexeme-level examples; sense examples are already shown per sense.
+    final examples = <_ExampleData>[];
+    for (final e in (await k.getExamplesOfLexeme(lx.id)).valueOrNull ??
+        const <ExampleSentence>[]) {
+      if (e.wordSenseId != null) continue;
+      final translations = <(ExampleSentence, RecordAttribution?)>[];
+      for (final t in (await k.getTranslationsOfExample(e.id)).valueOrNull ??
+          const <ExampleSentence>[]) {
+        translations.add((
+          t,
+          (await widget.sdk.attributionForSourceRecord(t.sourceRecordId))
+              .valueOrNull,
+        ));
+      }
+      examples.add(_ExampleData(
+        e,
+        (await widget.sdk.attributionForSourceRecord(e.sourceRecordId))
+            .valueOrNull,
+        translations,
+      ));
+    }
     return Success(_LexemeData(
       lx,
       (await k.getPronunciations(lx.id)).valueOrNull ?? const [],
       (await k.getTranslationsOfLexeme(lx.id)).valueOrNull ?? const [],
       data,
       (await widget.sdk.attributionForLexeme(lx)).valueOrNull,
+      examples,
     ));
   }
 
@@ -268,9 +300,57 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
         _attributionText(d.attribution, key: const Key('lexeme-attribution')),
         const Divider(),
         for (final s in d.senses) _sense(s),
+        if (d.examples.isNotEmpty) ...[
+          const Divider(),
+          Text('Examples',
+              key: const Key('examples-heading'), style: textTheme.titleMedium),
+          for (final e in d.examples) _lexemeExample(e),
+        ],
       ],
     );
   }
+
+  String _credit(RecordAttribution? a) =>
+      a == null ? '' : '${a.text} (${a.licenseId})';
+
+  Widget _lexemeExample(_ExampleData e) => Padding(
+        key: Key('lexeme-example-${e.example.id.value}'),
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TappableText(
+              key: Key('example-${e.example.id.value}'),
+              sdk: widget.sdk,
+              text: e.example.text,
+              language: e.example.languageCode,
+              kind: LookupContextKind.example,
+              onLookup: _onLookup,
+              style: const TextStyle(fontStyle: FontStyle.italic),
+            ),
+            for (final (t, _) in e.translations)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: TappableText(
+                  key: Key('example-translation-${t.id.value}'),
+                  sdk: widget.sdk,
+                  text: t.text,
+                  language: t.languageCode,
+                  kind: LookupContextKind.translation,
+                  onLookup: _onLookup,
+                ),
+              ),
+            Text(
+              [
+                _credit(e.attribution),
+                for (final (_, a) in e.translations) _credit(a),
+              ].where((s) => s.isNotEmpty).join('\n'),
+              key: Key('example-attribution-${e.example.id.value}'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      );
 
   Widget _translation(Translation t) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),

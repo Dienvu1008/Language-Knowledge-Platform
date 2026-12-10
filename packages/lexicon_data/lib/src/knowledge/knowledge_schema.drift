@@ -82,6 +82,23 @@ CREATE TABLE example_sentence (
     source_record_id TEXT NOT NULL REFERENCES source_record (id)
 );
 
+-- Format 2 (PM-1): corpus sentences (Tatoeba) linked to lexemes
+-- many-to-many. rank orders a lexeme's linked sentences (1 = first).
+CREATE TABLE example_link (
+    example_id TEXT NOT NULL REFERENCES example_sentence (stable_id),
+    lexeme_id TEXT NOT NULL REFERENCES lexeme (stable_id),
+    rank INTEGER NOT NULL,
+    PRIMARY KEY (lexeme_id, example_id)
+) WITHOUT ROWID;
+
+-- Format 2 (PM-1): a sentence and its translation, both example sentences
+-- with their own text, language and source record.
+CREATE TABLE example_translation (
+    example_id TEXT NOT NULL REFERENCES example_sentence (stable_id),
+    translation_example_id TEXT NOT NULL REFERENCES example_sentence (stable_id),
+    PRIMARY KEY (example_id, translation_example_id)
+) WITHOUT ROWID;
+
 CREATE TABLE word_relation (
     stable_id TEXT NOT NULL PRIMARY KEY,
     from_lexeme_id TEXT NOT NULL REFERENCES lexeme (stable_id),
@@ -143,6 +160,7 @@ CREATE INDEX idx_pronunciation_lexeme ON pronunciation (lexeme_id);
 CREATE INDEX idx_pronunciation_form ON pronunciation (lexeme_form_id);
 CREATE INDEX idx_example_sense ON example_sentence (word_sense_id);
 CREATE INDEX idx_example_lexeme ON example_sentence (lexeme_id);
+CREATE INDEX idx_example_link_example ON example_link (example_id);
 CREATE INDEX idx_relation_from ON word_relation (from_lexeme_id, relation_type);
 CREATE INDEX idx_relation_to ON word_relation (to_lexeme_id);
 CREATE INDEX idx_grammar_link_rule ON grammar_link (grammar_rule_id);

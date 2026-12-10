@@ -27,9 +27,25 @@ class KnowledgeDatabase extends _$KnowledgeDatabase {
   factory KnowledgeDatabase.inMemory() =>
       KnowledgeDatabase(NativeDatabase.memory());
 
-  /// Knowledge_Database schema version. Bump only when this schema changes;
-  /// unrelated to the User_Database version.
+  /// Drift schema version, stored as the file's `user_version`. It stays 1
+  /// while format changes are additive, so Drift opens every release
+  /// read-only without attempting a migration (PM-1 decision D5). Unrelated
+  /// to the User_Database version.
   static const int knowledgeSchemaVersion = 1;
+
+  /// Release format version, recorded in the manifest as `formatVersion`.
+  /// 2 adds `example_link` and `example_translation` (PM-1). Readers detect
+  /// optional tables by name with [hasTable], not by this number.
+  static const int formatVersion = 2;
+
+  /// Whether the opened file contains [table] (for example a format 2
+  /// table in a format 1 release).
+  Future<bool> hasTable(String table) async =>
+      (await customSelect(
+              "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+              variables: [Variable.withString(table)])
+          .get())
+          .isNotEmpty;
 
   @override
   int get schemaVersion => knowledgeSchemaVersion;

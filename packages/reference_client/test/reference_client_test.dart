@@ -104,6 +104,9 @@ class _FakeExamples implements ExampleRepository {
   @override
   Future<List<ExampleSentence>> getByLexeme(StableId lexemeId) async =>
       const [];
+  @override
+  Future<List<ExampleSentence>> getTranslations(StableId exampleId) async =>
+      const [];
 }
 
 class _FakeRelations implements WordRelationRepository {

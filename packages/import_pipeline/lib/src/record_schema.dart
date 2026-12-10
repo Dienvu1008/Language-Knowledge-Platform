@@ -12,6 +12,16 @@ abstract final class EntityTypes {
   static const exampleSentence = 'exampleSentence';
   static const wordRelation = 'wordRelation';
 
+  /// A sentence without a lexeme reference (PM-1). The publisher links it to
+  /// lexemes after every source is staged; it is published as an
+  /// `example_sentence` row only when it receives at least one link.
+  static const corpusSentence = 'corpusSentence';
+
+  /// A translation pair of two corpus sentences (PM-1), published as an
+  /// `example_translation` row when both sentences are published.
+  static const sentenceTranslation = 'sentenceTranslation';
+
+  /// Entity types counted in the release manifest under their own name.
   static const all = {
     lexeme,
     wordSense,
@@ -29,7 +39,38 @@ const Map<String, String> referenceFields = {
   'wordSenseKey': EntityTypes.wordSense,
   'fromLexemeKey': EntityTypes.lexeme,
   'toLexemeKey': EntityTypes.lexeme,
+  'fromSentenceKey': EntityTypes.corpusSentence,
+  'toSentenceKey': EntityTypes.corpusSentence,
 };
+
+/// Pipeline-only value built by Validate for a [EntityTypes.corpusSentence].
+final class CorpusSentence {
+  const CorpusSentence({
+    required this.id,
+    required this.text,
+    required this.languageCode,
+    required this.corpusOrder,
+    required this.sourceRecordId,
+  });
+
+  final StableId id;
+  final String text;
+  final LanguageCode languageCode;
+
+  /// Position in the source corpus (Tatoeba: the sentence id); ranks
+  /// candidates when a lexeme has more sentences than the cap.
+  final int corpusOrder;
+  final StableId sourceRecordId;
+}
+
+/// Pipeline-only value built by Validate for a
+/// [EntityTypes.sentenceTranslation].
+final class SentenceTranslation {
+  const SentenceTranslation({required this.fromId, required this.toId});
+
+  final StableId fromId;
+  final StableId toId;
+}
 
 /// Name of the Stable_Identifier field Enrich writes for reference field [keyField].
 String idFieldFor(String keyField) =>
@@ -157,6 +198,30 @@ Object buildEntity(PipelineRecord r) {
           text: _reqString(f, 'text'),
           languageCode: _optLanguage(f, 'languageCode', lang),
           sourceRecordId: src);
+    case EntityTypes.corpusSentence:
+      final text = _reqString(f, 'text');
+      if (text.trim().isEmpty) {
+        throw ArgumentError.value(text, 'text', 'must not be empty');
+      }
+      final order = f['corpusOrder'];
+      if (order is! int || order < 0) {
+        throw ArgumentError.value(
+            order, 'corpusOrder', 'is required and must be a non-negative integer');
+      }
+      return CorpusSentence(
+          id: id,
+          text: text,
+          languageCode: _optLanguage(f, 'languageCode', lang),
+          corpusOrder: order,
+          sourceRecordId: src);
+    case EntityTypes.sentenceTranslation:
+      final from = _reqRef(r, 'fromSentenceKey');
+      final to = _reqRef(r, 'toSentenceKey');
+      if (from == to) {
+        throw ArgumentError.value(f['toSentenceKey'], 'toSentenceKey',
+            'must differ from fromSentenceKey');
+      }
+      return SentenceTranslation(fromId: from, toId: to);
     case EntityTypes.wordRelation:
       final typeName = _reqString(f, 'relationType');
       final type = WordRelationType.values.asNameMap()[typeName];

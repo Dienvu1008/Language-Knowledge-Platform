@@ -38,10 +38,11 @@ List<PipelineRecord> validateStage(
 
 /// State that Validate keeps between batches when the pipeline streams a
 /// large source in pieces. Only identities of record types that other
-/// records reference are kept, so memory grows with lexemes and senses, not
-/// with every record.
+/// records reference are kept, so memory grows with lexemes, senses and
+/// corpus sentences, not with every record.
 final class ValidationState {
-  /// Stable_Identifier values of accepted lexemes and word senses.
+  /// Stable_Identifier values of accepted lexemes, word senses and corpus
+  /// sentences.
   final Set<String> acceptedReferenceTargets = <String>{};
 }
 
@@ -53,6 +54,7 @@ List<PipelineRecord> validateBatch(List<PipelineRecord> records,
   const tiers = [
     {EntityTypes.lexeme},
     {EntityTypes.wordSense},
+    {EntityTypes.corpusSentence},
   ];
   final referencedTypes = referenceFields.values.toSet();
   final accepted = state.acceptedReferenceTargets;
@@ -62,6 +64,10 @@ List<PipelineRecord> validateBatch(List<PipelineRecord> records,
   String? violation(PipelineRecord r) {
     if (!seen.add(recordId(r))) {
       return 'duplicate sourceRecordKey "${r.sourceRecordKey}" for ${r.entityType}';
+    }
+    if (r.fields[licenseOverrideInvalidField] == true) {
+      return '${r.entityType}: license override needs both licenseId and '
+          'attributionText';
     }
     try {
       buildEntity(r);

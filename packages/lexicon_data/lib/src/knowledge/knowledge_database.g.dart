@@ -3069,6 +3069,440 @@ class ExampleSentenceCompanion extends UpdateCompanion<ExampleSentenceData> {
   }
 }
 
+class ExampleLink extends Table with TableInfo<ExampleLink, ExampleLinkData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  ExampleLink(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _exampleIdMeta =
+      const VerificationMeta('exampleId');
+  late final GeneratedColumn<String> exampleId = GeneratedColumn<String>(
+      'example_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES example_sentence(stable_id)');
+  static const VerificationMeta _lexemeIdMeta =
+      const VerificationMeta('lexemeId');
+  late final GeneratedColumn<String> lexemeId = GeneratedColumn<String>(
+      'lexeme_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES lexeme(stable_id)');
+  static const VerificationMeta _rankMeta = const VerificationMeta('rank');
+  late final GeneratedColumn<int> rank = GeneratedColumn<int>(
+      'rank', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  @override
+  List<GeneratedColumn> get $columns => [exampleId, lexemeId, rank];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'example_link';
+  @override
+  VerificationContext validateIntegrity(Insertable<ExampleLinkData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('example_id')) {
+      context.handle(_exampleIdMeta,
+          exampleId.isAcceptableOrUnknown(data['example_id']!, _exampleIdMeta));
+    } else if (isInserting) {
+      context.missing(_exampleIdMeta);
+    }
+    if (data.containsKey('lexeme_id')) {
+      context.handle(_lexemeIdMeta,
+          lexemeId.isAcceptableOrUnknown(data['lexeme_id']!, _lexemeIdMeta));
+    } else if (isInserting) {
+      context.missing(_lexemeIdMeta);
+    }
+    if (data.containsKey('rank')) {
+      context.handle(
+          _rankMeta, rank.isAcceptableOrUnknown(data['rank']!, _rankMeta));
+    } else if (isInserting) {
+      context.missing(_rankMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {lexemeId, exampleId};
+  @override
+  ExampleLinkData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExampleLinkData(
+      exampleId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}example_id'])!,
+      lexemeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}lexeme_id'])!,
+      rank: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}rank'])!,
+    );
+  }
+
+  @override
+  ExampleLink createAlias(String alias) {
+    return ExampleLink(attachedDatabase, alias);
+  }
+
+  @override
+  bool get withoutRowId => true;
+  @override
+  List<String> get customConstraints =>
+      const ['PRIMARY KEY(lexeme_id, example_id)'];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class ExampleLinkData extends DataClass implements Insertable<ExampleLinkData> {
+  final String exampleId;
+  final String lexemeId;
+  final int rank;
+  const ExampleLinkData(
+      {required this.exampleId, required this.lexemeId, required this.rank});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['example_id'] = Variable<String>(exampleId);
+    map['lexeme_id'] = Variable<String>(lexemeId);
+    map['rank'] = Variable<int>(rank);
+    return map;
+  }
+
+  ExampleLinkCompanion toCompanion(bool nullToAbsent) {
+    return ExampleLinkCompanion(
+      exampleId: Value(exampleId),
+      lexemeId: Value(lexemeId),
+      rank: Value(rank),
+    );
+  }
+
+  factory ExampleLinkData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExampleLinkData(
+      exampleId: serializer.fromJson<String>(json['example_id']),
+      lexemeId: serializer.fromJson<String>(json['lexeme_id']),
+      rank: serializer.fromJson<int>(json['rank']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'example_id': serializer.toJson<String>(exampleId),
+      'lexeme_id': serializer.toJson<String>(lexemeId),
+      'rank': serializer.toJson<int>(rank),
+    };
+  }
+
+  ExampleLinkData copyWith({String? exampleId, String? lexemeId, int? rank}) =>
+      ExampleLinkData(
+        exampleId: exampleId ?? this.exampleId,
+        lexemeId: lexemeId ?? this.lexemeId,
+        rank: rank ?? this.rank,
+      );
+  ExampleLinkData copyWithCompanion(ExampleLinkCompanion data) {
+    return ExampleLinkData(
+      exampleId: data.exampleId.present ? data.exampleId.value : this.exampleId,
+      lexemeId: data.lexemeId.present ? data.lexemeId.value : this.lexemeId,
+      rank: data.rank.present ? data.rank.value : this.rank,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExampleLinkData(')
+          ..write('exampleId: $exampleId, ')
+          ..write('lexemeId: $lexemeId, ')
+          ..write('rank: $rank')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(exampleId, lexemeId, rank);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExampleLinkData &&
+          other.exampleId == this.exampleId &&
+          other.lexemeId == this.lexemeId &&
+          other.rank == this.rank);
+}
+
+class ExampleLinkCompanion extends UpdateCompanion<ExampleLinkData> {
+  final Value<String> exampleId;
+  final Value<String> lexemeId;
+  final Value<int> rank;
+  const ExampleLinkCompanion({
+    this.exampleId = const Value.absent(),
+    this.lexemeId = const Value.absent(),
+    this.rank = const Value.absent(),
+  });
+  ExampleLinkCompanion.insert({
+    required String exampleId,
+    required String lexemeId,
+    required int rank,
+  })  : exampleId = Value(exampleId),
+        lexemeId = Value(lexemeId),
+        rank = Value(rank);
+  static Insertable<ExampleLinkData> custom({
+    Expression<String>? exampleId,
+    Expression<String>? lexemeId,
+    Expression<int>? rank,
+  }) {
+    return RawValuesInsertable({
+      if (exampleId != null) 'example_id': exampleId,
+      if (lexemeId != null) 'lexeme_id': lexemeId,
+      if (rank != null) 'rank': rank,
+    });
+  }
+
+  ExampleLinkCompanion copyWith(
+      {Value<String>? exampleId, Value<String>? lexemeId, Value<int>? rank}) {
+    return ExampleLinkCompanion(
+      exampleId: exampleId ?? this.exampleId,
+      lexemeId: lexemeId ?? this.lexemeId,
+      rank: rank ?? this.rank,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (exampleId.present) {
+      map['example_id'] = Variable<String>(exampleId.value);
+    }
+    if (lexemeId.present) {
+      map['lexeme_id'] = Variable<String>(lexemeId.value);
+    }
+    if (rank.present) {
+      map['rank'] = Variable<int>(rank.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExampleLinkCompanion(')
+          ..write('exampleId: $exampleId, ')
+          ..write('lexemeId: $lexemeId, ')
+          ..write('rank: $rank')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class ExampleTranslation extends Table
+    with TableInfo<ExampleTranslation, ExampleTranslationData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  ExampleTranslation(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _exampleIdMeta =
+      const VerificationMeta('exampleId');
+  late final GeneratedColumn<String> exampleId = GeneratedColumn<String>(
+      'example_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES example_sentence(stable_id)');
+  static const VerificationMeta _translationExampleIdMeta =
+      const VerificationMeta('translationExampleId');
+  late final GeneratedColumn<String> translationExampleId =
+      GeneratedColumn<String>('translation_example_id', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: true,
+          $customConstraints:
+              'NOT NULL REFERENCES example_sentence(stable_id)');
+  @override
+  List<GeneratedColumn> get $columns => [exampleId, translationExampleId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'example_translation';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<ExampleTranslationData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('example_id')) {
+      context.handle(_exampleIdMeta,
+          exampleId.isAcceptableOrUnknown(data['example_id']!, _exampleIdMeta));
+    } else if (isInserting) {
+      context.missing(_exampleIdMeta);
+    }
+    if (data.containsKey('translation_example_id')) {
+      context.handle(
+          _translationExampleIdMeta,
+          translationExampleId.isAcceptableOrUnknown(
+              data['translation_example_id']!, _translationExampleIdMeta));
+    } else if (isInserting) {
+      context.missing(_translationExampleIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {exampleId, translationExampleId};
+  @override
+  ExampleTranslationData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExampleTranslationData(
+      exampleId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}example_id'])!,
+      translationExampleId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}translation_example_id'])!,
+    );
+  }
+
+  @override
+  ExampleTranslation createAlias(String alias) {
+    return ExampleTranslation(attachedDatabase, alias);
+  }
+
+  @override
+  bool get withoutRowId => true;
+  @override
+  List<String> get customConstraints =>
+      const ['PRIMARY KEY(example_id, translation_example_id)'];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class ExampleTranslationData extends DataClass
+    implements Insertable<ExampleTranslationData> {
+  final String exampleId;
+  final String translationExampleId;
+  const ExampleTranslationData(
+      {required this.exampleId, required this.translationExampleId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['example_id'] = Variable<String>(exampleId);
+    map['translation_example_id'] = Variable<String>(translationExampleId);
+    return map;
+  }
+
+  ExampleTranslationCompanion toCompanion(bool nullToAbsent) {
+    return ExampleTranslationCompanion(
+      exampleId: Value(exampleId),
+      translationExampleId: Value(translationExampleId),
+    );
+  }
+
+  factory ExampleTranslationData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExampleTranslationData(
+      exampleId: serializer.fromJson<String>(json['example_id']),
+      translationExampleId:
+          serializer.fromJson<String>(json['translation_example_id']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'example_id': serializer.toJson<String>(exampleId),
+      'translation_example_id': serializer.toJson<String>(translationExampleId),
+    };
+  }
+
+  ExampleTranslationData copyWith(
+          {String? exampleId, String? translationExampleId}) =>
+      ExampleTranslationData(
+        exampleId: exampleId ?? this.exampleId,
+        translationExampleId: translationExampleId ?? this.translationExampleId,
+      );
+  ExampleTranslationData copyWithCompanion(ExampleTranslationCompanion data) {
+    return ExampleTranslationData(
+      exampleId: data.exampleId.present ? data.exampleId.value : this.exampleId,
+      translationExampleId: data.translationExampleId.present
+          ? data.translationExampleId.value
+          : this.translationExampleId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExampleTranslationData(')
+          ..write('exampleId: $exampleId, ')
+          ..write('translationExampleId: $translationExampleId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(exampleId, translationExampleId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExampleTranslationData &&
+          other.exampleId == this.exampleId &&
+          other.translationExampleId == this.translationExampleId);
+}
+
+class ExampleTranslationCompanion
+    extends UpdateCompanion<ExampleTranslationData> {
+  final Value<String> exampleId;
+  final Value<String> translationExampleId;
+  const ExampleTranslationCompanion({
+    this.exampleId = const Value.absent(),
+    this.translationExampleId = const Value.absent(),
+  });
+  ExampleTranslationCompanion.insert({
+    required String exampleId,
+    required String translationExampleId,
+  })  : exampleId = Value(exampleId),
+        translationExampleId = Value(translationExampleId);
+  static Insertable<ExampleTranslationData> custom({
+    Expression<String>? exampleId,
+    Expression<String>? translationExampleId,
+  }) {
+    return RawValuesInsertable({
+      if (exampleId != null) 'example_id': exampleId,
+      if (translationExampleId != null)
+        'translation_example_id': translationExampleId,
+    });
+  }
+
+  ExampleTranslationCompanion copyWith(
+      {Value<String>? exampleId, Value<String>? translationExampleId}) {
+    return ExampleTranslationCompanion(
+      exampleId: exampleId ?? this.exampleId,
+      translationExampleId: translationExampleId ?? this.translationExampleId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (exampleId.present) {
+      map['example_id'] = Variable<String>(exampleId.value);
+    }
+    if (translationExampleId.present) {
+      map['translation_example_id'] =
+          Variable<String>(translationExampleId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExampleTranslationCompanion(')
+          ..write('exampleId: $exampleId, ')
+          ..write('translationExampleId: $translationExampleId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class WordRelation extends Table
     with TableInfo<WordRelation, WordRelationData> {
   @override
@@ -5571,6 +6005,8 @@ abstract class _$KnowledgeDatabase extends GeneratedDatabase {
   late final Translation translation = Translation(this);
   late final Pronunciation pronunciation = Pronunciation(this);
   late final ExampleSentence exampleSentence = ExampleSentence(this);
+  late final ExampleLink exampleLink = ExampleLink(this);
+  late final ExampleTranslation exampleTranslation = ExampleTranslation(this);
   late final WordRelation wordRelation = WordRelation(this);
   late final GrammarLink grammarLink = GrammarLink(this);
   late final MediaAsset mediaAsset = MediaAsset(this);
@@ -5605,6 +6041,8 @@ abstract class _$KnowledgeDatabase extends GeneratedDatabase {
       'CREATE INDEX idx_example_sense ON example_sentence (word_sense_id)');
   late final Index idxExampleLexeme = Index('idx_example_lexeme',
       'CREATE INDEX idx_example_lexeme ON example_sentence (lexeme_id)');
+  late final Index idxExampleLinkExample = Index('idx_example_link_example',
+      'CREATE INDEX idx_example_link_example ON example_link (example_id)');
   late final Index idxRelationFrom = Index('idx_relation_from',
       'CREATE INDEX idx_relation_from ON word_relation (from_lexeme_id, relation_type)');
   late final Index idxRelationTo = Index('idx_relation_to',
@@ -5632,6 +6070,8 @@ abstract class _$KnowledgeDatabase extends GeneratedDatabase {
         translation,
         pronunciation,
         exampleSentence,
+        exampleLink,
+        exampleTranslation,
         wordRelation,
         grammarLink,
         mediaAsset,
@@ -5652,6 +6092,7 @@ abstract class _$KnowledgeDatabase extends GeneratedDatabase {
         idxPronunciationForm,
         idxExampleSense,
         idxExampleLexeme,
+        idxExampleLinkExample,
         idxRelationFrom,
         idxRelationTo,
         idxGrammarLinkRule,
@@ -6940,6 +7381,22 @@ final class $LexemeReferences
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
+
+  static MultiTypedResultKey<ExampleLink, List<ExampleLinkData>>
+      _exampleLinkRefsTable(_$KnowledgeDatabase db) =>
+          MultiTypedResultKey.fromTable(db.exampleLink,
+              aliasName: $_aliasNameGenerator(
+                  db.lexeme.stableId, db.exampleLink.lexemeId));
+
+  $ExampleLinkProcessedTableManager get exampleLinkRefs {
+    final manager = $ExampleLinkTableManager($_db, $_db.exampleLink).filter(
+        (f) =>
+            f.lexemeId.stableId.sqlEquals($_itemColumn<String>('stable_id')!));
+
+    final cache = $_typedResult.readTableOrNull(_exampleLinkRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
 }
 
 class $LexemeFilterComposer extends Composer<_$KnowledgeDatabase, Lexeme> {
@@ -7099,6 +7556,27 @@ class $LexemeFilterComposer extends Composer<_$KnowledgeDatabase, Lexeme> {
             $ExampleSentenceFilterComposer(
               $db: $db,
               $table: $db.exampleSentence,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> exampleLinkRefs(
+      Expression<bool> Function($ExampleLinkFilterComposer f) f) {
+    final $ExampleLinkFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.stableId,
+        referencedTable: $db.exampleLink,
+        getReferencedColumn: (t) => t.lexemeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleLinkFilterComposer(
+              $db: $db,
+              $table: $db.exampleLink,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -7334,6 +7812,27 @@ class $LexemeAnnotationComposer extends Composer<_$KnowledgeDatabase, Lexeme> {
             ));
     return f(composer);
   }
+
+  Expression<T> exampleLinkRefs<T extends Object>(
+      Expression<T> Function($ExampleLinkAnnotationComposer a) f) {
+    final $ExampleLinkAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.stableId,
+        referencedTable: $db.exampleLink,
+        getReferencedColumn: (t) => t.lexemeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleLinkAnnotationComposer(
+              $db: $db,
+              $table: $db.exampleLink,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $LexemeTableManager extends RootTableManager<
@@ -7354,7 +7853,8 @@ class $LexemeTableManager extends RootTableManager<
         bool wordSenseRefs,
         bool translationRefs,
         bool pronunciationRefs,
-        bool exampleSentenceRefs})> {
+        bool exampleSentenceRefs,
+        bool exampleLinkRefs})> {
   $LexemeTableManager(_$KnowledgeDatabase db, Lexeme table)
       : super(TableManagerState(
           db: db,
@@ -7411,7 +7911,8 @@ class $LexemeTableManager extends RootTableManager<
               wordSenseRefs = false,
               translationRefs = false,
               pronunciationRefs = false,
-              exampleSentenceRefs = false}) {
+              exampleSentenceRefs = false,
+              exampleLinkRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
@@ -7419,7 +7920,8 @@ class $LexemeTableManager extends RootTableManager<
                 if (wordSenseRefs) db.wordSense,
                 if (translationRefs) db.translation,
                 if (pronunciationRefs) db.pronunciation,
-                if (exampleSentenceRefs) db.exampleSentence
+                if (exampleSentenceRefs) db.exampleSentence,
+                if (exampleLinkRefs) db.exampleLink
               ],
               addJoins: <
                   T extends TableManagerState<
@@ -7517,6 +8019,18 @@ class $LexemeTableManager extends RootTableManager<
                         referencedItemsForCurrentItem:
                             (item, referencedItems) => referencedItems
                                 .where((e) => e.lexemeId == item.stableId),
+                        typedResults: items),
+                  if (exampleLinkRefs)
+                    await $_getPrefetchedData<LexemeData, Lexeme,
+                            ExampleLinkData>(
+                        currentTable: table,
+                        referencedTable:
+                            $LexemeReferences._exampleLinkRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $LexemeReferences(db, table, p0).exampleLinkRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.lexemeId == item.stableId),
                         typedResults: items)
                 ];
               },
@@ -7543,7 +8057,8 @@ typedef $LexemeProcessedTableManager = ProcessedTableManager<
         bool wordSenseRefs,
         bool translationRefs,
         bool pronunciationRefs,
-        bool exampleSentenceRefs})>;
+        bool exampleSentenceRefs,
+        bool exampleLinkRefs})>;
 typedef $LexemeFormCreateCompanionBuilder = LexemeFormCompanion Function({
   required String stableId,
   required String lexemeId,
@@ -9648,6 +10163,22 @@ final class $ExampleSentenceReferences extends BaseReferences<
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: [item]));
   }
+
+  static MultiTypedResultKey<ExampleLink, List<ExampleLinkData>>
+      _exampleLinkRefsTable(_$KnowledgeDatabase db) =>
+          MultiTypedResultKey.fromTable(db.exampleLink,
+              aliasName: $_aliasNameGenerator(
+                  db.exampleSentence.stableId, db.exampleLink.exampleId));
+
+  $ExampleLinkProcessedTableManager get exampleLinkRefs {
+    final manager = $ExampleLinkTableManager($_db, $_db.exampleLink).filter(
+        (f) =>
+            f.exampleId.stableId.sqlEquals($_itemColumn<String>('stable_id')!));
+
+    final cache = $_typedResult.readTableOrNull(_exampleLinkRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
 }
 
 class $ExampleSentenceFilterComposer
@@ -9743,6 +10274,27 @@ class $ExampleSentenceFilterComposer
                   $removeJoinBuilderFromRootComposer,
             ));
     return composer;
+  }
+
+  Expression<bool> exampleLinkRefs(
+      Expression<bool> Function($ExampleLinkFilterComposer f) f) {
+    final $ExampleLinkFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.stableId,
+        referencedTable: $db.exampleLink,
+        getReferencedColumn: (t) => t.exampleId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleLinkFilterComposer(
+              $db: $db,
+              $table: $db.exampleLink,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
   }
 }
 
@@ -9937,6 +10489,27 @@ class $ExampleSentenceAnnotationComposer
             ));
     return composer;
   }
+
+  Expression<T> exampleLinkRefs<T extends Object>(
+      Expression<T> Function($ExampleLinkAnnotationComposer a) f) {
+    final $ExampleLinkAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.stableId,
+        referencedTable: $db.exampleLink,
+        getReferencedColumn: (t) => t.exampleId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleLinkAnnotationComposer(
+              $db: $db,
+              $table: $db.exampleLink,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $ExampleSentenceTableManager extends RootTableManager<
@@ -9954,7 +10527,8 @@ class $ExampleSentenceTableManager extends RootTableManager<
         {bool wordSenseId,
         bool lexemeId,
         bool languageCode,
-        bool sourceRecordId})> {
+        bool sourceRecordId,
+        bool exampleLinkRefs})> {
   $ExampleSentenceTableManager(_$KnowledgeDatabase db, ExampleSentence table)
       : super(TableManagerState(
           db: db,
@@ -10011,10 +10585,11 @@ class $ExampleSentenceTableManager extends RootTableManager<
               {wordSenseId = false,
               lexemeId = false,
               languageCode = false,
-              sourceRecordId = false}) {
+              sourceRecordId = false,
+              exampleLinkRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [],
+              explicitlyWatchedTables: [if (exampleLinkRefs) db.exampleLink],
               addJoins: <
                   T extends TableManagerState<
                       dynamic,
@@ -10073,7 +10648,21 @@ class $ExampleSentenceTableManager extends RootTableManager<
                 return state;
               },
               getPrefetchedDataCallback: (items) async {
-                return [];
+                return [
+                  if (exampleLinkRefs)
+                    await $_getPrefetchedData<ExampleSentenceData,
+                            ExampleSentence, ExampleLinkData>(
+                        currentTable: table,
+                        referencedTable: $ExampleSentenceReferences
+                            ._exampleLinkRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $ExampleSentenceReferences(db, table, p0)
+                                .exampleLinkRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.exampleId == item.stableId),
+                        typedResults: items)
+                ];
               },
             );
           },
@@ -10095,7 +10684,622 @@ typedef $ExampleSentenceProcessedTableManager = ProcessedTableManager<
         {bool wordSenseId,
         bool lexemeId,
         bool languageCode,
-        bool sourceRecordId})>;
+        bool sourceRecordId,
+        bool exampleLinkRefs})>;
+typedef $ExampleLinkCreateCompanionBuilder = ExampleLinkCompanion Function({
+  required String exampleId,
+  required String lexemeId,
+  required int rank,
+});
+typedef $ExampleLinkUpdateCompanionBuilder = ExampleLinkCompanion Function({
+  Value<String> exampleId,
+  Value<String> lexemeId,
+  Value<int> rank,
+});
+
+final class $ExampleLinkReferences
+    extends BaseReferences<_$KnowledgeDatabase, ExampleLink, ExampleLinkData> {
+  $ExampleLinkReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static ExampleSentence _exampleIdTable(_$KnowledgeDatabase db) =>
+      db.exampleSentence.createAlias($_aliasNameGenerator(
+          db.exampleLink.exampleId, db.exampleSentence.stableId));
+
+  $ExampleSentenceProcessedTableManager get exampleId {
+    final $_column = $_itemColumn<String>('example_id')!;
+
+    final manager = $ExampleSentenceTableManager($_db, $_db.exampleSentence)
+        .filter((f) => f.stableId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_exampleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) => db.lexeme.createAlias(
+      $_aliasNameGenerator(db.exampleLink.lexemeId, db.lexeme.stableId));
+
+  $LexemeProcessedTableManager get lexemeId {
+    final $_column = $_itemColumn<String>('lexeme_id')!;
+
+    final manager = $LexemeTableManager($_db, $_db.lexeme)
+        .filter((f) => f.stableId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lexemeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $ExampleLinkFilterComposer
+    extends Composer<_$KnowledgeDatabase, ExampleLink> {
+  $ExampleLinkFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get rank => $composableBuilder(
+      column: $table.rank, builder: (column) => ColumnFilters(column));
+
+  $ExampleSentenceFilterComposer get exampleId {
+    final $ExampleSentenceFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.exampleId,
+        referencedTable: $db.exampleSentence,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleSentenceFilterComposer(
+              $db: $db,
+              $table: $db.exampleSentence,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $LexemeFilterComposer get lexemeId {
+    final $LexemeFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.lexemeId,
+        referencedTable: $db.lexeme,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $LexemeFilterComposer(
+              $db: $db,
+              $table: $db.lexeme,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $ExampleLinkOrderingComposer
+    extends Composer<_$KnowledgeDatabase, ExampleLink> {
+  $ExampleLinkOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get rank => $composableBuilder(
+      column: $table.rank, builder: (column) => ColumnOrderings(column));
+
+  $ExampleSentenceOrderingComposer get exampleId {
+    final $ExampleSentenceOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.exampleId,
+        referencedTable: $db.exampleSentence,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleSentenceOrderingComposer(
+              $db: $db,
+              $table: $db.exampleSentence,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $LexemeOrderingComposer get lexemeId {
+    final $LexemeOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.lexemeId,
+        referencedTable: $db.lexeme,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $LexemeOrderingComposer(
+              $db: $db,
+              $table: $db.lexeme,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $ExampleLinkAnnotationComposer
+    extends Composer<_$KnowledgeDatabase, ExampleLink> {
+  $ExampleLinkAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get rank =>
+      $composableBuilder(column: $table.rank, builder: (column) => column);
+
+  $ExampleSentenceAnnotationComposer get exampleId {
+    final $ExampleSentenceAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.exampleId,
+        referencedTable: $db.exampleSentence,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleSentenceAnnotationComposer(
+              $db: $db,
+              $table: $db.exampleSentence,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $LexemeAnnotationComposer get lexemeId {
+    final $LexemeAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.lexemeId,
+        referencedTable: $db.lexeme,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $LexemeAnnotationComposer(
+              $db: $db,
+              $table: $db.lexeme,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $ExampleLinkTableManager extends RootTableManager<
+    _$KnowledgeDatabase,
+    ExampleLink,
+    ExampleLinkData,
+    $ExampleLinkFilterComposer,
+    $ExampleLinkOrderingComposer,
+    $ExampleLinkAnnotationComposer,
+    $ExampleLinkCreateCompanionBuilder,
+    $ExampleLinkUpdateCompanionBuilder,
+    (ExampleLinkData, $ExampleLinkReferences),
+    ExampleLinkData,
+    PrefetchHooks Function({bool exampleId, bool lexemeId})> {
+  $ExampleLinkTableManager(_$KnowledgeDatabase db, ExampleLink table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $ExampleLinkFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $ExampleLinkOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $ExampleLinkAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> exampleId = const Value.absent(),
+            Value<String> lexemeId = const Value.absent(),
+            Value<int> rank = const Value.absent(),
+          }) =>
+              ExampleLinkCompanion(
+            exampleId: exampleId,
+            lexemeId: lexemeId,
+            rank: rank,
+          ),
+          createCompanionCallback: ({
+            required String exampleId,
+            required String lexemeId,
+            required int rank,
+          }) =>
+              ExampleLinkCompanion.insert(
+            exampleId: exampleId,
+            lexemeId: lexemeId,
+            rank: rank,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) =>
+                  (e.readTable(table), $ExampleLinkReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: ({exampleId = false, lexemeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (exampleId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.exampleId,
+                    referencedTable: $ExampleLinkReferences._exampleIdTable(db),
+                    referencedColumn:
+                        $ExampleLinkReferences._exampleIdTable(db).stableId,
+                  ) as T;
+                }
+                if (lexemeId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.lexemeId,
+                    referencedTable: $ExampleLinkReferences._lexemeIdTable(db),
+                    referencedColumn:
+                        $ExampleLinkReferences._lexemeIdTable(db).stableId,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $ExampleLinkProcessedTableManager = ProcessedTableManager<
+    _$KnowledgeDatabase,
+    ExampleLink,
+    ExampleLinkData,
+    $ExampleLinkFilterComposer,
+    $ExampleLinkOrderingComposer,
+    $ExampleLinkAnnotationComposer,
+    $ExampleLinkCreateCompanionBuilder,
+    $ExampleLinkUpdateCompanionBuilder,
+    (ExampleLinkData, $ExampleLinkReferences),
+    ExampleLinkData,
+    PrefetchHooks Function({bool exampleId, bool lexemeId})>;
+typedef $ExampleTranslationCreateCompanionBuilder = ExampleTranslationCompanion
+    Function({
+  required String exampleId,
+  required String translationExampleId,
+});
+typedef $ExampleTranslationUpdateCompanionBuilder = ExampleTranslationCompanion
+    Function({
+  Value<String> exampleId,
+  Value<String> translationExampleId,
+});
+
+final class $ExampleTranslationReferences extends BaseReferences<
+    _$KnowledgeDatabase, ExampleTranslation, ExampleTranslationData> {
+  $ExampleTranslationReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static ExampleSentence _exampleIdTable(_$KnowledgeDatabase db) =>
+      db.exampleSentence.createAlias($_aliasNameGenerator(
+          db.exampleTranslation.exampleId, db.exampleSentence.stableId));
+
+  $ExampleSentenceProcessedTableManager get exampleId {
+    final $_column = $_itemColumn<String>('example_id')!;
+
+    final manager = $ExampleSentenceTableManager($_db, $_db.exampleSentence)
+        .filter((f) => f.stableId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_exampleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static ExampleSentence _translationExampleIdTable(_$KnowledgeDatabase db) =>
+      db.exampleSentence.createAlias($_aliasNameGenerator(
+          db.exampleTranslation.translationExampleId,
+          db.exampleSentence.stableId));
+
+  $ExampleSentenceProcessedTableManager get translationExampleId {
+    final $_column = $_itemColumn<String>('translation_example_id')!;
+
+    final manager = $ExampleSentenceTableManager($_db, $_db.exampleSentence)
+        .filter((f) => f.stableId.sqlEquals($_column));
+    final item =
+        $_typedResult.readTableOrNull(_translationExampleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $ExampleTranslationFilterComposer
+    extends Composer<_$KnowledgeDatabase, ExampleTranslation> {
+  $ExampleTranslationFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $ExampleSentenceFilterComposer get exampleId {
+    final $ExampleSentenceFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.exampleId,
+        referencedTable: $db.exampleSentence,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleSentenceFilterComposer(
+              $db: $db,
+              $table: $db.exampleSentence,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $ExampleSentenceFilterComposer get translationExampleId {
+    final $ExampleSentenceFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.translationExampleId,
+        referencedTable: $db.exampleSentence,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleSentenceFilterComposer(
+              $db: $db,
+              $table: $db.exampleSentence,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $ExampleTranslationOrderingComposer
+    extends Composer<_$KnowledgeDatabase, ExampleTranslation> {
+  $ExampleTranslationOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $ExampleSentenceOrderingComposer get exampleId {
+    final $ExampleSentenceOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.exampleId,
+        referencedTable: $db.exampleSentence,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleSentenceOrderingComposer(
+              $db: $db,
+              $table: $db.exampleSentence,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $ExampleSentenceOrderingComposer get translationExampleId {
+    final $ExampleSentenceOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.translationExampleId,
+        referencedTable: $db.exampleSentence,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleSentenceOrderingComposer(
+              $db: $db,
+              $table: $db.exampleSentence,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $ExampleTranslationAnnotationComposer
+    extends Composer<_$KnowledgeDatabase, ExampleTranslation> {
+  $ExampleTranslationAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $ExampleSentenceAnnotationComposer get exampleId {
+    final $ExampleSentenceAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.exampleId,
+        referencedTable: $db.exampleSentence,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleSentenceAnnotationComposer(
+              $db: $db,
+              $table: $db.exampleSentence,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $ExampleSentenceAnnotationComposer get translationExampleId {
+    final $ExampleSentenceAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.translationExampleId,
+        referencedTable: $db.exampleSentence,
+        getReferencedColumn: (t) => t.stableId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $ExampleSentenceAnnotationComposer(
+              $db: $db,
+              $table: $db.exampleSentence,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $ExampleTranslationTableManager extends RootTableManager<
+    _$KnowledgeDatabase,
+    ExampleTranslation,
+    ExampleTranslationData,
+    $ExampleTranslationFilterComposer,
+    $ExampleTranslationOrderingComposer,
+    $ExampleTranslationAnnotationComposer,
+    $ExampleTranslationCreateCompanionBuilder,
+    $ExampleTranslationUpdateCompanionBuilder,
+    (ExampleTranslationData, $ExampleTranslationReferences),
+    ExampleTranslationData,
+    PrefetchHooks Function({bool exampleId, bool translationExampleId})> {
+  $ExampleTranslationTableManager(
+      _$KnowledgeDatabase db, ExampleTranslation table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $ExampleTranslationFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $ExampleTranslationOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $ExampleTranslationAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> exampleId = const Value.absent(),
+            Value<String> translationExampleId = const Value.absent(),
+          }) =>
+              ExampleTranslationCompanion(
+            exampleId: exampleId,
+            translationExampleId: translationExampleId,
+          ),
+          createCompanionCallback: ({
+            required String exampleId,
+            required String translationExampleId,
+          }) =>
+              ExampleTranslationCompanion.insert(
+            exampleId: exampleId,
+            translationExampleId: translationExampleId,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $ExampleTranslationReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: (
+              {exampleId = false, translationExampleId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (exampleId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.exampleId,
+                    referencedTable:
+                        $ExampleTranslationReferences._exampleIdTable(db),
+                    referencedColumn: $ExampleTranslationReferences
+                        ._exampleIdTable(db)
+                        .stableId,
+                  ) as T;
+                }
+                if (translationExampleId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.translationExampleId,
+                    referencedTable: $ExampleTranslationReferences
+                        ._translationExampleIdTable(db),
+                    referencedColumn: $ExampleTranslationReferences
+                        ._translationExampleIdTable(db)
+                        .stableId,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $ExampleTranslationProcessedTableManager = ProcessedTableManager<
+    _$KnowledgeDatabase,
+    ExampleTranslation,
+    ExampleTranslationData,
+    $ExampleTranslationFilterComposer,
+    $ExampleTranslationOrderingComposer,
+    $ExampleTranslationAnnotationComposer,
+    $ExampleTranslationCreateCompanionBuilder,
+    $ExampleTranslationUpdateCompanionBuilder,
+    (ExampleTranslationData, $ExampleTranslationReferences),
+    ExampleTranslationData,
+    PrefetchHooks Function({bool exampleId, bool translationExampleId})>;
 typedef $WordRelationCreateCompanionBuilder = WordRelationCompanion Function({
   required String stableId,
   required String fromLexemeId,
@@ -12250,6 +13454,10 @@ class $KnowledgeDatabaseManager {
       $PronunciationTableManager(_db, _db.pronunciation);
   $ExampleSentenceTableManager get exampleSentence =>
       $ExampleSentenceTableManager(_db, _db.exampleSentence);
+  $ExampleLinkTableManager get exampleLink =>
+      $ExampleLinkTableManager(_db, _db.exampleLink);
+  $ExampleTranslationTableManager get exampleTranslation =>
+      $ExampleTranslationTableManager(_db, _db.exampleTranslation);
   $WordRelationTableManager get wordRelation =>
       $WordRelationTableManager(_db, _db.wordRelation);
   $GrammarLinkTableManager get grammarLink =>

@@ -49,6 +49,8 @@ final class RawRecord {
     required this.sourceRecordKey,
     required this.fields,
     this.languageCode,
+    this.licenseId,
+    this.attributionText,
   });
 
   /// Target entity type, e.g. `lexeme`, `wordSense`, `translation`.
@@ -61,6 +63,15 @@ final class RawRecord {
 
   /// Overrides [SourceConfig.languageCode] when set.
   final LanguageCode? languageCode;
+
+  /// Per-record license override (PM-1). Used instead of the source's
+  /// license only together with a non-blank [attributionText]; setting just
+  /// one of the two excludes the record at Validate. The source must still
+  /// pass the license gate with its own license.
+  final String? licenseId;
+
+  /// Per-record attribution override; see [licenseId].
+  final String? attributionText;
 }
 
 /// Common interface of every Import_Adapter (Requirement 4.2).

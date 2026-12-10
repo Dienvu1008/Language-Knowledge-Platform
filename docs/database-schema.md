@@ -88,6 +88,12 @@ erDiagram
     MEDIA_LINK }o--|| MEDIA_ASSET : references
 ```
 
+Format 2 (PM-1, [ADR 0008](adr/0008-tatoeba-example-sentences.md)) adds two tables. Older releases (format 1) lack them, and readers detect them by name:
+- `example_link (example_id FK example_sentence, lexeme_id FK lexeme, rank)`, primary key `(lexeme_id, example_id)`. It links corpus sentences (Tatoeba), which have neither `word_sense_id` nor `lexeme_id`, to lexemes many-to-many. `rank` orders a lexeme's sentences.
+- `example_translation (example_id FK, translation_example_id FK)`. Both ends are `example_sentence` rows, so a translation keeps its own text, language and source record.
+
+The manifest records `formatVersion` (2). The file's `user_version` (Drift `schemaVersion`) stays 1, so every SDK opens every release read-only without a migration.
+
 FTS5 virtual tables, built once at import time as part of Publish (no runtime triggers because the database is read-only): `lexeme_fts(lemma, folded_lemma)`, `translation_fts(text, folded_text)`, `definition_fts(text)`, and `lemma_trigram` for fuzzy candidate lookup.
 
 Notes:

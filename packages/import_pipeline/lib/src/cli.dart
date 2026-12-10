@@ -48,6 +48,8 @@ Several sources may use the same adapter; give each a distinct
 Every exclusion is written to <out>/validation_report.jsonl.
 "mergeLexemes": true merges lexemes with the same language, lemma and part
 of speech into one entry holding the senses of every source.
+"sentenceCap": n (default 5) is the most corpus sentences (e.g. Tatoeba)
+linked to one lexeme per source.
 ''';
 
 /// Runs the import CLI. Returns the process exit code.
@@ -151,6 +153,7 @@ Future<int> runImportCli(
           version: config['version'] as String,
           publishedAt: DateTime.parse(config['publishedAt'] as String).toUtc(),
           idRemap: remap,
+          sentenceCap: config['sentenceCap'] as int? ?? 5,
         ),
         previous: previous,
         batchSize: batchSize,

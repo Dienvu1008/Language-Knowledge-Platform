@@ -4,6 +4,7 @@ Category: Post-MVP. Each task must be approved before implementation if it affec
 
 ## PM-1 Tatoeba adapter
 
+- **Spec**: `.kiro/specs/pm-1-tatoeba/` (approved 2026-12-10, decisions T1 to T6 and D1 to D8); decision record [ADR 0008](../adr/0008-tatoeba-example-sentences.md). The approved design adds a publish-time link step, a per-record license override and two release tables; the stage order is unchanged.
 - **Identifier**: PM-1
 - **Objective**: Add example sentences from Tatoeba.
 - **Scope**: An `ImportAdapter` for Tatoeba with attribution per sentence. No pipeline stage changes.
