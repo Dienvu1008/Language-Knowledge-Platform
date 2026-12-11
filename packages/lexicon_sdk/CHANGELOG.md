@@ -7,6 +7,21 @@ lockstep with the SDK.
 ## Unreleased
 
 ### Added
+- Language packs (ADR 0009):
+  - `LexiconSdkBuilder.openPacks(packs: ...)` opens several pack files as one Pack_Set. Reads,
+    search, lookup and learning work across the packs. `openFiles` now delegates to it with one
+    file and behaves as before.
+  - `LexiconSdk.packs` and `LexiconSdk.installedLanguages`.
+  - Newly exported: `PackInfo`, `PackTier`, `PackCatalog`, `CatalogEntry`, `PackPlan`,
+    `PackManager`, `InstallReport` and `OrphanResolution`.
+  - `package:lexicon_sdk/testing.dart` with sample releases and the splitter, for app tests.
+  - Knowledge_Database format 3 adds the table `pack_info`. Format 1 and 2 files open as one
+    pack named `legacy`.
+  - `lexicon_data`: `KnowledgePackSet`, `PackManager`, `PackCatalog`,
+    `OrphanResolver.resolveAcross`, `KnowledgeDatabaseInstaller.verifiedSwap`, and the libraries
+    `pack_tools.dart` (splitter, lossless check) and `pack_testing.dart` (fixtures).
+  - `lexicon_search`: `MultiPackSearchEngine`.
+  - `import_pipeline`: the `split_release` CLI.
 - Tatoeba example sentences (PM-1, ADR 0008):
   - `SdkKnowledge.getExamplesOfLexeme(lexemeId)` returns a lexeme's own examples, then the
     corpus sentences linked to it, by rank.
@@ -39,6 +54,8 @@ lockstep with the SDK.
 
 ### Changed
 - None for existing consumers. SM-2 stays the default, and no User_Database migration is needed.
+- Releases built by the import pipeline now record `formatVersion` 3 and carry an empty
+  `pack_info` table. Older SDKs open them unchanged, since `user_version` stays 1.
 
 ### Notes
 - Breaking for custom implementations of `ExampleRepository` only, because the interface gained

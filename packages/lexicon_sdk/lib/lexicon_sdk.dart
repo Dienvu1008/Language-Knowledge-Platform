@@ -29,6 +29,16 @@ export 'package:learning_engine/learning_engine.dart'
         HistoryLookupContext,
         LearningEngine;
 export 'package:lexicon_core/lexicon_core.dart';
+export 'package:lexicon_data/lexicon_data.dart'
+    show
+        PackInfo,
+        PackTier,
+        PackCatalog,
+        CatalogEntry,
+        PackPlan,
+        PackManager,
+        InstallReport,
+        OrphanResolution;
 export 'package:lexicon_interactive_text/lexicon_interactive_text.dart'
     show
         Token,

@@ -1,0 +1,16 @@
+/// Build-time tools for language packs: the splitter that turns a full
+/// release into packs, and the lossless check (language-packs Requirement 2).
+/// Apps do not need this library; the import pipeline's `split_release` CLI
+/// wraps it.
+library;
+
+export 'src/pack/pack_splitter.dart'
+    show
+        SplitConfig,
+        SplitPack,
+        SplitResult,
+        ReferenceViolation,
+        splitRelease,
+        compareSplit,
+        splitTables,
+        packFileName;

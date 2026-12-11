@@ -54,17 +54,30 @@ final class OrphanResolver {
     UserDatabase user,
     sqlite.Database knowledge, {
     String? remapJson,
+  }) =>
+      resolveAcross(user, [knowledge], remapJson: remapJson);
+
+  /// Resolves every saved item against a Pack_Set (language-packs
+  /// Requirement 5.4): an identifier exists when any of [packs] has it. The
+  /// remap comes from [remapJson] when given, otherwise from the `id_remap`
+  /// tables of all [packs]. With no packs every saved item is orphaned, and
+  /// none is deleted.
+  Future<OrphanResolution> resolveAcross(
+    UserDatabase user,
+    List<sqlite.Database> packs, {
+    String? remapJson,
   }) async {
     var degraded = false;
     Map<String, String> remap;
     try {
       remap = remapJson != null
           ? _parseJson(remapJson)
-          : _readTable(knowledge);
+          : {for (final k in packs) ..._readTable(k)};
     } on Object {
       remap = const {};
       degraded = true;
     }
+    bool exists(String id) => packs.any((k) => _exists(k, id));
 
     var unchanged = 0, repointed = 0, orphaned = 0;
     await user.transaction(() async {
@@ -79,7 +92,7 @@ final class OrphanResolver {
         final oldId = row.read<String>('word_sense_stable_id');
         final wasOrphaned = row.read<int>('is_orphaned') != 0;
 
-        if (_exists(knowledge, oldId)) {
+        if (exists(oldId)) {
           unchanged++;
           if (wasOrphaned) await _setOrphaned(user, id, false);
           continue;
@@ -87,7 +100,7 @@ final class OrphanResolver {
         final newId = remap[oldId];
         if (newId != null &&
             newId != oldId &&
-            _exists(knowledge, newId) &&
+            exists(newId) &&
             !await _savedItemHas(user, newId)) {
           await user.customUpdate(
             'UPDATE saved_vocabulary_items SET word_sense_stable_id = ?, '

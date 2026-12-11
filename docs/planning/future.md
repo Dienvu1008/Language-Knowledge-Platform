@@ -45,7 +45,7 @@ Category: Future. These tasks are reserved, not scheduled. Each needs user appro
 
 - **Identifier**: FU-4
 - **Objective**: Add languages as data, plus optional `LanguageStrategy` implementations.
-- **Scope**: Import runs for new pairs; per-language tokenizers and normalizers where needed.
+- **Scope**: Import runs for new pairs; per-language tokenizers and normalizers where needed. New languages ship as language packs (spec `.kiro/specs/language-packs/`, [ADR 0009](../adr/0009-language-packs.md)), so adding one does not rebuild the others.
 - **Dependencies**: MVP-6, MVP-9.
 - **Deliverables**: Datasets, strategies, license documentation per source.
 - **Acceptance criteria**: No change to `lexicon_core` entities. Languages without a strategy fall back to the default Unicode strategy.

@@ -1,0 +1,610 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:drift/native.dart';
+import 'package:lexicon_core/lexicon_core.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
+
+import '../knowledge/knowledge_database.dart' show KnowledgeDatabase;
+import 'pack_info.dart';
+
+/// Creates an empty Knowledge_Database schema in [file] (Drift creates it
+/// and sets `user_version` on first open).
+Future<void> _createSchema(File file) async {
+  // No fsync per statement: the file is rebuilt by VACUUM and hashed before
+  // anyone reads it, and synchronous does not change the file's bytes.
+  final db = KnowledgeDatabase(NativeDatabase(file,
+      setup: (raw) => raw.execute('PRAGMA synchronous = OFF')));
+  try {
+    await db.customSelect('SELECT 1').get();
+  } finally {
+    await db.close();
+  }
+}
+
+/// Inputs of [splitRelease] (language-packs Requirement 2.1).
+final class SplitConfig {
+  SplitConfig({
+    required this.release,
+    required this.outputDirectory,
+    required this.version,
+    this.tierAssignment,
+    this.defaultTier = PackTier.ext,
+  }) {
+    if (defaultTier != PackTier.core && defaultTier != PackTier.ext) {
+      throw ArgumentError.value(
+          defaultTier, 'defaultTier', 'must be core or ext');
+    }
+  }
+
+  /// The full release file (read only).
+  final File release;
+  final Directory outputDirectory;
+
+  /// Pack version written to `pack_info` and the catalog.
+  final String version;
+
+  /// `<lexeme stable id>\t<core|ext>` lines. A language with at least one
+  /// `core` lexeme is split into `core` and `ext`, the lexemes not listed
+  /// going to [defaultTier]. Every other language gets one `full` pack.
+  final File? tierAssignment;
+  final PackTier defaultTier;
+}
+
+/// A Hard_Reference that does not resolve within its pack and dependencies.
+final class ReferenceViolation {
+  const ReferenceViolation(this.packId, this.reference, this.count,
+      {required this.example});
+
+  final String packId;
+
+  /// `table.column -> table`, or `lexeme.language_code` for a lexeme of
+  /// another language.
+  final String reference;
+  final int count;
+
+  /// One offending row id.
+  final String example;
+
+  @override
+  String toString() => '$packId: $count x $reference (e.g. $example)';
+}
+
+/// One pack written by [splitRelease].
+final class SplitPack {
+  const SplitPack(this.info, this.file, this.manifest);
+
+  final PackInfo info;
+  final File file;
+
+  /// The pack's catalog entry (also the core of its manifest file).
+  final Map<String, Object?> manifest;
+}
+
+final class SplitResult {
+  const SplitResult({
+    required this.packs,
+    required this.violations,
+    required this.catalogFile,
+    required this.unknownTierIds,
+  });
+
+  final List<SplitPack> packs;
+  final List<ReferenceViolation> violations;
+
+  /// Null when a Hard_Reference check failed (Requirement 2.5).
+  final File? catalogFile;
+
+  /// Ids in the Tier_Assignment that are not lexemes of the release.
+  final int unknownTierIds;
+
+  bool get ok => violations.isEmpty;
+}
+
+/// Tables a pack copies, in copy order. Each entry is the table and the
+/// `WHERE` clause over the source alias `s` that selects the pack's rows.
+/// Temp tables `lex`, `sense` and `form` hold the pack's lexeme, sense and
+/// form ids; `p` is the pack being written.
+const _copyRules = <(String, String)>[
+  ('lexeme', 's.stable_id IN temp.lex'),
+  ('lexeme_form', 's.lexeme_id IN temp.lex'),
+  ('word_sense', 's.lexeme_id IN temp.lex'),
+  (
+    'translation',
+    's.word_sense_id IN temp.sense OR '
+        '(s.word_sense_id IS NULL AND s.lexeme_id IN temp.lex)'
+  ),
+  (
+    'pronunciation',
+    's.lexeme_id IN temp.lex OR s.lexeme_form_id IN temp.form'
+  ),
+  // Own examples, then each corpus sentence linked to a lexeme of the pack
+  // (an identical copy in every such pack, decision D3).
+  (
+    'example_sentence',
+    's.word_sense_id IN temp.sense OR s.lexeme_id IN temp.lex OR '
+        's.stable_id IN (SELECT example_id FROM src.example_link '
+        'WHERE lexeme_id IN temp.lex)'
+  ),
+  ('example_link', 's.lexeme_id IN temp.lex'),
+  // The translation target may be in another pack (a Soft_Reference).
+  (
+    'example_translation',
+    's.example_id IN (SELECT stable_id FROM p.example_sentence)'
+  ),
+  ('word_relation', 's.from_lexeme_id IN temp.lex'),
+  ('grammar_link', 's.word_sense_id IN temp.sense'),
+  (
+    'media_link',
+    's.entity_stable_id IN temp.lex OR s.entity_stable_id IN temp.sense'
+  ),
+  (
+    'media_asset',
+    's.id IN (SELECT media_asset_id FROM p.media_link)'
+  ),
+  (
+    'source_record',
+    's.id IN (SELECT source_record_id FROM p.lexeme '
+        'UNION SELECT source_record_id FROM p.word_sense '
+        'UNION SELECT source_record_id FROM p.translation '
+        'UNION SELECT source_record_id FROM p.pronunciation '
+        'UNION SELECT source_record_id FROM p.example_sentence '
+        'UNION SELECT source_record_id FROM p.word_relation)'
+  ),
+  // Reference tables: every pack holds all of them.
+  ('language', '1'),
+  ('dataset_release', '1'),
+  (
+    'id_remap',
+    'EXISTS (SELECT 1 FROM p.lexeme x WHERE x.stable_id = s.new_stable_id) '
+        'OR EXISTS (SELECT 1 FROM p.word_sense x WHERE x.stable_id = s.new_stable_id) '
+        'OR EXISTS (SELECT 1 FROM p.lexeme_form x WHERE x.stable_id = s.new_stable_id) '
+        'OR EXISTS (SELECT 1 FROM p.translation x WHERE x.stable_id = s.new_stable_id) '
+        'OR EXISTS (SELECT 1 FROM p.pronunciation x WHERE x.stable_id = s.new_stable_id) '
+        'OR EXISTS (SELECT 1 FROM p.example_sentence x WHERE x.stable_id = s.new_stable_id) '
+        'OR EXISTS (SELECT 1 FROM p.word_relation x WHERE x.stable_id = s.new_stable_id)'
+  ),
+];
+
+/// Primary key (sort order) of each copied table.
+const _orderBy = {
+  'example_link': 'lexeme_id, example_id',
+  'example_translation': 'example_id, translation_example_id',
+  'grammar_link': 'word_sense_id, grammar_rule_id',
+  'media_link': 'entity_stable_id, media_asset_id',
+  'media_asset': 'id',
+  'source_record': 'id',
+  'language': 'code',
+  'dataset_release': 'version',
+  'id_remap': 'old_stable_id',
+};
+
+/// Hard_References of a pack: (table, column, target table, target column).
+/// Every record is copied into the pack of its owner, so each of them must
+/// resolve within the pack itself, which also satisfies Requirement 1.5
+/// (the pack or its dependencies). `word_relation.to_lexeme_id` and
+/// `example_translation.translation_example_id` may point into another pack
+/// (Soft_References) and are not checked.
+const _hardReferences = <(String, String, String, String)>[
+  ('lexeme', 'source_record_id', 'source_record', 'id'),
+  ('lexeme_form', 'lexeme_id', 'lexeme', 'stable_id'),
+  ('word_sense', 'lexeme_id', 'lexeme', 'stable_id'),
+  ('word_sense', 'source_record_id', 'source_record', 'id'),
+  ('translation', 'word_sense_id', 'word_sense', 'stable_id'),
+  ('translation', 'lexeme_id', 'lexeme', 'stable_id'),
+  ('translation', 'source_record_id', 'source_record', 'id'),
+  ('pronunciation', 'lexeme_id', 'lexeme', 'stable_id'),
+  ('pronunciation', 'lexeme_form_id', 'lexeme_form', 'stable_id'),
+  ('pronunciation', 'source_record_id', 'source_record', 'id'),
+  ('example_sentence', 'word_sense_id', 'word_sense', 'stable_id'),
+  ('example_sentence', 'lexeme_id', 'lexeme', 'stable_id'),
+  ('example_sentence', 'source_record_id', 'source_record', 'id'),
+  ('example_link', 'example_id', 'example_sentence', 'stable_id'),
+  ('example_link', 'lexeme_id', 'lexeme', 'stable_id'),
+  ('example_translation', 'example_id', 'example_sentence', 'stable_id'),
+  ('word_relation', 'from_lexeme_id', 'lexeme', 'stable_id'),
+  ('word_relation', 'source_record_id', 'source_record', 'id'),
+  ('grammar_link', 'word_sense_id', 'word_sense', 'stable_id'),
+  ('media_link', 'media_asset_id', 'media_asset', 'id'),
+  ('id_remap', 'dataset_release_version', 'dataset_release', 'version'),
+];
+
+/// Counted tables and their manifest keys.
+const _countKeys = {
+  'lexeme': 'lexeme',
+  'lexeme_form': 'lexemeForm',
+  'word_sense': 'wordSense',
+  'translation': 'translation',
+  'pronunciation': 'pronunciation',
+  'example_sentence': 'exampleSentence',
+  'example_link': 'exampleLink',
+  'example_translation': 'exampleTranslation',
+  'word_relation': 'wordRelation',
+  'source_record': 'sourceRecord',
+  'language': 'language',
+  'id_remap': 'idRemap',
+};
+
+String _safe(String v) => v.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+
+/// File name of a pack database.
+String packFileName(String packId, String version) =>
+    'knowledge_${_safe(packId)}_${_safe(version)}.sqlite';
+
+/// Splits a full release into one pack per (language, tier) and writes
+/// `catalog.json` (language-packs Requirement 2). Rows are copied with
+/// `INSERT ... SELECT` from the attached release, so memory does not grow
+/// with the release size (decision D6). Logs progress to [log].
+Future<SplitResult> splitRelease(SplitConfig config,
+    {void Function(String)? log}) async {
+  if (!config.release.existsSync()) {
+    throw FileSystemException('Release not found', config.release.path);
+  }
+  final out = config.outputDirectory..createSync(recursive: true);
+  final sep = Platform.pathSeparator;
+  final catalogFile = File('${out.path}${sep}catalog.json');
+  if (catalogFile.existsSync()) catalogFile.deleteSync();
+
+  final db = sqlite.sqlite3.open(':memory:', uri: true);
+  try {
+    final srcUri =
+        '${Uri.file(config.release.absolute.path, windows: Platform.isWindows)}'
+        '?mode=ro';
+    db.execute('ATTACH DATABASE ? AS src', [srcUri]);
+    db.execute('PRAGMA temp_store = FILE');
+    bool srcHas(String table) => db.select(
+        "SELECT 1 FROM src.sqlite_master WHERE type = 'table' AND name = ?",
+        [table]).isNotEmpty;
+    final hasLinks = srcHas('example_link');
+
+    final sourceRelease = switch (db.select(
+        'SELECT version FROM src.dataset_release ORDER BY version DESC '
+        'LIMIT 1')) {
+      final rows when rows.isNotEmpty => rows.first.columnAt(0) as String,
+      _ => '',
+    };
+
+    // Tier_Assignment.
+    db.execute('CREATE TEMP TABLE tier (id TEXT NOT NULL PRIMARY KEY, '
+        'tier TEXT NOT NULL) WITHOUT ROWID');
+    final tierFile = config.tierAssignment;
+    if (tierFile != null) {
+      final ins = db.prepare('INSERT OR REPLACE INTO temp.tier VALUES (?, ?)');
+      try {
+        db.execute('BEGIN');
+        var lineNo = 0;
+        await for (final line in tierFile
+            .openRead()
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())) {
+          lineNo++;
+          final t = line.trim();
+          if (t.isEmpty || t.startsWith('#')) continue;
+          final parts = t.split('\t');
+          if (parts.length != 2 ||
+              (parts[1] != PackTier.core.name &&
+                  parts[1] != PackTier.ext.name)) {
+            throw FormatException(
+                'Tier_Assignment line $lineNo: expected '
+                '"<lexeme id>\\t<core|ext>"',
+                line);
+          }
+          ins.execute([parts[0], parts[1]]);
+        }
+        db.execute('COMMIT');
+      } finally {
+        ins.dispose();
+      }
+    }
+    final unknownTierIds = db
+        .select('SELECT count(*) FROM temp.tier t WHERE NOT EXISTS '
+            '(SELECT 1 FROM src.lexeme l WHERE l.stable_id = t.id)')
+        .first
+        .columnAt(0) as int;
+
+    // Languages of the release by index skip-scan.
+    final languages = [
+      for (final r in db.select('WITH RECURSIVE l(c) AS ('
+          'SELECT min(language_code) FROM src.lexeme UNION ALL '
+          'SELECT (SELECT min(language_code) FROM src.lexeme '
+          'WHERE language_code > c) FROM l WHERE c IS NOT NULL) '
+          'SELECT c FROM l WHERE c IS NOT NULL'))
+        r.columnAt(0) as String,
+    ];
+
+    db.execute('CREATE TEMP TABLE lex (id TEXT NOT NULL PRIMARY KEY) '
+        'WITHOUT ROWID');
+    db.execute('CREATE TEMP TABLE sense (id TEXT NOT NULL PRIMARY KEY) '
+        'WITHOUT ROWID');
+    db.execute('CREATE TEMP TABLE form (id TEXT NOT NULL PRIMARY KEY) '
+        'WITHOUT ROWID');
+
+    final packs = <SplitPack>[];
+    final violations = <ReferenceViolation>[];
+    for (final lang in languages) {
+      final language = LanguageCode(lang);
+      final tiered = db.select(
+          "SELECT 1 FROM temp.tier t JOIN src.lexeme l ON l.stable_id = t.id "
+          "WHERE t.tier = 'core' AND l.language_code = ? LIMIT 1",
+          [lang]).isNotEmpty;
+      final tiers =
+          tiered ? [PackTier.core, PackTier.ext] : [PackTier.full];
+      for (final tier in tiers) {
+        final sw = Stopwatch()..start();
+        final packId = PackInfo.idOf(language, tier);
+        for (final t in ['lex', 'sense', 'form']) {
+          db.execute('DELETE FROM temp.$t');
+        }
+        db.execute(
+            'INSERT INTO temp.lex SELECT l.stable_id FROM src.lexeme l '
+            'LEFT JOIN temp.tier t ON t.id = l.stable_id '
+            'WHERE l.language_code = ? AND ? = '
+            "CASE WHEN ? THEN coalesce(t.tier, ?) ELSE 'full' END "
+            'ORDER BY l.stable_id',
+            [lang, tier.name, tiered ? 1 : 0, config.defaultTier.name]);
+        if (db.select('SELECT 1 FROM temp.lex LIMIT 1').isEmpty) {
+          log?.call('$packId: no lexemes, not written');
+          continue;
+        }
+        db.execute('INSERT INTO temp.sense SELECT stable_id FROM '
+            'src.word_sense WHERE lexeme_id IN temp.lex');
+        db.execute('INSERT INTO temp.form SELECT stable_id FROM '
+            'src.lexeme_form WHERE lexeme_id IN temp.lex');
+
+        final deps = [
+          if (tier == PackTier.ext)
+            for (final p in packs)
+              if (p.info.packId == PackInfo.idOf(language, PackTier.core))
+                p.info.packId,
+        ];
+        final info = PackInfo(
+          packId: packId,
+          packVersion: config.version,
+          language: language,
+          tier: tier,
+          dependsOn: deps,
+          sourceRelease: sourceRelease,
+          formatVersion: KnowledgeDatabase.formatVersion,
+        );
+        final file =
+            File('${out.path}$sep${packFileName(packId, config.version)}');
+        for (final suffix in ['', '-journal', '-wal', '-shm']) {
+          final f = File('${file.path}$suffix');
+          if (f.existsSync()) f.deleteSync();
+        }
+        await _createSchema(file);
+
+        db.execute('ATTACH DATABASE ? AS p', [file.path]);
+        var inTransaction = false;
+        try {
+          db.execute('PRAGMA p.synchronous = OFF');
+          db.execute('BEGIN');
+          inTransaction = true;
+          for (final (table, rule) in _copyRules) {
+            if (!srcHas(table)) continue;
+            // A format 1 release has no example_link to follow.
+            final where = table == 'example_sentence' && !hasLinks
+                ? 's.word_sense_id IN temp.sense OR s.lexeme_id IN temp.lex'
+                : rule;
+            final cols = [
+              for (final r in db.select('PRAGMA p.table_info($table)'))
+                r['name'] as String,
+            ].join(', ');
+            final srcCols = cols
+                .split(', ')
+                .map((c) => 's.$c')
+                .join(', ');
+            db.execute('INSERT INTO p.$table ($cols) SELECT $srcCols '
+                'FROM src.$table s WHERE $where '
+                'ORDER BY ${_orderBy[table] ?? 'stable_id'}');
+          }
+          db.execute('INSERT INTO p.pack_info (pack_id, pack_version, '
+              'language_code, tier, depends_on, source_release, '
+              'format_version) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+            packId,
+            config.version,
+            lang,
+            tier.name,
+            jsonEncode(deps),
+            sourceRelease,
+            KnowledgeDatabase.formatVersion,
+          ]);
+          // FTS and trigram tables from the pack's own rows (Requirement 1.6).
+          db.execute('INSERT INTO p.lexeme_fts (stable_id, lemma, '
+              'folded_lemma) SELECT stable_id, lemma, folded_lemma '
+              'FROM p.lexeme ORDER BY stable_id');
+          db.execute('INSERT INTO p.lemma_trigram (stable_id, lemma) '
+              'SELECT stable_id, lemma FROM p.lexeme ORDER BY stable_id');
+          db.execute('INSERT INTO p.translation_fts (stable_id, target_text, '
+              'folded_text) SELECT stable_id, target_text, '
+              'folded_target_text FROM p.translation ORDER BY stable_id');
+          db.execute('INSERT INTO p.definition_fts (stable_id, '
+              'definition_text) SELECT stable_id, definition_text '
+              'FROM p.word_sense ORDER BY stable_id');
+          db.execute('COMMIT');
+          inTransaction = false;
+          for (final fts in [
+            'lexeme_fts',
+            'translation_fts',
+            'definition_fts',
+            'lemma_trigram',
+          ]) {
+            db.execute("INSERT INTO p.$fts($fts) VALUES ('optimize')");
+          }
+
+          violations.addAll(_checkReferences(db, packId, lang));
+        } finally {
+          if (inTransaction) db.execute('ROLLBACK');
+          db.execute('DETACH DATABASE p');
+        }
+
+        final manifest = await _finishPack(file, info);
+        File('${out.path}$sep${_safe(packId)}_manifest.json')
+            .writeAsStringSync(
+                '${const JsonEncoder.withIndent('  ').convert({
+                  ...manifest,
+                  'sourceRelease': sourceRelease,
+                  'formatVersion': KnowledgeDatabase.formatVersion,
+                  'schemaVersion': KnowledgeDatabase.knowledgeSchemaVersion,
+                  'checksumAlgorithm': 'sha256',
+                })}\n');
+        packs.add(SplitPack(info, file, manifest));
+        log?.call('$packId: ${manifest['size']} bytes, '
+            '${(manifest['counts']! as Map)['lexeme']} lexemes, '
+            '${sw.elapsed.inSeconds} s');
+      }
+    }
+
+    if (violations.isNotEmpty) {
+      return SplitResult(
+          packs: packs,
+          violations: violations,
+          catalogFile: null,
+          unknownTierIds: unknownTierIds);
+    }
+    catalogFile.writeAsStringSync(
+        '${const JsonEncoder.withIndent('  ').convert({
+          'catalogVersion': 1,
+          'sourceRelease': sourceRelease,
+          'packs': [for (final p in packs) p.manifest],
+        })}\n');
+    return SplitResult(
+        packs: packs,
+        violations: const [],
+        catalogFile: catalogFile,
+        unknownTierIds: unknownTierIds);
+  } finally {
+    db.dispose();
+  }
+}
+
+List<ReferenceViolation> _checkReferences(
+    sqlite.Database db, String packId, String lang) {
+  final out = <ReferenceViolation>[];
+  void report(String reference, String sql, [List<Object?> args = const []]) {
+    final rows = db.select('SELECT count(*), min(v) FROM ($sql)', args);
+    final n = rows.first.columnAt(0) as int;
+    if (n > 0) {
+      out.add(ReferenceViolation(packId, reference, n,
+          example: '${rows.first.columnAt(1)}'));
+    }
+  }
+
+  report('lexeme.language_code',
+      'SELECT stable_id AS v FROM p.lexeme WHERE language_code <> ?', [lang]);
+  for (final (table, col, target, targetCol) in _hardReferences) {
+    report(
+        '$table.$col -> $target',
+        'SELECT r.$col AS v FROM p.$table r WHERE r.$col IS NOT NULL '
+            'AND NOT EXISTS (SELECT 1 FROM p.$target x '
+            'WHERE x.$targetCol = r.$col)');
+  }
+  return out;
+}
+
+/// `VACUUM`s the pack and returns its catalog entry.
+Future<Map<String, Object?>> _finishPack(File file, PackInfo info) async {
+  final db = sqlite.sqlite3.open(file.path);
+  final Map<String, int> counts;
+  final List<String> licenses;
+  try {
+    db.execute('PRAGMA journal_mode = DELETE');
+    db.execute('PRAGMA synchronous = OFF');
+    db.execute('VACUUM');
+    counts = {
+      for (final e in (_countKeys.entries.toList()
+        ..sort((a, b) => a.value.compareTo(b.value))))
+        e.value:
+            db.select('SELECT count(*) FROM ${e.key}').first.columnAt(0) as int,
+    };
+    licenses = [
+      for (final r in db.select(
+          'SELECT DISTINCT license_id FROM source_record ORDER BY 1'))
+        r.columnAt(0) as String,
+    ];
+  } finally {
+    db.dispose();
+  }
+  final digest = await sha256.bind(file.openRead()).first;
+  return {
+    'packId': info.packId,
+    'version': info.packVersion,
+    'language': info.language!.tag,
+    'tier': info.tier.name,
+    'dependsOn': info.dependsOn,
+    'file': file.uri.pathSegments.last,
+    'size': file.lengthSync(),
+    'sha256': digest.toString(),
+    'counts': counts,
+    'licenses': licenses,
+  };
+}
+
+/// Tables compared by [compareSplit]: every release table except the FTS
+/// tables (rebuilt per pack) and `pack_info`.
+const splitTables = [
+  'language',
+  'source_record',
+  'lexeme',
+  'lexeme_form',
+  'word_sense',
+  'translation',
+  'pronunciation',
+  'example_sentence',
+  'example_link',
+  'example_translation',
+  'word_relation',
+  'grammar_link',
+  'media_asset',
+  'media_link',
+  'dataset_release',
+  'id_remap',
+];
+
+/// Rows of [release] missing from the union of [packs], and rows of the
+/// union not in [release], per table (Requirement 2.3). Both are zero for a
+/// lossless split. Rows are compared on every column with SQL `EXCEPT`, so
+/// memory stays bounded. At most 9 packs (SQLite's attach limit).
+Map<String, ({int missing, int extra})> compareSplit(
+    File release, List<File> packs) {
+  if (packs.length > 9) {
+    throw ArgumentError.value(packs.length, 'packs', 'at most 9');
+  }
+  String uri(File f) =>
+      '${Uri.file(f.absolute.path, windows: Platform.isWindows)}?mode=ro';
+  final db = sqlite.sqlite3.open(':memory:', uri: true);
+  try {
+    db.execute('PRAGMA temp_store = FILE');
+    db.execute('ATTACH DATABASE ? AS src', [uri(release)]);
+    for (final (i, p) in packs.indexed) {
+      db.execute('ATTACH DATABASE ? AS p$i', [uri(p)]);
+    }
+    final out = <String, ({int missing, int extra})>{};
+    for (final t in splitTables) {
+      if (db.select("SELECT 1 FROM src.sqlite_master WHERE type = 'table' "
+              'AND name = ?', [t]).isEmpty) {
+        continue;
+      }
+      final cols = [
+        for (final r in db.select('PRAGMA src.table_info($t)'))
+          r['name'] as String,
+      ].join(', ');
+      final union = [
+        for (var i = 0; i < packs.length; i++) 'SELECT $cols FROM p$i.$t',
+      ].join(' UNION ');
+      int count(String sql) =>
+          db.select('SELECT count(*) FROM ($sql)').first.columnAt(0) as int;
+      out[t] = (
+        missing:
+            count('SELECT $cols FROM src.$t EXCEPT SELECT * FROM ($union)'),
+        extra:
+            count('SELECT * FROM ($union) EXCEPT SELECT $cols FROM src.$t'),
+      );
+    }
+    return out;
+  } finally {
+    db.dispose();
+  }
+}
+

@@ -8,6 +8,10 @@ export 'src/install/knowledge_database_installer.dart'
 export 'src/install/orphan_resolver.dart' show OrphanResolver, OrphanResolution;
 export 'src/knowledge/knowledge_database.dart' show KnowledgeDatabase;
 export 'src/knowledge/knowledge_repositories.dart' show KnowledgeRepositories;
+export 'src/pack/knowledge_pack_set.dart' show KnowledgePackSet;
+export 'src/pack/pack_catalog.dart' show PackCatalog, CatalogEntry, PackPlan;
+export 'src/pack/pack_info.dart' show PackInfo, PackTier;
+export 'src/pack/pack_manager.dart' show PackManager;
 export 'src/user/drift_consent_store.dart' show DriftConsentStore;
 export 'src/user/user_database.dart'
     show

@@ -34,9 +34,10 @@ class KnowledgeDatabase extends _$KnowledgeDatabase {
   static const int knowledgeSchemaVersion = 1;
 
   /// Release format version, recorded in the manifest as `formatVersion`.
-  /// 2 adds `example_link` and `example_translation` (PM-1). Readers detect
-  /// optional tables by name with [hasTable], not by this number.
-  static const int formatVersion = 2;
+  /// 2 adds `example_link` and `example_translation` (PM-1). 3 adds
+  /// `pack_info` (language packs). Readers detect optional tables by name
+  /// with [hasTable], not by this number.
+  static const int formatVersion = 3;
 
   /// Whether the opened file contains [table] (for example a format 2
   /// table in a format 1 release).

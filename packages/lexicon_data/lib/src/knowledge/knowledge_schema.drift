@@ -145,6 +145,20 @@ CREATE TABLE id_remap (
     dataset_release_version TEXT NOT NULL REFERENCES dataset_release (version)
 );
 
+-- Format 3 (language packs): self-description of a pack. Exactly one row in
+-- a pack file written by split_release; empty in a full release and absent
+-- in format 1 and 2 files, which open as the synthetic pack `legacy`.
+CREATE TABLE pack_info (
+    pack_id TEXT NOT NULL PRIMARY KEY,
+    pack_version TEXT NOT NULL,
+    language_code TEXT NOT NULL,
+    tier TEXT NOT NULL,
+    -- JSON array of Pack_Ids
+    depends_on TEXT NOT NULL DEFAULT '[]',
+    source_release TEXT NOT NULL,
+    format_version INTEGER NOT NULL
+);
+
 -- Indexes
 CREATE INDEX idx_lexeme_lemma ON lexeme (language_code, lemma);
 CREATE INDEX idx_lexeme_folded_lemma ON lexeme (language_code, folded_lemma);

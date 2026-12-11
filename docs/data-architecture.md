@@ -14,6 +14,14 @@ The files are physically separate, so a dataset swap cannot touch user data. Use
 ## Dataset_Release installation
 `KnowledgeDatabaseInstaller` copies a bundled or downloaded release into the writable directory, verifies its SHA-256 checksum against the release manifest, writes to a `.tmp` path and then `rename()`s over the active file. A failed verification leaves the previous Knowledge_Database active (Requirement 3.11).
 
+## Language packs
+The import pipeline still builds one full release. `split_release` splits it into **packs**, one Knowledge_Database file per language and tier (`en-core`, `en-ext`, `vi-full`), plus a `catalog.json` listing each pack's version, file, size, SHA-256, counts, licenses and dependencies. An `ext` pack depends on the `core` pack of its language. See [ADR 0009](adr/0009-language-packs.md).
+- Every record is copied into the pack of the lexeme (or sense) it belongs to. A corpus sentence linked from several packs is copied into each of them with the same id.
+- Gloss translations stay in the source-language pack, so `en-core` alone shows Vietnamese glosses. A sentence translation or a word relation can point into another language's pack. Such a Soft_Reference is left out when that pack is not installed.
+- At runtime `KnowledgePackSet` opens each pack read-only on its own connection and combines the repositories, and `MultiPackSearchEngine` merges search results. Over the full Pack_Set every read equals the read on the unsplit release.
+- `PackManager` installs (verify, copy to `.tmp`, re-verify, rename), updates and removes `<packId>.sqlite` files while the SDK is closed, then runs orphan handling across the remaining packs.
+- A single file without `pack_info` (any release before format 3, or a full release) opens as the pack `legacy`.
+
 ## Orphan handling
 After a swap, `OrphanResolver` checks every referenced `Stable_Identifier` against the new database. If an id is missing, it consults the release's `ID_REMAP` table (`id_remap.json`). A remap entry repoints the reference. Otherwise the item is flagged `is_orphaned` and keeps its headword and definition snapshot. Orphaning never deletes data.
 

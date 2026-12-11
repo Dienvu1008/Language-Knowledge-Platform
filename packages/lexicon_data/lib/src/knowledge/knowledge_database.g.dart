@@ -5089,6 +5089,421 @@ class IdRemapCompanion extends UpdateCompanion<IdRemapData> {
   }
 }
 
+class PackInfo extends Table with TableInfo<PackInfo, PackInfoData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  PackInfo(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _packIdMeta = const VerificationMeta('packId');
+  late final GeneratedColumn<String> packId = GeneratedColumn<String>(
+      'pack_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _packVersionMeta =
+      const VerificationMeta('packVersion');
+  late final GeneratedColumn<String> packVersion = GeneratedColumn<String>(
+      'pack_version', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _languageCodeMeta =
+      const VerificationMeta('languageCode');
+  late final GeneratedColumn<String> languageCode = GeneratedColumn<String>(
+      'language_code', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _tierMeta = const VerificationMeta('tier');
+  late final GeneratedColumn<String> tier = GeneratedColumn<String>(
+      'tier', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _dependsOnMeta =
+      const VerificationMeta('dependsOn');
+  late final GeneratedColumn<String> dependsOn = GeneratedColumn<String>(
+      'depends_on', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: 'NOT NULL DEFAULT \'[]\'',
+      defaultValue: const CustomExpression('\'[]\''));
+  static const VerificationMeta _sourceReleaseMeta =
+      const VerificationMeta('sourceRelease');
+  late final GeneratedColumn<String> sourceRelease = GeneratedColumn<String>(
+      'source_release', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _formatVersionMeta =
+      const VerificationMeta('formatVersion');
+  late final GeneratedColumn<int> formatVersion = GeneratedColumn<int>(
+      'format_version', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  @override
+  List<GeneratedColumn> get $columns => [
+        packId,
+        packVersion,
+        languageCode,
+        tier,
+        dependsOn,
+        sourceRelease,
+        formatVersion
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pack_info';
+  @override
+  VerificationContext validateIntegrity(Insertable<PackInfoData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('pack_id')) {
+      context.handle(_packIdMeta,
+          packId.isAcceptableOrUnknown(data['pack_id']!, _packIdMeta));
+    } else if (isInserting) {
+      context.missing(_packIdMeta);
+    }
+    if (data.containsKey('pack_version')) {
+      context.handle(
+          _packVersionMeta,
+          packVersion.isAcceptableOrUnknown(
+              data['pack_version']!, _packVersionMeta));
+    } else if (isInserting) {
+      context.missing(_packVersionMeta);
+    }
+    if (data.containsKey('language_code')) {
+      context.handle(
+          _languageCodeMeta,
+          languageCode.isAcceptableOrUnknown(
+              data['language_code']!, _languageCodeMeta));
+    } else if (isInserting) {
+      context.missing(_languageCodeMeta);
+    }
+    if (data.containsKey('tier')) {
+      context.handle(
+          _tierMeta, tier.isAcceptableOrUnknown(data['tier']!, _tierMeta));
+    } else if (isInserting) {
+      context.missing(_tierMeta);
+    }
+    if (data.containsKey('depends_on')) {
+      context.handle(_dependsOnMeta,
+          dependsOn.isAcceptableOrUnknown(data['depends_on']!, _dependsOnMeta));
+    }
+    if (data.containsKey('source_release')) {
+      context.handle(
+          _sourceReleaseMeta,
+          sourceRelease.isAcceptableOrUnknown(
+              data['source_release']!, _sourceReleaseMeta));
+    } else if (isInserting) {
+      context.missing(_sourceReleaseMeta);
+    }
+    if (data.containsKey('format_version')) {
+      context.handle(
+          _formatVersionMeta,
+          formatVersion.isAcceptableOrUnknown(
+              data['format_version']!, _formatVersionMeta));
+    } else if (isInserting) {
+      context.missing(_formatVersionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {packId};
+  @override
+  PackInfoData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PackInfoData(
+      packId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}pack_id'])!,
+      packVersion: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}pack_version'])!,
+      languageCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}language_code'])!,
+      tier: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}tier'])!,
+      dependsOn: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}depends_on'])!,
+      sourceRelease: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source_release'])!,
+      formatVersion: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}format_version'])!,
+    );
+  }
+
+  @override
+  PackInfo createAlias(String alias) {
+    return PackInfo(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class PackInfoData extends DataClass implements Insertable<PackInfoData> {
+  final String packId;
+  final String packVersion;
+  final String languageCode;
+  final String tier;
+
+  /// JSON array of Pack_Ids
+  final String dependsOn;
+  final String sourceRelease;
+  final int formatVersion;
+  const PackInfoData(
+      {required this.packId,
+      required this.packVersion,
+      required this.languageCode,
+      required this.tier,
+      required this.dependsOn,
+      required this.sourceRelease,
+      required this.formatVersion});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['pack_id'] = Variable<String>(packId);
+    map['pack_version'] = Variable<String>(packVersion);
+    map['language_code'] = Variable<String>(languageCode);
+    map['tier'] = Variable<String>(tier);
+    map['depends_on'] = Variable<String>(dependsOn);
+    map['source_release'] = Variable<String>(sourceRelease);
+    map['format_version'] = Variable<int>(formatVersion);
+    return map;
+  }
+
+  PackInfoCompanion toCompanion(bool nullToAbsent) {
+    return PackInfoCompanion(
+      packId: Value(packId),
+      packVersion: Value(packVersion),
+      languageCode: Value(languageCode),
+      tier: Value(tier),
+      dependsOn: Value(dependsOn),
+      sourceRelease: Value(sourceRelease),
+      formatVersion: Value(formatVersion),
+    );
+  }
+
+  factory PackInfoData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PackInfoData(
+      packId: serializer.fromJson<String>(json['pack_id']),
+      packVersion: serializer.fromJson<String>(json['pack_version']),
+      languageCode: serializer.fromJson<String>(json['language_code']),
+      tier: serializer.fromJson<String>(json['tier']),
+      dependsOn: serializer.fromJson<String>(json['depends_on']),
+      sourceRelease: serializer.fromJson<String>(json['source_release']),
+      formatVersion: serializer.fromJson<int>(json['format_version']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'pack_id': serializer.toJson<String>(packId),
+      'pack_version': serializer.toJson<String>(packVersion),
+      'language_code': serializer.toJson<String>(languageCode),
+      'tier': serializer.toJson<String>(tier),
+      'depends_on': serializer.toJson<String>(dependsOn),
+      'source_release': serializer.toJson<String>(sourceRelease),
+      'format_version': serializer.toJson<int>(formatVersion),
+    };
+  }
+
+  PackInfoData copyWith(
+          {String? packId,
+          String? packVersion,
+          String? languageCode,
+          String? tier,
+          String? dependsOn,
+          String? sourceRelease,
+          int? formatVersion}) =>
+      PackInfoData(
+        packId: packId ?? this.packId,
+        packVersion: packVersion ?? this.packVersion,
+        languageCode: languageCode ?? this.languageCode,
+        tier: tier ?? this.tier,
+        dependsOn: dependsOn ?? this.dependsOn,
+        sourceRelease: sourceRelease ?? this.sourceRelease,
+        formatVersion: formatVersion ?? this.formatVersion,
+      );
+  PackInfoData copyWithCompanion(PackInfoCompanion data) {
+    return PackInfoData(
+      packId: data.packId.present ? data.packId.value : this.packId,
+      packVersion:
+          data.packVersion.present ? data.packVersion.value : this.packVersion,
+      languageCode: data.languageCode.present
+          ? data.languageCode.value
+          : this.languageCode,
+      tier: data.tier.present ? data.tier.value : this.tier,
+      dependsOn: data.dependsOn.present ? data.dependsOn.value : this.dependsOn,
+      sourceRelease: data.sourceRelease.present
+          ? data.sourceRelease.value
+          : this.sourceRelease,
+      formatVersion: data.formatVersion.present
+          ? data.formatVersion.value
+          : this.formatVersion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PackInfoData(')
+          ..write('packId: $packId, ')
+          ..write('packVersion: $packVersion, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('tier: $tier, ')
+          ..write('dependsOn: $dependsOn, ')
+          ..write('sourceRelease: $sourceRelease, ')
+          ..write('formatVersion: $formatVersion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(packId, packVersion, languageCode, tier,
+      dependsOn, sourceRelease, formatVersion);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PackInfoData &&
+          other.packId == this.packId &&
+          other.packVersion == this.packVersion &&
+          other.languageCode == this.languageCode &&
+          other.tier == this.tier &&
+          other.dependsOn == this.dependsOn &&
+          other.sourceRelease == this.sourceRelease &&
+          other.formatVersion == this.formatVersion);
+}
+
+class PackInfoCompanion extends UpdateCompanion<PackInfoData> {
+  final Value<String> packId;
+  final Value<String> packVersion;
+  final Value<String> languageCode;
+  final Value<String> tier;
+  final Value<String> dependsOn;
+  final Value<String> sourceRelease;
+  final Value<int> formatVersion;
+  final Value<int> rowid;
+  const PackInfoCompanion({
+    this.packId = const Value.absent(),
+    this.packVersion = const Value.absent(),
+    this.languageCode = const Value.absent(),
+    this.tier = const Value.absent(),
+    this.dependsOn = const Value.absent(),
+    this.sourceRelease = const Value.absent(),
+    this.formatVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PackInfoCompanion.insert({
+    required String packId,
+    required String packVersion,
+    required String languageCode,
+    required String tier,
+    this.dependsOn = const Value.absent(),
+    required String sourceRelease,
+    required int formatVersion,
+    this.rowid = const Value.absent(),
+  })  : packId = Value(packId),
+        packVersion = Value(packVersion),
+        languageCode = Value(languageCode),
+        tier = Value(tier),
+        sourceRelease = Value(sourceRelease),
+        formatVersion = Value(formatVersion);
+  static Insertable<PackInfoData> custom({
+    Expression<String>? packId,
+    Expression<String>? packVersion,
+    Expression<String>? languageCode,
+    Expression<String>? tier,
+    Expression<String>? dependsOn,
+    Expression<String>? sourceRelease,
+    Expression<int>? formatVersion,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (packId != null) 'pack_id': packId,
+      if (packVersion != null) 'pack_version': packVersion,
+      if (languageCode != null) 'language_code': languageCode,
+      if (tier != null) 'tier': tier,
+      if (dependsOn != null) 'depends_on': dependsOn,
+      if (sourceRelease != null) 'source_release': sourceRelease,
+      if (formatVersion != null) 'format_version': formatVersion,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PackInfoCompanion copyWith(
+      {Value<String>? packId,
+      Value<String>? packVersion,
+      Value<String>? languageCode,
+      Value<String>? tier,
+      Value<String>? dependsOn,
+      Value<String>? sourceRelease,
+      Value<int>? formatVersion,
+      Value<int>? rowid}) {
+    return PackInfoCompanion(
+      packId: packId ?? this.packId,
+      packVersion: packVersion ?? this.packVersion,
+      languageCode: languageCode ?? this.languageCode,
+      tier: tier ?? this.tier,
+      dependsOn: dependsOn ?? this.dependsOn,
+      sourceRelease: sourceRelease ?? this.sourceRelease,
+      formatVersion: formatVersion ?? this.formatVersion,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (packId.present) {
+      map['pack_id'] = Variable<String>(packId.value);
+    }
+    if (packVersion.present) {
+      map['pack_version'] = Variable<String>(packVersion.value);
+    }
+    if (languageCode.present) {
+      map['language_code'] = Variable<String>(languageCode.value);
+    }
+    if (tier.present) {
+      map['tier'] = Variable<String>(tier.value);
+    }
+    if (dependsOn.present) {
+      map['depends_on'] = Variable<String>(dependsOn.value);
+    }
+    if (sourceRelease.present) {
+      map['source_release'] = Variable<String>(sourceRelease.value);
+    }
+    if (formatVersion.present) {
+      map['format_version'] = Variable<int>(formatVersion.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PackInfoCompanion(')
+          ..write('packId: $packId, ')
+          ..write('packVersion: $packVersion, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('tier: $tier, ')
+          ..write('dependsOn: $dependsOn, ')
+          ..write('sourceRelease: $sourceRelease, ')
+          ..write('formatVersion: $formatVersion, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class LexemeFts extends Table
     with TableInfo<LexemeFts, LexemeFt>, VirtualTableInfo<LexemeFts, LexemeFt> {
   @override
@@ -6013,6 +6428,7 @@ abstract class _$KnowledgeDatabase extends GeneratedDatabase {
   late final MediaLink mediaLink = MediaLink(this);
   late final DatasetRelease datasetRelease = DatasetRelease(this);
   late final IdRemap idRemap = IdRemap(this);
+  late final PackInfo packInfo = PackInfo(this);
   late final Index idxLexemeLemma = Index('idx_lexeme_lemma',
       'CREATE INDEX idx_lexeme_lemma ON lexeme (language_code, lemma)');
   late final Index idxLexemeFoldedLemma = Index('idx_lexeme_folded_lemma',
@@ -6078,6 +6494,7 @@ abstract class _$KnowledgeDatabase extends GeneratedDatabase {
         mediaLink,
         datasetRelease,
         idRemap,
+        packInfo,
         idxLexemeLemma,
         idxLexemeFoldedLemma,
         idxLexemeSource,
@@ -12903,6 +13320,203 @@ typedef $IdRemapProcessedTableManager = ProcessedTableManager<
     (IdRemapData, $IdRemapReferences),
     IdRemapData,
     PrefetchHooks Function({bool datasetReleaseVersion})>;
+typedef $PackInfoCreateCompanionBuilder = PackInfoCompanion Function({
+  required String packId,
+  required String packVersion,
+  required String languageCode,
+  required String tier,
+  Value<String> dependsOn,
+  required String sourceRelease,
+  required int formatVersion,
+  Value<int> rowid,
+});
+typedef $PackInfoUpdateCompanionBuilder = PackInfoCompanion Function({
+  Value<String> packId,
+  Value<String> packVersion,
+  Value<String> languageCode,
+  Value<String> tier,
+  Value<String> dependsOn,
+  Value<String> sourceRelease,
+  Value<int> formatVersion,
+  Value<int> rowid,
+});
+
+class $PackInfoFilterComposer extends Composer<_$KnowledgeDatabase, PackInfo> {
+  $PackInfoFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get packId => $composableBuilder(
+      column: $table.packId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get packVersion => $composableBuilder(
+      column: $table.packVersion, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get languageCode => $composableBuilder(
+      column: $table.languageCode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get tier => $composableBuilder(
+      column: $table.tier, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get dependsOn => $composableBuilder(
+      column: $table.dependsOn, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get sourceRelease => $composableBuilder(
+      column: $table.sourceRelease, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get formatVersion => $composableBuilder(
+      column: $table.formatVersion, builder: (column) => ColumnFilters(column));
+}
+
+class $PackInfoOrderingComposer
+    extends Composer<_$KnowledgeDatabase, PackInfo> {
+  $PackInfoOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get packId => $composableBuilder(
+      column: $table.packId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get packVersion => $composableBuilder(
+      column: $table.packVersion, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get languageCode => $composableBuilder(
+      column: $table.languageCode,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get tier => $composableBuilder(
+      column: $table.tier, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get dependsOn => $composableBuilder(
+      column: $table.dependsOn, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get sourceRelease => $composableBuilder(
+      column: $table.sourceRelease,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get formatVersion => $composableBuilder(
+      column: $table.formatVersion,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $PackInfoAnnotationComposer
+    extends Composer<_$KnowledgeDatabase, PackInfo> {
+  $PackInfoAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get packId =>
+      $composableBuilder(column: $table.packId, builder: (column) => column);
+
+  GeneratedColumn<String> get packVersion => $composableBuilder(
+      column: $table.packVersion, builder: (column) => column);
+
+  GeneratedColumn<String> get languageCode => $composableBuilder(
+      column: $table.languageCode, builder: (column) => column);
+
+  GeneratedColumn<String> get tier =>
+      $composableBuilder(column: $table.tier, builder: (column) => column);
+
+  GeneratedColumn<String> get dependsOn =>
+      $composableBuilder(column: $table.dependsOn, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceRelease => $composableBuilder(
+      column: $table.sourceRelease, builder: (column) => column);
+
+  GeneratedColumn<int> get formatVersion => $composableBuilder(
+      column: $table.formatVersion, builder: (column) => column);
+}
+
+class $PackInfoTableManager extends RootTableManager<
+    _$KnowledgeDatabase,
+    PackInfo,
+    PackInfoData,
+    $PackInfoFilterComposer,
+    $PackInfoOrderingComposer,
+    $PackInfoAnnotationComposer,
+    $PackInfoCreateCompanionBuilder,
+    $PackInfoUpdateCompanionBuilder,
+    (PackInfoData, BaseReferences<_$KnowledgeDatabase, PackInfo, PackInfoData>),
+    PackInfoData,
+    PrefetchHooks Function()> {
+  $PackInfoTableManager(_$KnowledgeDatabase db, PackInfo table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $PackInfoFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $PackInfoOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $PackInfoAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> packId = const Value.absent(),
+            Value<String> packVersion = const Value.absent(),
+            Value<String> languageCode = const Value.absent(),
+            Value<String> tier = const Value.absent(),
+            Value<String> dependsOn = const Value.absent(),
+            Value<String> sourceRelease = const Value.absent(),
+            Value<int> formatVersion = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PackInfoCompanion(
+            packId: packId,
+            packVersion: packVersion,
+            languageCode: languageCode,
+            tier: tier,
+            dependsOn: dependsOn,
+            sourceRelease: sourceRelease,
+            formatVersion: formatVersion,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String packId,
+            required String packVersion,
+            required String languageCode,
+            required String tier,
+            Value<String> dependsOn = const Value.absent(),
+            required String sourceRelease,
+            required int formatVersion,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PackInfoCompanion.insert(
+            packId: packId,
+            packVersion: packVersion,
+            languageCode: languageCode,
+            tier: tier,
+            dependsOn: dependsOn,
+            sourceRelease: sourceRelease,
+            formatVersion: formatVersion,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $PackInfoProcessedTableManager = ProcessedTableManager<
+    _$KnowledgeDatabase,
+    PackInfo,
+    PackInfoData,
+    $PackInfoFilterComposer,
+    $PackInfoOrderingComposer,
+    $PackInfoAnnotationComposer,
+    $PackInfoCreateCompanionBuilder,
+    $PackInfoUpdateCompanionBuilder,
+    (PackInfoData, BaseReferences<_$KnowledgeDatabase, PackInfo, PackInfoData>),
+    PackInfoData,
+    PrefetchHooks Function()>;
 typedef $LexemeFtsCreateCompanionBuilder = LexemeFtsCompanion Function({
   required String stableId,
   required String lemma,
@@ -13469,6 +14083,8 @@ class $KnowledgeDatabaseManager {
   $DatasetReleaseTableManager get datasetRelease =>
       $DatasetReleaseTableManager(_db, _db.datasetRelease);
   $IdRemapTableManager get idRemap => $IdRemapTableManager(_db, _db.idRemap);
+  $PackInfoTableManager get packInfo =>
+      $PackInfoTableManager(_db, _db.packInfo);
   $LexemeFtsTableManager get lexemeFts =>
       $LexemeFtsTableManager(_db, _db.lexemeFts);
   $TranslationFtsTableManager get translationFts =>

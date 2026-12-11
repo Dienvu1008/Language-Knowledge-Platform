@@ -94,6 +94,8 @@ Format 2 (PM-1, [ADR 0008](adr/0008-tatoeba-example-sentences.md)) adds two tabl
 
 The manifest records `formatVersion` (2). The file's `user_version` (Drift `schemaVersion`) stays 1, so every SDK opens every release read-only without a migration.
 
+Format 3 (language packs, [ADR 0009](adr/0009-language-packs.md)) adds `pack_info (pack_id PK, pack_version, language_code, tier, depends_on, source_release, format_version)`. `depends_on` is a JSON array of Pack_Ids. A pack written by `split_release` has exactly one row, whose `pack_id` is `<language_code>-<tier>` and whose tier is `core`, `ext` or `full`. A full release has the table empty. Files without a row open as the pack `legacy`. `KnowledgeDatabase.formatVersion` is 3, and `user_version` stays 1. Each pack has its own FTS and trigram tables, built from its own rows.
+
 FTS5 virtual tables, built once at import time as part of Publish (no runtime triggers because the database is read-only): `lexeme_fts(lemma, folded_lemma)`, `translation_fts(text, folded_text)`, `definition_fts(text)`, and `lemma_trigram` for fuzzy candidate lookup.
 
 Notes:

@@ -82,7 +82,7 @@ void main() {
     expect(orphanSources.first.columnAt(0), 0);
 
     final counts = p.manifest['counts'] as Map;
-    expect(p.manifest['formatVersion'], 2);
+    expect(p.manifest['formatVersion'], greaterThanOrEqualTo(2));
     expect(p.manifest['schemaVersion'], 1);
     expect(counts['exampleSentence'], 6);
     expect(counts['exampleLink'], 8);
@@ -104,7 +104,7 @@ void main() {
     addTearDown(b.dispose);
     expect(linksOf(b), linksOf(a));
     expect(translationsOf(b), translationsOf(a));
-    expect(memory.manifest['formatVersion'], 2);
+    expect(memory.manifest['formatVersion'], greaterThanOrEqualTo(2));
     expect((memory.manifest['counts'] as Map)['corpusSentencesDropped'], 2);
   });
 
@@ -134,7 +134,7 @@ void main() {
         0);
   });
 
-  test('a Kaikki-only build has empty new tables and formatVersion 2',
+  test('a Kaikki-only build has empty new tables and formatVersion >= 2',
       () async {
     final result = await StreamingImportPipeline(
       licenseManifest: manifest,
@@ -151,7 +151,7 @@ void main() {
     addTearDown(db.dispose);
     expect(db.select('SELECT count(*) FROM example_link').first.columnAt(0), 0);
     expect(db.select('PRAGMA user_version').first.columnAt(0), 1);
-    expect(result.published.manifest['formatVersion'], 2);
+    expect(result.published.manifest['formatVersion'], greaterThanOrEqualTo(2));
   });
 
   test('a sentence translation pointing at a missing sentence is excluded',

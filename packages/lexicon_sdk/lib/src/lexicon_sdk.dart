@@ -36,7 +36,11 @@ final class LexiconSdk {
     required ConsentStore? consent,
     required LkpLogger logger,
     required List<Future<void> Function()> closers,
-  })  : _search = search,
+    required List<PackInfo> packs,
+  })  : packs = List.unmodifiable(packs),
+        installedLanguages =
+            Set.unmodifiable({for (final p in packs) ...p.languages}),
+        _search = search,
         _lookup = lookup,
         _repositories = repositories,
         _tts = tts,
@@ -64,6 +68,15 @@ final class LexiconSdk {
 
   /// Dictionary records as `lexicon_core` entities.
   final SdkKnowledge knowledge;
+
+  /// The packs opened by [LexiconSdkBuilder.openPacks] or
+  /// [LexiconSdkBuilder.openFiles], in pack order. A single release file
+  /// without `pack_info` is the pack `legacy`. Empty when no
+  /// Knowledge_Database was opened (language-packs Requirement 4.5).
+  final List<PackInfo> packs;
+
+  /// Lexeme languages of [packs].
+  final Set<LanguageCode> installedLanguages;
 
   /// Saved vocabulary, flashcards, history and backup.
   final SdkLearning learning;
@@ -326,6 +339,7 @@ final class LexiconSdkBuilder {
   DateTime Function()? _clock;
   SrsAlgorithmChoice _srsChoice = SrsAlgorithmChoice.sm2;
   final List<Future<void> Function()> _closers = [];
+  List<PackInfo> _packs = const [];
 
   NativeOsTtsProvider? _nativeTts;
   List<LocalAudioAssetProvider> _localAssets = const [];
@@ -389,10 +403,57 @@ final class LexiconSdkBuilder {
   /// the Knowledge_Database ([loadMultiwordHeadwords]), so "look up" or
   /// "xe đạp" stay one token. On the 2026.12.08 release that is about 370,000
   /// expressions, read once when opening.
+  ///
+  /// Same as [openPacks] with `packs: [knowledgeDatabase]`.
   Future<Result<LexiconSdk, LkpError>> openFiles({
     File? knowledgeDatabase,
     File? userDatabase,
     bool loadMultiwordHeadwords = true,
+  }) {
+    if (knowledgeDatabase != null && !knowledgeDatabase.existsSync()) {
+      return Future.value(const Failure(
+          DatabaseOpenError('Knowledge_Database file not found.')));
+    }
+    return _open(
+        packFiles: [if (knowledgeDatabase != null) knowledgeDatabase],
+        userDatabase: userDatabase,
+        loadMultiwordHeadwords: loadMultiwordHeadwords);
+  }
+
+  /// Opens the installed language [packs] read-only as one Pack_Set and the
+  /// User_Database ([userDatabase], migrated first), and registers search,
+  /// lookup, repositories, learning and consent over them, as [openFiles]
+  /// does for one file (language-packs Requirement 4).
+  ///
+  /// Reads resolve across every pack. Search queries each pack and merges
+  /// the results ([MultiPackSearchEngine]). Tokenizers and multiword
+  /// headwords are registered for the installed languages only; a single
+  /// legacy release keeps the English and Vietnamese tokenizers as before.
+  ///
+  /// Fails with [DatabaseOpenError] when a pack cannot be opened, two packs
+  /// share a Pack_Id, a dependency is missing, or a file without
+  /// `pack_info` is given with other files. Nothing stays open on failure.
+  /// Install, update and remove packs with `PackManager` while the SDK is
+  /// closed.
+  Future<Result<LexiconSdk, LkpError>> openPacks({
+    required List<File> packs,
+    File? userDatabase,
+    bool loadMultiwordHeadwords = true,
+  }) {
+    if (packs.isEmpty) {
+      return Future.value(
+          const Failure(DatabaseOpenError('No pack files given.')));
+    }
+    return _open(
+        packFiles: packs,
+        userDatabase: userDatabase,
+        loadMultiwordHeadwords: loadMultiwordHeadwords);
+  }
+
+  Future<Result<LexiconSdk, LkpError>> _open({
+    required List<File> packFiles,
+    required File? userDatabase,
+    required bool loadMultiwordHeadwords,
   }) async {
     final opened = <Future<void> Function()>[];
     Future<void> closeOpened() async {
@@ -404,26 +465,14 @@ final class LexiconSdkBuilder {
     }
 
     try {
-      KnowledgeDatabase? kdb;
-      KnowledgeRepositories? repos;
-      if (knowledgeDatabase != null) {
-        if (!knowledgeDatabase.existsSync()) {
-          return const Failure(
-              DatabaseOpenError('Knowledge_Database file not found.'));
-        }
-        try {
-          kdb = KnowledgeDatabase.openReadOnly(knowledgeDatabase);
-        } catch (e) {
-          return Failure(DatabaseOpenError(
-              'Could not open Knowledge_Database: ${e.runtimeType}'));
-        }
-        // fromDatabase verifies the file and closes it on failure.
-        final r = await KnowledgeRepositories.fromDatabase(kdb);
+      KnowledgePackSet? set;
+      if (packFiles.isNotEmpty) {
+        final r = await KnowledgePackSet.open(packFiles);
         if (r.errorOrNull case final DatabaseOpenError error) {
           return Failure(error);
         }
-        repos = r.valueOrNull!;
-        opened.add(repos.close);
+        set = r.valueOrNull!;
+        opened.add(set.close);
       }
 
       UserDatabase? udb;
@@ -437,32 +486,39 @@ final class LexiconSdkBuilder {
         opened.add(udb.close);
       }
 
-      if (repos != null) {
+      if (set != null) {
+        _packs = set.packs;
         _repositories ??= RepositorySet(
-          lexemes: repos.lexemes,
-          wordSenses: repos.wordSenses,
-          translations: repos.translations,
-          pronunciations: repos.pronunciations,
-          examples: repos.examples,
-          wordRelations: repos.wordRelations,
+          lexemes: set.lexemes,
+          wordSenses: set.wordSenses,
+          translations: set.translations,
+          pronunciations: set.pronunciations,
+          examples: set.examples,
+          wordRelations: set.wordRelations,
         );
-        _search ??= KnowledgeSearchEngine(kdb!);
-        if (_strategies == null && loadMultiwordHeadwords && _lookup == null) {
-          _strategies = await _strategiesWithHeadwords(repos);
+        _search ??= set.packRepositories.length == 1
+            ? KnowledgeSearchEngine(set.packRepositories.single.database)
+            : MultiPackSearchEngine([
+                for (final p in set.packRepositories)
+                  KnowledgeSearchEngine(p.database),
+              ]);
+        if (_strategies == null && _lookup == null) {
+          _strategies = await _strategiesFor(set,
+              withHeadwords: loadMultiwordHeadwords);
         }
         _lookup ??= DefaultLookupEngine(
           strategies: _strategies ??= _defaultStrategies(),
-          lexemes: repos.lexemes,
-          senses: repos.wordSenses,
+          lexemes: set.lexemes,
+          senses: set.wordSenses,
         );
       }
       if (udb != null) {
         _consent ??= DriftConsentStore(udb);
-        if (repos != null) {
+        if (set != null) {
           _learning ??= DefaultLearningEngine(
             db: udb,
-            senses: repos.wordSenses,
-            lexemes: repos.lexemes,
+            senses: set.wordSenses,
+            lexemes: set.lexemes,
             srsAlgorithm: switch (_srsChoice) {
               SrsAlgorithmChoice.sm2 => const Sm2Algorithm(),
               SrsAlgorithmChoice.fsrs => SrsDispatcher(
@@ -482,27 +538,41 @@ final class LexiconSdkBuilder {
     }
   }
 
-  /// Built-in strategies whose multiword lookups are the release's multiword
-  /// headwords, normalized the same way the tokenizers normalize text.
-  static Future<LanguageStrategyRegistry> _strategiesWithHeadwords(
-      KnowledgeRepositories repos) async {
-    Future<MultiwordLookup> lookupFor(
+  /// Built-in strategies, with [withHeadwords] given the Pack_Set's
+  /// multiword headwords normalized the way the tokenizers normalize text.
+  /// A Pack_Set registers the strategies of its installed languages only
+  /// (language-packs Requirement 4.5); a single legacy release registers
+  /// English and Vietnamese, as before.
+  static Future<LanguageStrategyRegistry> _strategiesFor(KnowledgePackSet set,
+      {required bool withHeadwords}) async {
+    Future<MultiwordLookup?> lookupFor(
         String tag, LanguageStrategy strategy, int maxWords) async {
+      if (!withHeadwords) return null;
       final lemmas =
-          await repos.multiwordLemmas(LanguageCode(tag), maxWords: maxWords);
+          await set.multiwordLemmas(LanguageCode(tag), maxWords: maxWords);
       return multiwordLookupFromSet(
           {for (final l in lemmas) strategy.normalize(l)});
     }
 
+    final legacy = set.packs.length == 1 && set.packs.single.isLegacy;
+    bool wanted(String tag) =>
+        legacy || set.languages.contains(LanguageCode(tag));
     final english = EnglishStrategy();
     final vietnamese = VietnameseStrategy();
     final registry = LanguageStrategyRegistry();
-    registerBuiltInStrategies(
-      registry,
-      englishLookup: await lookupFor('en', english, english.maxWords),
-      vietnameseLookup:
-          await lookupFor('vi', vietnamese, vietnamese.maxWords),
-    );
+    if (wanted('en')) {
+      registry.register(
+          LanguageCode('en'),
+          EnglishStrategy(
+              lookup: await lookupFor('en', english, english.maxWords)));
+    }
+    if (wanted('vi')) {
+      registry.register(
+          LanguageCode('vi'),
+          VietnameseStrategy(
+              lookup:
+                  await lookupFor('vi', vietnamese, vietnamese.maxWords)));
+    }
     return registry;
   }
 
@@ -545,6 +615,7 @@ final class LexiconSdkBuilder {
       consent: consent,
       logger: _logger,
       closers: List.of(_closers),
+      packs: _packs,
     );
   }
 }

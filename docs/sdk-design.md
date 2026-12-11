@@ -10,6 +10,18 @@
 - Every public operation returns `Result<T, LkpError>`. It does not throw to the caller.
 - A `LkpLogger` interface records structured diagnostic events. It must not log user notes, recordings or text sent for cloud processing.
 
+## Language packs
+- `LexiconSdkBuilder.openPacks(packs: [...], userDatabase: ...)` opens installed packs as one Pack_Set. `openFiles(knowledgeDatabase: f)` is the same with one file.
+- `sdk.packs` lists the opened packs (`PackInfo`: Pack_Id, version, language, tier, dependencies). `sdk.installedLanguages` lists their languages. Tokenizers and multiword headwords are registered for those languages.
+- Opening fails with `DatabaseOpenError` when a dependency is missing, two packs share a Pack_Id, or a file without `pack_info` is given with other files.
+- `PackCatalog.parse(json)` reads a `catalog.json` and reports malformed input as `ValidationError`. `catalog.plan(installed)` lists the packs that are not installed, the updates and the missing dependencies.
+- `PackManager(packDirectory:, userDatabase:)` works while the SDK is closed:
+  - `install(file, entry)` verifies the SHA-256 and `pack_info`, then swaps the file atomically;
+  - `remove(packId)` refuses while another pack depends on it;
+  - `installed()` and `installedFiles()` list the installed packs.
+  After each change, saved vocabulary is re-pointed or orphaned against the whole Pack_Set. Downloading packs is the app's job.
+- `package:lexicon_sdk/testing.dart` exports sample releases and the splitter for app tests.
+
 ## Semantic versioning policy
 The SDK follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PATCH`.
 

@@ -47,30 +47,17 @@ final class KnowledgeDatabaseInstaller {
     required UserDatabase userDatabase,
     String? remapJson,
   }) async {
-    final tmp = File('${active.path}.tmp');
     final expected = expectedSha256.trim().toLowerCase();
-    try {
-      if (!candidate.existsSync()) {
-        return const Result.failure(
-            ValidationError('Release file not found.', field: 'candidate'));
-      }
-      if (await sha256Of(candidate) != expected) {
-        return _reject('checksum_mismatch');
-      }
-
-      await active.parent.create(recursive: true);
-      if (tmp.existsSync()) await tmp.delete();
-      await candidate.copy(tmp.path);
-
-      // Verify the bytes that will actually be swapped in.
-      if (await sha256Of(tmp) != expected) return _cleanup(tmp, 'tmp_mismatch');
-      if (!_isUsable(tmp)) return _cleanup(tmp, 'unusable_database');
-
-      // Atomic on the same volume; replaces an existing file.
-      await tmp.rename(active.path);
-    } on Object {
-      return _cleanup(tmp, 'io_failure');
+    if (!candidate.existsSync()) {
+      return const Result.failure(
+          ValidationError('Release file not found.', field: 'candidate'));
     }
+    final reason = await verifiedSwap(
+        candidate: candidate,
+        expectedSha256: expected,
+        active: active,
+        isUsable: _isUsable);
+    if (reason != null) return _reject(reason);
 
     final OrphanResolution resolution;
     final knowledge =
@@ -96,6 +83,47 @@ final class KnowledgeDatabaseInstaller {
   static Future<String> sha256Of(File file) async =>
       (await sha256.bind(file.openRead()).first).toString();
 
+  /// Verify-copy-rename, shared with `PackManager`: checks the SHA-256 of
+  /// [candidate], copies it to `<active>.tmp`, re-verifies the copy and
+  /// [isUsable], then renames it over [active] (atomic on one volume).
+  /// Returns null on success, otherwise the reason (`checksum_mismatch`,
+  /// `tmp_mismatch`, `unusable_database`, `io_failure`); on failure the temp
+  /// file is removed and [active] is untouched.
+  static Future<String?> verifiedSwap({
+    required File candidate,
+    required String expectedSha256,
+    required File active,
+    required bool Function(File tmp) isUsable,
+  }) async {
+    final tmp = File('${active.path}.tmp');
+    final expected = expectedSha256.trim().toLowerCase();
+    String cleanup(String reason) {
+      try {
+        if (tmp.existsSync()) tmp.deleteSync();
+      } on Object {
+        // Best effort; a stale .tmp is overwritten by the next attempt.
+      }
+      return reason;
+    }
+
+    try {
+      if (await sha256Of(candidate) != expected) return 'checksum_mismatch';
+      await active.parent.create(recursive: true);
+      if (tmp.existsSync()) await tmp.delete();
+      await candidate.copy(tmp.path);
+
+      // Verify the bytes that will actually be swapped in.
+      if (await sha256Of(tmp) != expected) return cleanup('tmp_mismatch');
+      if (!isUsable(tmp)) return cleanup('unusable_database');
+
+      // Atomic on the same volume; replaces an existing file.
+      await tmp.rename(active.path);
+      return null;
+    } on Object {
+      return cleanup('io_failure');
+    }
+  }
+
   static bool _isUsable(File f) {
     sqlite.Database? db;
     try {
@@ -107,15 +135,6 @@ final class KnowledgeDatabaseInstaller {
     } finally {
       db?.dispose();
     }
-  }
-
-  Result<InstallReport, LkpError> _cleanup(File tmp, String reason) {
-    try {
-      if (tmp.existsSync()) tmp.deleteSync();
-    } on Object {
-      // Best effort; a stale .tmp is overwritten by the next attempt.
-    }
-    return _reject(reason);
   }
 
   Result<InstallReport, LkpError> _reject(String reason) {

@@ -66,6 +66,55 @@ final class KnowledgeRepositories {
 
   Future<void> close() => _db.close();
 
+  Future<bool>? _hasTranslationTable;
+  Future<bool>? _hasLinkTable;
+
+  /// The underlying database, for engines that query it directly (search).
+  KnowledgeDatabase get database => _db;
+
+  /// Identifiers of the translations of [exampleId] stored in this file,
+  /// ordered. In a pack a target may live in another pack (a
+  /// Soft_Reference), so the targets are not joined here. Used by
+  /// `KnowledgePackSet`.
+  Future<List<StableId>> exampleTranslationIds(StableId exampleId) async {
+    if (!await (_hasTranslationTable ??=
+        _db.hasTable('example_translation'))) {
+      return const [];
+    }
+    final rows = await _query(
+        _db,
+        'SELECT translation_example_id FROM example_translation '
+        'WHERE example_id = ? ORDER BY translation_example_id',
+        [exampleId.value]);
+    return [for (final r in rows) _id(r, 'translation_example_id')];
+  }
+
+  /// The example sentence row [id] as stored in this file, with the
+  /// smallest lexeme it is linked to here, or null if absent. Used by
+  /// `KnowledgePackSet`.
+  Future<StoredExample?> storedExample(StableId id) async {
+    final links = await (_hasLinkTable ??= _db.hasTable('example_link'));
+    final rows = await _query(
+        _db,
+        'SELECT e.stable_id, e.word_sense_id, e.lexeme_id, e.sentence_text, '
+        'e.language_code, e.source_record_id, '
+        '${links ? '(SELECT l.lexeme_id FROM example_link l WHERE '
+            'l.example_id = e.stable_id ORDER BY l.lexeme_id LIMIT 1)' : 'NULL'} '
+        'AS linked_lexeme_id FROM example_sentence e WHERE e.stable_id = ?',
+        [id.value]);
+    if (rows.isEmpty) return null;
+    final r = rows.first;
+    return (
+      id: _id(r, 'stable_id'),
+      wordSenseId: _idOrNull(r, 'word_sense_id'),
+      lexemeId: _idOrNull(r, 'lexeme_id'),
+      linkedLexemeId: _idOrNull(r, 'linked_lexeme_id'),
+      text: r.read<String>('sentence_text'),
+      languageCode: _lang(r, 'language_code'),
+      sourceRecordId: _id(r, 'source_record_id'),
+    );
+  }
+
   /// Every distinct lemma of [language] that contains a space, i.e. the
   /// multiword headwords (phrasal verbs, compounds, Vietnamese multi-syllable
   /// words). Tokenizers use them to keep such expressions as one token
@@ -85,6 +134,18 @@ final class KnowledgeRepositories {
     return [for (final r in rows) r.read<String>('lemma')];
   }
 }
+
+/// An `example_sentence` row with the smallest lexeme linked to it in one
+/// file (see [KnowledgeRepositories.storedExample]).
+typedef StoredExample = ({
+  StableId id,
+  StableId? wordSenseId,
+  StableId? lexemeId,
+  StableId? linkedLexemeId,
+  String text,
+  LanguageCode languageCode,
+  StableId sourceRecordId,
+});
 
 // ---------------------------------------------------------------------------
 // Row mapping helpers

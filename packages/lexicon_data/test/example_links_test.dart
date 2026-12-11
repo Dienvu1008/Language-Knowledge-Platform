@@ -83,6 +83,6 @@ void main() {
     final db = sqlite.sqlite3.open('${tmp.path}/k.sqlite');
     addTearDown(db.dispose);
     expect(db.select('PRAGMA user_version').first.columnAt(0), 1);
-    expect(KnowledgeDatabase.formatVersion, 2);
+    expect(KnowledgeDatabase.formatVersion, greaterThanOrEqualTo(2));
   });
 }
