@@ -27,8 +27,53 @@ List<String> _headwordMatches(List<SearchResult> rs) => [
           _key(r),
     ];
 
+String _full(SearchResult r) => '${r.matchKind.name} ${r.matchedField.name} '
+    '${r.stableId.value} ${r.headword} ${r.gloss} ${r.score}';
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  // Feature: vocabulary-selection, Property VS5: Skipping packs of other languages
+  // **Validates: Requirements 6.1**
+  Glados(any.int, ExploreConfig(numRuns: 100)).test(
+      'with a source language, skipping the packs of other languages gives '
+      'the same results', (seed) async {
+    final dir = Directory.systemTemp.createTempSync('vs5_');
+    KnowledgePackSet? set;
+    try {
+      final release =
+          await writeRandomRelease(File('${dir.path}/full.sqlite'), seed);
+      final split = await splitRelease(SplitConfig(
+        release: release.file,
+        outputDirectory: Directory('${dir.path}/packs'),
+        version: 'p1',
+        tierAssignment: release.tierAssignment,
+      ));
+      set = (await KnowledgePackSet.open([for (final p in split.packs) p.file]))
+          .valueOrNull!;
+      final engines = [
+        for (final r in set.packRepositories) KnowledgeSearchEngine(r.database),
+      ];
+      final all = MultiPackSearchEngine(engines);
+      final skipping = MultiPackSearchEngine(engines,
+          languages: [for (final p in set.packs) p.languages]);
+      for (final lang in set.languages) {
+        for (final q in release.lemmas) {
+          expect(
+              (await skipping.search(q, sourceLanguage: lang, limit: 50))
+                  .map(_full),
+              (await all.search(q, sourceLanguage: lang, limit: 50)).map(_full),
+              reason: '$q ${lang.tag}');
+          expect(await skipping.autocomplete(q, sourceLanguage: lang),
+              await all.autocomplete(q, sourceLanguage: lang),
+              reason: '$q ${lang.tag}');
+        }
+      }
+    } finally {
+      await set?.close();
+      dir.deleteSync(recursive: true);
+    }
+  });
 
   // Feature: language-packs, Property LP6: Search over a Pack_Set
   // **Validates: Requirements 4.3**

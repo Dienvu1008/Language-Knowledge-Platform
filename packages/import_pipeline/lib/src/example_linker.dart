@@ -156,6 +156,24 @@ final class ExampleLinker {
         'PRIMARY KEY (lexeme_id, example_id)) WITHOUT ROWID');
     final exactStmt = db.prepare('SELECT stable_id FROM main.lexeme '
         'WHERE language_code = ? AND lemma = ? ORDER BY stable_id');
+    // Vocabulary selection Requirement 4.5: an exact form ("ran") counts as
+    // a match of its lexemes ("run") when no lemma matches exactly.
+    final formStmt = db.prepare('SELECT DISTINCT f.lexeme_id FROM '
+        'main.lexeme_form f JOIN main.lexeme x ON x.stable_id = f.lexeme_id '
+        'WHERE x.language_code = ? AND f.form_text = ? ORDER BY f.lexeme_id');
+    final hasForms =
+        db.select('SELECT 1 FROM main.lexeme_form LIMIT 1').isNotEmpty;
+    // Lexemes that are only "form of" another lemma ("ran"): a sentence goes
+    // to the lemma ("run") through the form instead, since form-of entries
+    // are never selected for packs (vocabulary-selection D1).
+    final formOfOnly = <String>{
+      if (db.select("SELECT 1 FROM sqlite_temp_master WHERE name = "
+          "'lexeme_meta_src'").isNotEmpty)
+        for (final r in db.select('SELECT lexeme_id FROM '
+            'temp.lexeme_meta_src GROUP BY lexeme_id '
+            'HAVING min(form_of_only) = 1'))
+          r.columnAt(0) as String,
+    };
     final ciStmt = db.prepare('SELECT stable_id FROM temp.lexeme_ci '
         'WHERE language_code = ? AND lemma_lc = ? ORDER BY stable_id');
     final insCand = db.prepare('INSERT OR IGNORE INTO temp.candidate '
@@ -168,10 +186,23 @@ final class ExampleLinker {
         final tokens = [
           for (final t in tokenizer.tokenize(row.columnAt(1) as String)) t.text,
         ];
-        List<String> lookup(String text, {required bool exact}) => [
-              for (final r in (exact ? exactStmt : ciStmt).select([lang, text]))
-                r.columnAt(0) as String,
-            ];
+        List<String> lookup(String text, {required bool exact}) {
+          final hits = [
+            for (final r in (exact ? exactStmt : ciStmt).select([lang, text]))
+              r.columnAt(0) as String,
+          ];
+          if (!exact || !hasForms) return hits;
+          final own = [
+            for (final h in hits)
+              if (!formOfOnly.contains(h)) h,
+          ];
+          if (own.isNotEmpty) return own;
+          final viaForms = [
+            for (final r in formStmt.select([lang, text]))
+              r.columnAt(0) as String,
+          ];
+          return viaForms.isNotEmpty ? viaForms : hits;
+        }
         for (final m in longestMatches(tokens, lookup, maxNgram: maxNgram)) {
           for (final lexemeId in m.lexemeIds) {
             insCand.execute([
@@ -186,6 +217,7 @@ final class ExampleLinker {
       }
     } finally {
       exactStmt.dispose();
+      formStmt.dispose();
       ciStmt.dispose();
       insCand.dispose();
     }

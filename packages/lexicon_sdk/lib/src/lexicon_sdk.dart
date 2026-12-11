@@ -501,6 +501,8 @@ final class LexiconSdkBuilder {
             : MultiPackSearchEngine([
                 for (final p in set.packRepositories)
                   KnowledgeSearchEngine(p.database),
+              ], languages: [
+                for (final p in set.packs) p.languages,
               ]);
         if (_strategies == null && _lookup == null) {
           _strategies = await _strategiesFor(set,

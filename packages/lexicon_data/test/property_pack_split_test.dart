@@ -77,6 +77,70 @@ void main() {
     }
   });
 
+  // Feature: vocabulary-selection, Property VS3: Lossless split relative to the selection
+  // **Validates: Requirements 3.1, 3.2, 3.4**
+  Glados(any.int, ExploreConfig(numRuns: 100)).test(
+      'with tier none, the packs equal the release restricted to the '
+      'selected lexemes', (seed) async {
+    final dir = Directory.systemTemp.createTempSync('vs3_');
+    try {
+      final release = await writeRandomRelease(
+          File('${dir.path}/full.sqlite'), seed,
+          tiers: false);
+      final src = sqlite.sqlite3
+          .open(release.file.path, mode: sqlite.OpenMode.readOnly);
+      final ids = [
+        for (final r in src.select('SELECT stable_id FROM lexeme '
+            'ORDER BY stable_id'))
+          r.columnAt(0) as String,
+      ];
+      src.dispose();
+      // Random tiers; unlisted lexemes are none by default.
+      final rnd = Random(seed);
+      final lines = <String>[];
+      final selected = <String>{};
+      for (final id in ids) {
+        switch (rnd.nextInt(4)) {
+          case 0:
+            lines.add('$id\tcore');
+            selected.add(id);
+          case 1:
+            lines.add('$id\text');
+            selected.add(id);
+          case 2:
+            lines.add('$id\tnone');
+        }
+      }
+      final tiers = File('${dir.path}/tiers.tsv')
+        ..writeAsStringSync(lines.join('\n'));
+      final result = await splitRelease(SplitConfig(
+        release: release.file,
+        outputDirectory: Directory('${dir.path}/packs'),
+        version: 'p1',
+        tierAssignment: tiers,
+        defaultTier: null,
+      ));
+      expect(result.violations, isEmpty);
+      final files = [for (final p in result.packs) p.file];
+      final inPacks = <String>{};
+      for (final f in files) {
+        final db = sqlite.sqlite3.open(f.path, mode: sqlite.OpenMode.readOnly);
+        for (final r in db.select('SELECT stable_id FROM lexeme')) {
+          inPacks.add(r.columnAt(0) as String);
+        }
+        db.dispose();
+      }
+      expect(inPacks, selected);
+      if (files.isEmpty) return;
+      final diff = compareSplit(release.file, files, selection: tiers);
+      for (final e in diff.entries) {
+        expect(e.value, (missing: 0, extra: 0), reason: e.key);
+      }
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
+  });
+
   // Feature: language-packs, Property LP2: Deterministic split
   // **Validates: Requirements 2.4**
   Glados(any.int, ExploreConfig(numRuns: 100)).test(

@@ -31,12 +31,20 @@ final class SplitConfig {
     required this.version,
     this.tierAssignment,
     this.defaultTier = PackTier.ext,
+    this.sources = const {},
   }) {
-    if (defaultTier != PackTier.core && defaultTier != PackTier.ext) {
+    if (defaultTier != null &&
+        defaultTier != PackTier.core &&
+        defaultTier != PackTier.ext) {
       throw ArgumentError.value(
-          defaultTier, 'defaultTier', 'must be core or ext');
+          defaultTier, 'defaultTier', 'must be core, ext or null (none)');
     }
   }
+
+  /// Selection sources (vocabulary-selection Requirement 1.2), listed in
+  /// the catalog of every pack of their language: language code -> list of
+  /// `{kind, files, license, attribution}`.
+  final Map<String, List<Object?>> sources;
 
   /// The full release file (read only).
   final File release;
@@ -45,11 +53,15 @@ final class SplitConfig {
   /// Pack version written to `pack_info` and the catalog.
   final String version;
 
-  /// `<lexeme stable id>\t<core|ext>` lines. A language with at least one
-  /// `core` lexeme is split into `core` and `ext`, the lexemes not listed
-  /// going to [defaultTier]. Every other language gets one `full` pack.
+  /// `<lexeme stable id>\t<core|ext|none>` lines. A language with at least
+  /// one `core` lexeme is split into `core` and `ext`, the lexemes not
+  /// listed going to [defaultTier]. Every other language gets one `full`
+  /// pack. Lexemes in `none` are in no pack (vocabulary-selection
+  /// Requirement 3).
   final File? tierAssignment;
-  final PackTier defaultTier;
+
+  /// Tier of unlisted lexemes; null means `none`.
+  final PackTier? defaultTier;
 }
 
 /// A Hard_Reference that does not resolve within its pack and dependencies.
@@ -287,10 +299,11 @@ Future<SplitResult> splitRelease(SplitConfig config,
           final parts = t.split('\t');
           if (parts.length != 2 ||
               (parts[1] != PackTier.core.name &&
-                  parts[1] != PackTier.ext.name)) {
+                  parts[1] != PackTier.ext.name &&
+                  parts[1] != _none)) {
             throw FormatException(
                 'Tier_Assignment line $lineNo: expected '
-                '"<lexeme id>\\t<core|ext>"',
+                '"<lexeme id>\\t<core|ext|none>"',
                 line);
           }
           ins.execute([parts[0], parts[1]]);
@@ -343,9 +356,16 @@ Future<SplitResult> splitRelease(SplitConfig config,
             'INSERT INTO temp.lex SELECT l.stable_id FROM src.lexeme l '
             'LEFT JOIN temp.tier t ON t.id = l.stable_id '
             'WHERE l.language_code = ? AND ? = '
-            "CASE WHEN ? THEN coalesce(t.tier, ?) ELSE 'full' END "
+            'CASE WHEN ? THEN coalesce(t.tier, ?) '
+            "WHEN coalesce(t.tier, ?) = 'none' THEN 'none' ELSE 'full' END "
             'ORDER BY l.stable_id',
-            [lang, tier.name, tiered ? 1 : 0, config.defaultTier.name]);
+            [
+              lang,
+              tier.name,
+              tiered ? 1 : 0,
+              config.defaultTier?.name ?? _none,
+              config.defaultTier?.name ?? _none,
+            ]);
         if (db.select('SELECT 1 FROM temp.lex LIMIT 1').isEmpty) {
           log?.call('$packId: no lexemes, not written');
           continue;
@@ -446,7 +466,8 @@ Future<SplitResult> splitRelease(SplitConfig config,
         }
 
         log?.call('$packId: VACUUM and SHA-256 (${sw.elapsed.inSeconds} s)');
-        final manifest = await _finishPack(file, info);
+        final manifest = await _finishPack(file, info,
+            sources: config.sources[lang] ?? const []);
         File('${out.path}$sep${_safe(packId)}_manifest.json')
             .writeAsStringSync(
                 '${const JsonEncoder.withIndent('  ').convert({
@@ -510,8 +531,12 @@ List<ReferenceViolation> _checkReferences(
   return out;
 }
 
+/// The Tier_Assignment value for lexemes in no pack.
+const _none = 'none';
+
 /// `VACUUM`s the pack and returns its catalog entry.
-Future<Map<String, Object?>> _finishPack(File file, PackInfo info) async {
+Future<Map<String, Object?>> _finishPack(File file, PackInfo info,
+    {List<Object?> sources = const []}) async {
   final db = sqlite.sqlite3.open(file.path);
   final Map<String, int> counts;
   final List<String> licenses;
@@ -545,6 +570,7 @@ Future<Map<String, Object?>> _finishPack(File file, PackInfo info) async {
     'sha256': digest.toString(),
     'counts': counts,
     'licenses': licenses,
+    if (sources.isNotEmpty) 'sources': sources,
   };
 }
 
@@ -609,9 +635,14 @@ const splitTables = [
 /// that no row points at are left out of the comparison. The splitter copies
 /// only source records some copied row references, so such rows (see
 /// [unreferencedSourceRecords]) are in no pack.
+///
+/// With [selection] (a Tier_Assignment whose unlisted lexemes are `none`),
+/// [release] is first restricted to the selected lexemes and the rows they
+/// own, by the splitter's own copy rules (vocabulary-selection
+/// Requirement 3.4).
 Map<String, ({int missing, int extra})> compareSplit(
     File release, List<File> packs,
-    {bool referencedSourceRecordsOnly = false}) {
+    {bool referencedSourceRecordsOnly = false, File? selection}) {
   if (packs.length > 9) {
     throw ArgumentError.value(packs.length, 'packs', 'at most 9');
   }
@@ -623,6 +654,40 @@ Map<String, ({int missing, int extra})> compareSplit(
     db.execute('ATTACH DATABASE ? AS src', [uri(release)]);
     for (final (i, p) in packs.indexed) {
       db.execute('ATTACH DATABASE ? AS p$i', [uri(p)]);
+    }
+    bool srcHas(String table) => db.select(
+        "SELECT 1 FROM src.sqlite_master WHERE type = 'table' AND name = ?",
+        [table]).isNotEmpty;
+    if (selection != null) {
+      db.execute('CREATE TEMP TABLE lex (id TEXT NOT NULL PRIMARY KEY) '
+          'WITHOUT ROWID');
+      final ins = db.prepare('INSERT OR IGNORE INTO temp.lex VALUES (?)');
+      db.execute('BEGIN');
+      for (final line in selection.readAsLinesSync()) {
+        final parts = line.trim().split('\t');
+        if (parts.length == 2 && parts[1] != _none) ins.execute([parts[0]]);
+      }
+      db.execute('COMMIT');
+      ins.dispose();
+      db.execute('CREATE TEMP TABLE sense (id TEXT NOT NULL PRIMARY KEY) '
+          'WITHOUT ROWID');
+      db.execute('INSERT INTO temp.sense SELECT stable_id FROM '
+          'src.word_sense WHERE lexeme_id IN temp.lex');
+      db.execute('CREATE TEMP TABLE form (id TEXT NOT NULL PRIMARY KEY) '
+          'WITHOUT ROWID');
+      db.execute('INSERT INTO temp.form SELECT stable_id FROM '
+          'src.lexeme_form WHERE lexeme_id IN temp.lex');
+      final hasLinks = srcHas('example_link');
+      // The copy rules, with the pack's tables replaced by these views.
+      for (final (table, rule) in _copyRules) {
+        if (!srcHas(table)) continue;
+        final where = (table == 'example_sentence' && !hasLinks
+                ? 's.word_sense_id IN temp.sense OR s.lexeme_id IN temp.lex'
+                : rule)
+            .replaceAllMapped(RegExp(r'\bp\.(\w+)'), (m) => 'temp.sel_${m[1]}');
+        db.execute('CREATE TEMP TABLE sel_$table AS SELECT s.* '
+            'FROM src.$table s WHERE $where');
+      }
     }
     final out = <String, ({int missing, int extra})>{};
     for (final t in splitTables) {
@@ -642,11 +707,11 @@ Map<String, ({int missing, int extra})> compareSplit(
       final where = t == 'source_record' && referencedSourceRecordsOnly
           ? ' WHERE id IN ($_referencedSources)'
           : '';
+      final base = selection == null ? 'src.$t' : 'temp.sel_$t';
       out[t] = (
         missing: count(
-            'SELECT $cols FROM src.$t$where EXCEPT SELECT * FROM ($union)'),
-        extra:
-            count('SELECT * FROM ($union) EXCEPT SELECT $cols FROM src.$t'),
+            'SELECT $cols FROM $base$where EXCEPT SELECT * FROM ($union)'),
+        extra: count('SELECT * FROM ($union) EXCEPT SELECT $cols FROM $base'),
       );
     }
     return out;

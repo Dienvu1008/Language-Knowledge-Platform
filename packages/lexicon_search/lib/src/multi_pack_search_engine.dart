@@ -18,14 +18,35 @@ import 'search_result.dart';
 /// Spelling suggestions are dropped when any pack has an exact headword
 /// match, as a single engine does (Requirement 5.3).
 final class MultiPackSearchEngine implements SearchEngine {
-  MultiPackSearchEngine(List<SearchEngine> engines)
-      : _engines = List.unmodifiable(engines) {
+  /// [languages], when given, holds the lexeme languages of each engine's
+  /// pack (same order). A search or autocomplete with a source language
+  /// then skips the packs without that language: their results would all
+  /// be filtered out (vocabulary-selection Requirement 6, D10).
+  MultiPackSearchEngine(List<SearchEngine> engines,
+      {List<Set<LanguageCode>>? languages})
+      : _engines = List.unmodifiable(engines),
+        _languages = languages == null ? null : List.unmodifiable(languages) {
     if (engines.isEmpty) {
       throw ArgumentError.value(engines, 'engines', 'must not be empty');
+    }
+    if (languages != null && languages.length != engines.length) {
+      throw ArgumentError.value(
+          languages.length, 'languages', 'must match the engines');
     }
   }
 
   final List<SearchEngine> _engines;
+  final List<Set<LanguageCode>>? _languages;
+
+  /// The engines (with their pack positions) that can hold lexemes of
+  /// [source]; all of them without a source language.
+  List<(int, SearchEngine)> _for(LanguageCode? source) => [
+        for (final (i, e) in _engines.indexed)
+          if (source == null ||
+              _languages == null ||
+              _languages[i].contains(source))
+            (i, e),
+      ];
 
   @override
   Future<List<SearchResult>> search(
@@ -34,14 +55,16 @@ final class MultiPackSearchEngine implements SearchEngine {
     LanguageCode? targetLanguage,
     int limit = 20,
   }) async {
-    if (_engines.length == 1) {
-      return _engines.single.search(query,
+    final engines = _for(sourceLanguage);
+    if (engines.isEmpty) return const [];
+    if (engines.length == 1) {
+      return engines.single.$2.search(query,
           sourceLanguage: sourceLanguage,
           targetLanguage: targetLanguage,
           limit: limit);
     }
     final hits = <_Hit>[];
-    for (final (pack, engine) in _engines.indexed) {
+    for (final (pack, engine) in engines) {
       final results = await engine.search(query,
           sourceLanguage: sourceLanguage,
           targetLanguage: targetLanguage,
@@ -106,12 +129,14 @@ final class MultiPackSearchEngine implements SearchEngine {
     LanguageCode? sourceLanguage,
     int limit = 10,
   }) async {
-    if (_engines.length == 1) {
-      return _engines.single
+    final engines = _for(sourceLanguage);
+    if (engines.isEmpty) return const [];
+    if (engines.length == 1) {
+      return engines.single.$2
           .autocomplete(prefix, sourceLanguage: sourceLanguage, limit: limit);
     }
     final lemmas = <String>{};
-    for (final e in _engines) {
+    for (final (_, e) in engines) {
       lemmas.addAll(await e.autocomplete(prefix,
           sourceLanguage: sourceLanguage, limit: limit));
     }

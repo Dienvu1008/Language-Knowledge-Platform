@@ -29,8 +29,17 @@ void main(List<String> args) {
     exitCode = 64;
     return;
   }
-  final release = args.first;
-  final packs = args.sublist(1);
+  // --selection <tiers.tsv>: compare with the release restricted to the
+  // selected lexemes (vocabulary-selection Requirement 3.4).
+  final rest = List.of(args);
+  File? selection;
+  final si = rest.indexOf('--selection');
+  if (si >= 0 && si + 1 < rest.length) {
+    selection = File(rest[si + 1]);
+    rest.removeRange(si, si + 2);
+  }
+  final release = rest.first;
+  final packs = rest.sublist(1);
   final sw = Stopwatch()..start();
   stdout.writeln('table\trelease\t${packs.map((p) => File(p).uri.pathSegments.last).join('\t')}');
   for (final t in splitTables) {
@@ -45,7 +54,7 @@ void main(List<String> args) {
   stdout.writeln('unreferenced source_record rows in the release: $total '
       '$unreferenced (${sw.elapsed.inSeconds} s)');
   final diff = compareSplit(File(release), [for (final p in packs) File(p)],
-      referencedSourceRecordsOnly: true);
+      referencedSourceRecordsOnly: true, selection: selection);
   var ok = true;
   for (final e in diff.entries) {
     stdout.writeln('${e.key}\tmissing ${e.value.missing}\textra ${e.value.extra}');

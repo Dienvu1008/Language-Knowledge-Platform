@@ -159,12 +159,56 @@ class KaikkiAdapter implements ImportAdapter {
       lexemeKey = candidate;
     }
 
+    // Pipeline-only lexeme fields (vocabulary-selection Requirement 4, D2):
+    // the entry's inflection table, its form-of targets, its sense tags and
+    // flags. They feed release_metadata.sqlite and lexeme_form only.
+    final forms = _forms(entry['forms'], word);
+    final formOf = <String, List<String>>{};
+    // Tags per sense, so that a rule can ask whether every sense has one.
+    final tags = <List<String>>[];
+    var senseCount = 0;
+    var formOfSenses = 0;
+    for (final s in _list(entry['senses'])) {
+      final senseTags = {
+        for (final t in (s['tags'] is List ? s['tags'] as List : const []))
+          if (t is String) t,
+      };
+      tags.add(senseTags.toList()..sort());
+      senseCount++;
+      final isFormOf = senseTags.contains('form-of');
+      final isAltOf = senseTags.contains('alt-of');
+      if (!isFormOf && !isAltOf) continue;
+      formOfSenses++;
+      if (senseTags.any(skipFormOfTags.contains)) continue;
+      final kind = isAltOf ? 'alternativeSpelling' : _formKind(senseTags);
+      for (final key in [if (isFormOf) 'form_of', if (isAltOf) 'alt_of']) {
+        for (final t in _list(s[key])) {
+          final target = _str(t['word']);
+          if (target != null && target != word && !_isHan(target)) {
+            formOf.putIfAbsent('$target\u0000$kind', () => [target, kind]);
+          }
+        }
+      }
+    }
     final out = <RawRecord>[
       RawRecord(
         entityType: EntityTypes.lexeme,
         sourceRecordKey: lexemeKey,
         languageCode: lang,
-        fields: {'lemma': word, 'partOfSpeech': pos},
+        fields: {
+          'lemma': word,
+          'partOfSpeech': pos,
+          if (forms.isNotEmpty) 'forms': forms,
+          if (formOf.isNotEmpty)
+            'formOf': [
+              for (final k in formOf.keys.toList()..sort()) formOf[k]!,
+            ],
+          if (senseCount > 0 && formOfSenses == senseCount) 'formOfOnly': true,
+          if (pos == 'name') 'properNoun': true,
+          // Always present, also with no tags, so that a merged lexeme knows
+          // every sense of every contributor.
+          if (senseCount > 0) 'senseTags': tags,
+        },
       ),
     ];
 
@@ -281,6 +325,63 @@ class KaikkiAdapter implements ImportAdapter {
         'targetLanguageCode': code,
       },
     );
+  }
+
+  /// Sense tags that keep a form-of sense from becoming a form: the target is
+  /// then a different, usually rare, word (dialect past tenses such as
+  /// "book" for "bake", abbreviations such as "API").
+  static const skipFormOfTags = {
+    'obsolete',
+    'archaic',
+    'dialectal',
+    'nonstandard',
+    'rare',
+    'abbreviation',
+    'acronym',
+    'initialism',
+    'clipping',
+  };
+
+  /// Tags of `forms` items that are not forms of the word.
+  static const _skipFormTags = {
+    'table-tags',
+    'inflection-template',
+    'romanization',
+    'canonical',
+    'class',
+    'transliteration',
+  };
+
+  static String _formKind(Set<String> tags) {
+    if (tags.contains('plural')) return 'plural';
+    if (tags.contains('comparative')) return 'comparative';
+    if (tags.contains('superlative')) return 'superlative';
+    if (tags.contains('alternative') || tags.contains('misspelling')) {
+      return 'alternativeSpelling';
+    }
+    return 'inflection';
+  }
+
+  /// An entry's inflection table as sorted `[form, kind]` pairs, without the
+  /// lemma itself, template rows, romanizations and periphrastic forms
+  /// ("more free").
+  List<List<String>> _forms(Object? raw, String word) {
+    final out = <String, String>{};
+    final singleWord = !word.contains(' ');
+    for (final f in _list(raw)) {
+      final form = _str(f['form']);
+      if (form == null || form == word || _isHan(form)) continue;
+      if (singleWord && form.contains(' ')) continue;
+      final tags = {
+        for (final t in (f['tags'] is List ? f['tags'] as List : const []))
+          if (t is String) t,
+      };
+      if (tags.any(_skipFormTags.contains)) continue;
+      out.putIfAbsent(form, () => _formKind(tags));
+    }
+    return [
+      for (final k in out.keys.toList()..sort()) [k, out[k]!],
+    ];
   }
 
   static String? _str(Object? v) =>

@@ -11,6 +11,7 @@ import 'package:lexicon_data/src/knowledge/knowledge_database.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import 'example_linker.dart';
+import 'form_linker.dart';
 import 'model.dart';
 import 'pipeline.dart';
 import 'record_schema.dart';
@@ -319,6 +320,12 @@ Map<String, int> _populate(
           'translation_example_id) VALUES (?,?)'),
     };
     ExampleLinker.createCorpusTable(db);
+    FormLinker.createTables(db);
+    createMetadataTable(db);
+    final insFormSrc = db.prepare('INSERT INTO temp.form_src VALUES (?,?,?)');
+    final insFormOf = db.prepare('INSERT INTO temp.form_of VALUES (?,?,?)');
+    final insMeta =
+        db.prepare('INSERT INTO temp.lexeme_meta_src VALUES (?,?,?,?)');
     final insCorpus = db.prepare(
         'INSERT INTO temp.corpus (example_id, corpus_order) VALUES (?,?)');
     final insLexemeFts = db.prepare(
@@ -353,6 +360,10 @@ Map<String, int> _populate(
               [id, lemma, folded, canon(pl), _optStr(r, 'partOfSpeech'), src]);
           insLexemeFts.execute([id, lemma, folded]);
           insTrigram.execute([id, lemma]);
+          addLexemeExtras(r.fields, id,
+              form: insFormSrc.execute,
+              formOf: insFormOf.execute,
+              meta: insMeta.execute);
         case EntityTypes.wordSense:
           final def = _str(r, 'definitionText');
           stmts[r.entityType]!.execute([
@@ -414,13 +425,27 @@ Map<String, int> _populate(
       insDefFts,
       insTrigram,
       insCorpus,
+      insFormSrc,
+      insFormOf,
+      insMeta,
     ]) {
       s.dispose();
     }
 
-    // PM-1: link corpus sentences, drop the unlinked ones, check integrity.
+    // Vocabulary selection: forms first, so corpus sentences link through
+    // them. PM-1: link corpus sentences, drop the unlinked ones, check
+    // integrity.
+    final formStats = const FormLinker().run(db);
     final link = ExampleLinker(sentenceCap: config.sentenceCap).run(db);
     checkReleaseIntegrity(db);
+    counts['lexemeForm'] = formStats.forms;
+    counts['formOfUnresolved'] = formStats.formOfUnresolved;
+    counts['sourceRecordsUnreferencedDropped'] =
+        deleteUnreferencedSourceRecords(db);
+    final metadata = File('${file.parent.path}${Platform.pathSeparator}'
+        '$releaseMetadataFileName');
+    if (metadata.existsSync()) metadata.deleteSync();
+    writeReleaseMetadata(db, metadata.path);
     counts[EntityTypes.exampleSentence] = db
         .select('SELECT count(*) FROM example_sentence')
         .first

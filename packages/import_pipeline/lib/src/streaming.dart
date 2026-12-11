@@ -11,6 +11,7 @@ import 'package:lexicon_data/src/knowledge/knowledge_database.dart'
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import 'example_linker.dart';
+import 'form_linker.dart';
 import 'identifiers.dart';
 import 'license_gate.dart';
 import 'model.dart';
@@ -306,6 +307,14 @@ final class StreamingPublisher {
     db.execute('CREATE TABLE s_corpus (stable_id TEXT, corpus_order INTEGER)');
     db.execute('CREATE TABLE s_example_translation (example_id TEXT, '
         'translation_example_id TEXT)');
+    // Vocabulary selection: forms, form-of links and lexeme metadata, keyed
+    // by the lexeme's own id and mapped to the merged id in _copyRecords.
+    db.execute('CREATE TABLE s_form_src (lexeme_id TEXT, form_text TEXT, '
+        'kind TEXT)');
+    db.execute('CREATE TABLE s_form_of (lexeme_id TEXT, target_lemma TEXT, '
+        'kind TEXT)');
+    db.execute('CREATE TABLE s_lexeme_meta (lexeme_id TEXT, form_of_only '
+        'INTEGER, proper_noun INTEGER, tags TEXT)');
     _stmts
       ..['lexmap'] = db
           .prepare('INSERT INTO s_lexmap (old_id, new_id, rank) VALUES (?,?,?)')
@@ -343,6 +352,10 @@ final class StreamingPublisher {
           'VALUES (?,NULL,NULL,?,?,?)')
       ..['corpus'] = db.prepare(
           'INSERT INTO s_corpus (stable_id, corpus_order) VALUES (?,?)')
+      ..['formSrc'] = db.prepare('INSERT INTO s_form_src VALUES (?,?,?)')
+      ..['formOf'] = db.prepare('INSERT INTO s_form_of VALUES (?,?,?)')
+      ..['lexemeMeta'] =
+          db.prepare('INSERT INTO s_lexeme_meta VALUES (?,?,?,?)')
       ..[EntityTypes.sentenceTranslation] = db.prepare(
           'INSERT INTO s_example_translation (example_id, '
           'translation_example_id) VALUES (?,?)');
@@ -406,6 +419,10 @@ final class StreamingPublisher {
               mergeLexemes ? mergedLexemeId(lang, pos ?? '', lemma).value : id,
               sourceRank,
             ]);
+            addLexemeExtras(r.fields, id,
+                form: _stmts['formSrc']!.execute,
+                formOf: _stmts['formOf']!.execute,
+                meta: _stmts['lexemeMeta']!.execute);
           case EntityTypes.wordSense:
             stmt.execute([
               id,
@@ -558,6 +575,11 @@ final class StreamingPublisher {
       }
     }
     await createReleaseSchema(buildFile);
+    final metadataFile = _file(releaseMetadataFileName);
+    final metadataBuild = work(releaseMetadataFileName);
+    for (final f in [metadataFile, metadataBuild]) {
+      if (f.existsSync()) f.deleteSync();
+    }
 
     final counts = <String, int>{
       for (final t in EntityTypes.all.toList()..sort()) t: 0,
@@ -578,6 +600,9 @@ final class StreamingPublisher {
       }
       insLang.dispose();
       _copyRecords(db);
+      // Vocabulary selection: forms of the final lexemes, before linking so
+      // that corpus sentences can link through forms.
+      final formStats = const FormLinker().run(db);
       // PM-1: link corpus sentences to the final (merged) lexemes, drop the
       // unlinked ones, then check the new tables' integrity.
       ExampleLinker.createCorpusTable(db);
@@ -590,6 +615,8 @@ final class StreamingPublisher {
           'ORDER BY example_id, translation_example_id');
       final link = ExampleLinker(sentenceCap: sentenceCap).run(db);
       checkReleaseIntegrity(db);
+      final droppedSources = deleteUnreferencedSourceRecords(db);
+      writeReleaseMetadata(db, metadataBuild.path);
       // Rows were inserted in Stable_Identifier order, so rowid order is
       // Stable_Identifier order.
       db.execute('INSERT INTO lexeme_fts (stable_id, lemma, folded_lemma) '
@@ -631,6 +658,9 @@ final class StreamingPublisher {
       counts['exampleLink'] = link.links;
       counts['exampleTranslation'] = link.translations;
       counts['corpusSentencesDropped'] = link.droppedSentences;
+      counts['lexemeForm'] = formStats.forms;
+      counts['formOfUnresolved'] = formStats.formOfUnresolved;
+      counts['sourceRecordsUnreferencedDropped'] = droppedSources;
       db.execute('COMMIT');
       db.execute('DETACH DATABASE staging');
       for (final fts in [
@@ -671,6 +701,7 @@ final class StreamingPublisher {
 
     await _moveInto(buildFile, dbFile);
     await _moveInto(historyBuild, historyFile);
+    await _moveInto(metadataBuild, metadataFile);
     final checksum = (await sha256.bind(dbFile.openRead()).first).toString();
     final sortedRemap = {
       for (final k in (config.idRemap.keys.toList()..sort()))
@@ -777,6 +808,15 @@ final class StreamingPublisher {
         'SELECT r.stable_id, ${mapped('r.from_lexeme_id')}, '
         '${mapped('r.to_lexeme_id')}, r.relation_type, r.source_record_id '
         'FROM staging.s_word_relation r ORDER BY r.stable_id, r.rowid');
+    FormLinker.createTables(db);
+    createMetadataTable(db);
+    db.execute('INSERT INTO temp.form_src SELECT ${mapped('lexeme_id')}, '
+        'form_text, kind FROM staging.s_form_src ORDER BY rowid');
+    db.execute('INSERT INTO temp.form_of SELECT ${mapped('lexeme_id')}, '
+        'target_lemma, kind FROM staging.s_form_of ORDER BY rowid');
+    db.execute('INSERT INTO temp.lexeme_meta_src SELECT '
+        '${mapped('lexeme_id')}, form_of_only, proper_noun, tags '
+        'FROM staging.s_lexeme_meta ORDER BY rowid');
     db.execute('DROP TABLE temp.lexmap');
   }
 
