@@ -196,6 +196,15 @@ void main() {
     expect(() => decodeCbpack([0x91, 0x01]), throwsFormatException);
   });
 
+  test('a curated list saved as Windows-1252 is read',
+      () {
+    final f = File('${tmp.path}/latin.csv')
+      ..writeAsBytesSync([...latin1.encode('Word,Rank\ncaf\u00e9,1\nzebra,2\n')]);
+    expect(
+        readCuratedList(SelectionSource('curated', [f.path], 'CC-BY-SA-4.0', 'x')),
+        ['Word', 'café', 'zebra']);
+  });
+
   test('licenses: NC and ND are rejected', () {
     expect(isAllowedLicense('CC-BY-SA-4.0'), isTrue);
     expect(isAllowedLicense('CC0-1.0'), isTrue);
@@ -233,6 +242,85 @@ void main() {
     final report = en.report;
     expect((report['tiers'] as Map)['core'], containsPair('words', 4));
     expect((report['coverage'] as Map)['tokens'], 4);
+  });
+
+  test('phrase entries are demoted by part of speech', () {
+    const rules = SelectionRules(demotePartsOfSpeech: {'phrase', 'proverb'});
+    final phrase = WordInfo(
+        word: 'what is her name', lexemeIds: ['a'], partsOfSpeech: {'phrase'});
+    final mixed = WordInfo(
+        word: 'look out', lexemeIds: ['b'], partsOfSpeech: {'phrase', 'verb'});
+    expect(scoreWord(phrase, {'wordfreq': 4.0}, rules).score, 3.0);
+    expect(scoreWord(mixed, {'wordfreq': 4.0}, rules).score, 4.0);
+  });
+
+  test('proper nouns enter core only when curated or frequent enough', () {
+    WordInfo w(String word, {bool name = false}) =>
+        WordInfo(word: word, lexemeIds: [word], hasProperNoun: name);
+    final words = {
+      for (final x in [
+        w('London', name: true),
+        w('Brunswick', name: true),
+        w('Paris', name: true),
+        w('alloy'),
+        w('beaver'),
+        w('cavity'),
+      ])
+        x.word: x,
+    };
+    final scores = <String, Scored>{
+      'London': (score: 5.2, signal: 'wordfreq'),
+      'Brunswick': (score: 3.8, signal: 'wordfreq'),
+      'Paris': (score: 3.0, signal: 'wordfreq'),
+      'alloy': (score: 3.6, signal: 'wordfreq'),
+      'beaver': (score: 3.6, signal: 'wordfreq'),
+      'cavity': (score: 3.5, signal: 'wordfreq'),
+    };
+    const rules = SelectionRules(
+        coreSize: 4, maxWords: 5, properNounCoreMinScore: 4.5);
+    final tiers = assignTiers(words, scores, ['Paris'], rules);
+    expect(tiers['Paris'], Tier.core, reason: 'curated');
+    expect(tiers['London'], Tier.core);
+    expect(tiers['alloy'], Tier.core);
+    expect(tiers['beaver'], Tier.core);
+    // Kept out of core, Brunswick still leads ext by its Score.
+    expect(tiers['Brunswick'], Tier.ext);
+    expect(tiers['cavity'], Tier.none);
+    // Without the rule, Brunswick is core.
+    expect(
+        assignTiers(words, scores, ['Paris'],
+            const SelectionRules(coreSize: 4, maxWords: 5))['Brunswick'],
+        Tier.core);
+  });
+
+  test('equal Scores are ordered by the tie-break keys, then code point', () {
+    final words = {
+      for (final x in ['a', 'b', 'c'])
+        x: WordInfo(word: x, lexemeIds: [x]),
+    };
+    final scores = <String, Scored>{
+      for (final x in ['a', 'b', 'c']) x: (score: 4.45, signal: 's'),
+    };
+    const rules = SelectionRules(coreSize: 1, maxWords: 2);
+    final tiers = assignTiers(words, scores, const [], rules, tieBreak: {
+      'a': [0, 4.9],
+      'b': [0, 5.5],
+      'c': [3.2, 4.9],
+    });
+    expect(tiers, {'c': Tier.core, 'b': Tier.ext, 'a': Tier.none});
+    expect(assignTiers(words, scores, const [], rules)['a'], Tier.core);
+  });
+
+  test('a phrase needs phraseMinCount corpus hits', () {
+    final cfg = config();
+    final en = (cfg['languages'] as Map)['en'] as Map<String, Object?>;
+    (en['corpus'] as Map<String, Object?>)['phraseMinCount'] = 5;
+    final r = select('phrase', cfg: cfg)['en']!;
+    // "look up" is seen fewer than 5 times: no corpus signal, so its
+    // component bound minus 1 (D5).
+    expect(r.scores['look up']!.signal, 'wordfreq');
+    expect(r.scores['look up']!.score, closeTo(9 - 4.2 - 1 - 1, 1e-9));
+    expect(r.scores['the']!.signal, 'corpus');
   });
 
   test('Vietnamese: syllables, translation bonus, corpus', () {

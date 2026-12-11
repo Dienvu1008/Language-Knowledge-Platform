@@ -7,6 +7,23 @@ lockstep with the SDK.
 ## Unreleased
 
 ### Added
+- Vocabulary selection (ADR 0010):
+  - Pack format 4 (`KnowledgeDatabase.packFormatVersion`): an attribution text shared by a
+    whole source is stored once in `source_attribution`. `getSourceRecord` returns the full text,
+    so `SourceRecord` and the SDK API are unchanged. Releases stay format 3.
+  - `MultiPackSearchEngine(engines, languages:)` skips packs that do not hold the query's
+    source language.
+  - `lexicon_data`: `compactAttributions` and `resolvedAttributionSql` in `pack_tools.dart`;
+    `compareSplit(selection:)`; `SplitConfig.defaultTier` may be null (unlisted lexemes in no
+    pack) and `SplitConfig.sources` lists selection inputs in each pack manifest.
+  - `import_pipeline`:
+    - form-of entries become `lexeme_form` rows of their lemma (`FormLinker`);
+    - `release_metadata.sqlite` with sense tags and flags;
+    - unreferenced source records are deleted at publish;
+    - the `select_vocabulary` CLI (`runSelection`, `selectLanguage`, `assignTiers`,
+      `scoreWord`, `SelectionRules`, cBpack reader);
+    - `split_release --default-tier none --sources`;
+    - tools `size_report`, `split_check --selection` and `word_signals`.
 - Language packs (ADR 0009):
   - `LexiconSdkBuilder.openPacks(packs: ...)` opens several pack files as one Pack_Set. Reads,
     search, lookup and learning work across the packs. `openFiles` now delegates to it with one

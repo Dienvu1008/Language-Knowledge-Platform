@@ -171,12 +171,16 @@ Future<RandomRelease> writeRandomRelease(File file, int seed,
     const licenses = ['CC-BY-SA-4.0', 'CC0-1.0', 'CC-BY-2.0-FR'];
     String source(String lang) {
       final s = id('src');
+      final name = rnd.nextBool() ? 'dict' : 'tatoeba';
+      final license = licenses[rnd.nextInt(licenses.length)];
       db.execute(
           'INSERT INTO source_record VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)', [
         s,
-        rnd.nextBool() ? 'dict' : 'tatoeba',
-        licenses[rnd.nextInt(licenses.length)],
-        'Attribution $s',
+        name,
+        license,
+        // Dictionary records share one text per license (stored once in a
+        // format 4 pack); sentences name their own author.
+        name == 'dict' ? 'Dictionary, $license' : 'Attribution $s',
         lang,
         'd1',
         'unverified',

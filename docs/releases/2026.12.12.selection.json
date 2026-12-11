@@ -1,0 +1,73 @@
+{
+  "languages": {
+    "en": {
+      "coreSize": 20000,
+      "maxWords": 100000,
+      "rules": {
+        "demoteTags": ["obsolete", "archaic", "rare", "dated", "misspelling", "vulgar", "offensive"],
+        "demotePartsOfSpeech": ["phrase", "proverb"],
+        "partOfSpeechPenalty": 1.0,
+        "properNounCoreMinScore": 4.5
+      },
+      "frequency": [
+        {
+          "type": "wordfreq",
+          "file": "<data>/wordfreq/large_en.msgpack.gz",
+          "license": "CC-BY-SA-4.0",
+          "attribution": "wordfreq by Robyn Speer (https://github.com/rspeer/wordfreq). Word frequency data licensed under CC BY-SA 4.0."
+        }
+      ],
+      "curated": [
+        {
+          "file": "<data>/wordlists/NGSL_1.2.csv",
+          "license": "CC-BY-SA-4.0",
+          "attribution": "New General Service List (NGSL) by Browne, C., Culligan, B. and Phillips, J. (https://www.newgeneralservicelist.com), CC BY-SA 4.0."
+        },
+        {
+          "file": "<data>/wordlists/NAWL_1.2.csv",
+          "license": "CC-BY-SA-4.0",
+          "attribution": "New Academic Word List (NAWL) by Browne, C., Culligan, B. and Phillips, J. (https://www.newgeneralservicelist.com), CC BY-SA 4.0."
+        },
+        {
+          "file": "<data>/wordlists/TSL_1.2.csv",
+          "license": "CC-BY-SA-4.0",
+          "attribution": "TOEIC Service List (TSL) by Browne, C. and Culligan, B. (https://www.newgeneralservicelist.com), CC BY-SA 4.0."
+        },
+        {
+          "file": "<data>/wordlists/BSL_1.2.csv",
+          "license": "CC-BY-SA-4.0",
+          "attribution": "Business Service List (BSL) by Browne, C. and Culligan, B. (https://www.newgeneralservicelist.com), CC BY-SA 4.0."
+        }
+      ],
+      "corpus": {
+        "files": ["<data>/tatoeba/eng_sentences_detailed.tsv"],
+        "tatoebaLanguage": "eng",
+        "minCount": 3,
+        "phraseMinCount": 10,
+        "license": "CC-BY-2.0-FR",
+        "attribution": "Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR."
+      }
+    },
+    "vi": {
+      "coreSize": 20000,
+      "maxWords": 100000,
+      "frequency": [
+        {
+          "type": "wordfreq-syllables",
+          "file": "<data>/wordfreq/small_vi.msgpack.gz",
+          "perSyllablePenalty": 0.5,
+          "license": "CC-BY-SA-4.0",
+          "attribution": "wordfreq by Robyn Speer (https://github.com/rspeer/wordfreq). Word frequency data licensed under CC BY-SA 4.0."
+        }
+      ],
+      "translationBonus": {"from": "en", "bonus": 1.0},
+      "corpus": {
+        "files": ["<data>/tatoeba/vie_sentences_detailed.tsv"],
+        "tatoebaLanguage": "vie",
+        "minCount": 3,
+        "license": "CC-BY-2.0-FR",
+        "attribution": "Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR."
+      }
+    }
+  }
+}

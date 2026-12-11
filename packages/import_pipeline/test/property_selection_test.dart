@@ -18,6 +18,7 @@ _Input _input(List<int> raw) {
       word: w,
       lexemeIds: ['$w#1', if (r.isOdd) '$w#2'],
       formOfOnly: r % 11 == 0,
+      hasProperNoun: r % 3 == 0,
     );
     scores[w] = (score: r % 7 == 0 ? null : (r % 13) / 2, signal: 'x');
     if (r % 5 == 0 && i.isEven) curated.add(w);
@@ -29,7 +30,8 @@ _Input _input(List<int> raw) {
     curated: curated,
     rules: SelectionRules(
         coreSize: coreSize + curated.length,
-        maxWords: coreSize + curated.length + (raw.length % 15)),
+        maxWords: coreSize + curated.length + (raw.length % 15),
+        properNounCoreMinScore: raw.length.isEven ? 3.0 : null),
   );
 }
 
@@ -53,14 +55,19 @@ void main() {
       if (w.formOfOnly) expect(tiers[w.word], Tier.none, reason: w.word);
     }
     // A Word with a higher Score is never in a lower tier, outside the
-    // curated ones.
+    // curated ones; a Word kept out of core is never core, and otherwise
+    // keeps its rank.
     final ranked = [
       for (final w in i.words.values)
         if (!w.formOfOnly && !i.curated.contains(w.word)) w.word,
     ];
+    bool eligible(String w) =>
+        mayEnterCore(i.words[w]!, i.scores[w], i.rules);
     for (final a in ranked) {
+      if (!eligible(a)) expect(tiers[a], isNot(Tier.core), reason: a);
       for (final b in ranked) {
         final sa = i.scores[a]!.score, sb = i.scores[b]!.score;
+        if (!eligible(a) && tiers[b] == Tier.core) continue;
         if (sa != null && (sb == null || sa > sb)) {
           expect(tiers[a]!.index, lessThanOrEqualTo(tiers[b]!.index),
               reason: '$a $sa vs $b $sb');

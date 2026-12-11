@@ -72,3 +72,20 @@ See [ADR 0008](adr/0008-tatoeba-example-sentences.md) and `.kiro/specs/pm-1-tato
 With `"mergeLexemes": true` in the build config, lexemes that share language,
 lemma and part of speech are merged into one entry across sources; see
 `StreamingPublisher.mergeLexemes` and `P/import_pipeline/test/lexeme_merge_test.dart`.
+
+## Vocabulary selection
+
+See [ADR 0010](adr/0010-vocabulary-selection.md) and `.kiro/specs/vocabulary-selection/`.
+
+- **Forms and metadata at publish.** The Kaikki adapter turns form-of senses ("ran", form of "run") into `lexeme_form` rows of the target lemma (`FormLinker`). Sense tags and the form-of and proper-noun flags go to `release_metadata.sqlite` next to the release. Source records that no row references are deleted.
+- **Selection.** `bin/select_vocabulary.dart --release <file> --config <selection.json> --out <dir>` scores every Word (distinct lemma) of each configured language and writes:
+  - `tiers.tsv`, the Tier_Assignment (`<lexeme id>\t<core|ext>`);
+  - `selection_<lang>.json`, with tier sizes, the first and last 50 Words of each tier and their Scores, signal counts and Coverage;
+  - `selection_sources.json` and `selection_report.md`.
+- **Config.** Example: [releases/2026.12.12.selection.json](releases/2026.12.12.selection.json). Per language:
+  - `coreSize`, `maxWords`;
+  - `frequency` (`wordfreq` or `wordfreq-syllables` with `perSyllablePenalty`), `curated` lists, `corpus` (Tatoeba, with `minCount` and `phraseMinCount`), `translationBonus`;
+  - `rules`: `demoteTags`, `demoteBy`, `properNounPenalty`, `capitalizedPenalty`, `demotePartsOfSpeech`, `partOfSpeechPenalty`, `properNounCoreMinScore`.
+  Every input needs a `license` and an `attribution`. NC and ND licenses are rejected.
+- **Split.** `split_release --tiers tiers.tsv --default-tier none --sources selection_sources.json` writes the packs. Words outside the selection are in no pack, and the selection's sources are listed in each pack manifest. Packs are format 4: an attribution text shared by a whole source is stored once in `source_attribution`.
+- **Checks.** `tool/split_check.dart --selection tiers.tsv` compares the packs with the selected part of the release. `tool/size_report.dart` measures each table and index. `tool/word_signals.dart` shows what the selector sees for given Words.

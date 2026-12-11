@@ -388,7 +388,7 @@ Future<SplitResult> splitRelease(SplitConfig config,
           tier: tier,
           dependsOn: deps,
           sourceRelease: sourceRelease,
-          formatVersion: KnowledgeDatabase.formatVersion,
+          formatVersion: KnowledgeDatabase.packFormatVersion,
         );
         final file =
             File('${out.path}$sep${packFileName(packId, config.version)}');
@@ -424,6 +424,7 @@ Future<SplitResult> splitRelease(SplitConfig config,
                 'FROM src.$table s WHERE $where '
                 'ORDER BY ${_orderBy[table] ?? 'stable_id'}');
           }
+          compactAttributions(db, schema: 'p');
           db.execute('INSERT INTO p.pack_info (pack_id, pack_version, '
               'language_code, tier, depends_on, source_release, '
               'format_version) VALUES (?, ?, ?, ?, ?, ?, ?)', [
@@ -433,7 +434,7 @@ Future<SplitResult> splitRelease(SplitConfig config,
             tier.name,
             jsonEncode(deps),
             sourceRelease,
-            KnowledgeDatabase.formatVersion,
+            KnowledgeDatabase.packFormatVersion,
           ]);
           // FTS and trigram tables from the pack's own rows (Requirement 1.6).
           db.execute('INSERT INTO p.lexeme_fts (stable_id, lemma, '
@@ -473,7 +474,7 @@ Future<SplitResult> splitRelease(SplitConfig config,
                 '${const JsonEncoder.withIndent('  ').convert({
                   ...manifest,
                   'sourceRelease': sourceRelease,
-                  'formatVersion': KnowledgeDatabase.formatVersion,
+                  'formatVersion': KnowledgeDatabase.packFormatVersion,
                   'schemaVersion': KnowledgeDatabase.knowledgeSchemaVersion,
                   'checksumAlgorithm': 'sha256',
                 })}\n');
@@ -573,6 +574,46 @@ Future<Map<String, Object?>> _finishPack(File file, PackInfo info,
     if (sources.isNotEmpty) 'sources': sources,
   };
 }
+
+/// Columns that group source records sharing one attribution text.
+const _attributionKey =
+    'source_name, dataset_version, license_id, language_code';
+
+/// Stores each attribution text that every source record of a (source,
+/// dataset version, license, language) shares once, in
+/// `<schema>.source_attribution`, and empties it in those records (pack
+/// format 4, vocabulary-selection D9). Groups with distinct texts (a
+/// Tatoeba sentence names its author) keep them per record. Returns the
+/// number of records emptied.
+int compactAttributions(sqlite.Database db, {String schema = 'main'}) {
+  db.execute('CREATE TABLE IF NOT EXISTS $schema.source_attribution ('
+      'source_name TEXT NOT NULL, dataset_version TEXT NOT NULL, '
+      'license_id TEXT NOT NULL, language_code TEXT NOT NULL, '
+      'attribution_text TEXT NOT NULL, PRIMARY KEY (source_name, '
+      'dataset_version, license_id, language_code)) WITHOUT ROWID');
+  db.execute('INSERT OR REPLACE INTO $schema.source_attribution '
+      'SELECT $_attributionKey, min(attribution_text) '
+      "FROM $schema.source_record WHERE attribution_text <> '' "
+      'GROUP BY $_attributionKey '
+      'HAVING count(*) > 1 AND count(DISTINCT attribution_text) = 1');
+  db.execute("UPDATE $schema.source_record SET attribution_text = '' "
+      'WHERE EXISTS (SELECT 1 FROM $schema.source_attribution a '
+      'WHERE a.source_name = source_record.source_name '
+      'AND a.dataset_version = source_record.dataset_version '
+      'AND a.license_id = source_record.license_id '
+      'AND a.language_code = source_record.language_code)');
+  return db.updatedRows;
+}
+
+/// SQL expression for the attribution text of source record alias [s] in
+/// [schema], resolving an empty text through `source_attribution`.
+String resolvedAttributionSql(String s, String schema) =>
+    "CASE WHEN $s.attribution_text = '' THEN (SELECT a.attribution_text "
+    'FROM $schema.source_attribution a WHERE a.source_name = $s.source_name '
+    'AND a.dataset_version = $s.dataset_version '
+    'AND a.license_id = $s.license_id '
+    'AND a.language_code = $s.language_code) '
+    'ELSE $s.attribution_text END';
 
 /// Source record ids referenced by any row of the attached release `src`.
 const _referencedSources = 'SELECT source_record_id FROM src.lexeme '
@@ -699,8 +740,21 @@ Map<String, ({int missing, int extra})> compareSplit(
         for (final r in db.select('PRAGMA src.table_info($t)'))
           r['name'] as String,
       ].join(', ');
+      // A format 4 pack is compared with its attribution texts resolved.
+      String packCols(int i) => t == 'source_record' &&
+              db.select("SELECT 1 FROM p$i.sqlite_master WHERE type = 'table' "
+                  "AND name = 'source_attribution'").isNotEmpty
+          ? cols
+              .split(', ')
+              .map((c) => c == 'attribution_text'
+                  ? '${resolvedAttributionSql('s', 'p$i')} AS attribution_text'
+                  : 's.$c')
+              .join(', ')
+          : cols;
       final union = [
-        for (var i = 0; i < packs.length; i++) 'SELECT $cols FROM p$i.$t',
+        for (var i = 0; i < packs.length; i++)
+          'SELECT ${packCols(i)} FROM p$i.$t'
+              '${t == 'source_record' ? ' s' : ''}',
       ].join(' UNION ');
       int count(String sql) =>
           db.select('SELECT count(*) FROM ($sql)').first.columnAt(0) as int;

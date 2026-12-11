@@ -22,6 +22,20 @@ Implemented by `TatoebaAdapter` ([ADR 0008](adr/0008-tatoeba-example-sentences.m
 - **Sharing terms:** CC BY 2.0 FR and CC0 content can be included in the CC BY-SA 4.0 Knowledge_Database, provided each sentence keeps its attribution. This is an engineering assessment, not legal advice.
 - **Not imported:** Tatoeba audio. Each audio file has its own license, and audio belongs to PM-2.
 
+## Vocabulary selection inputs
+Used only to choose which Words go into the core and ext packs ([ADR 0010](adr/0010-vocabulary-selection.md)). None of their content is copied into a pack. The product is commercial, so `select_vocabulary` rejects any input whose license contains NC or ND, and only accepts CC0, CC BY, CC BY-SA, MIT, Apache 2.0, BSD and ODbL.
+
+| Input | License | Attribution |
+|---|---|---|
+| wordfreq `large_en`, `small_vi` (Robyn Speer) | CC BY-SA 4.0 | "wordfreq by Robyn Speer (https://github.com/rspeer/wordfreq)" |
+| NGSL 1.2, NAWL 1.2 (Browne, Culligan, Phillips) | CC BY-SA 4.0 | Named in `selection_sources.json` and in each pack manifest |
+| TSL 1.2, BSL 1.2 (Browne, Culligan) | CC BY-SA 4.0 | Same |
+| Tatoeba sentence counts | CC BY 2.0 FR | "Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR." |
+
+- The licenses are as the user downloaded the files on 2026-12-11. Re-check them on the sources' sites before publishing.
+- Each pack manifest lists these inputs under `sources`, so the app's credits screen can show them.
+- Lists that are free only for non-commercial use, such as SUBTLEX and COCA, are not used.
+
 ## Obligations carried into the product
 - Every record keeps `license_id` and `attribution_text` in `SOURCE_RECORD`. Every `MediaAsset` keeps license and attribution.
 - The Reference_Client shows source and license of the displayed record, and an app-level credits screen lists the sources.

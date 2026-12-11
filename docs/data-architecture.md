@@ -21,6 +21,8 @@ The import pipeline still builds one full release. `split_release` splits it int
 - At runtime `KnowledgePackSet` opens each pack read-only on its own connection and combines the repositories, and `MultiPackSearchEngine` merges search results. Over the full Pack_Set every read equals the read on the unsplit release.
 - `PackManager` installs (verify, copy to `.tmp`, re-verify, rename), updates and removes `<packId>.sqlite` files while the SDK is closed, then runs orphan handling across the remaining packs.
 - A single file without `pack_info` (any release before format 3, or a full release) opens as the pack `legacy`.
+- `select_vocabulary` decides which lexemes go into `core` (about 20,000 Words) and `ext` (up to 100,000 Words). The rest are in no pack. See [ADR 0010](adr/0010-vocabulary-selection.md).
+- Packs are format 4. An attribution text shared by every source record of a source, version, license and language is stored once in `source_attribution`, and those records keep an empty `attribution_text`. `getSourceRecord` returns the full text. Per-sentence Tatoeba credits stay on each record.
 
 ## Orphan handling
 After a swap, `OrphanResolver` checks every referenced `Stable_Identifier` against the new database. If an id is missing, it consults the release's `ID_REMAP` table (`id_remap.json`). A remap entry repoints the reference. Otherwise the item is flagged `is_orphaned` and keeps its headword and definition snapshot. Orphaning never deletes data.

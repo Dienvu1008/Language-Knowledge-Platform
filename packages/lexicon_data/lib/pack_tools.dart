@@ -14,4 +14,6 @@ export 'src/pack/pack_splitter.dart'
         compareSplit,
         unreferencedSourceRecords,
         splitTables,
-        packFileName;
+        packFileName,
+        compactAttributions,
+        resolvedAttributionSql;

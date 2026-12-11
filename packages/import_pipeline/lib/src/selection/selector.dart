@@ -20,8 +20,12 @@ final class WordInfo {
     required List<String> lexemeIds,
     this.formOfOnly = false,
     this.properNoun = false,
+    bool? hasProperNoun,
+    Set<String> partsOfSpeech = const {},
     List<List<String>> senseTags = const [],
   })  : lexemeIds = List.unmodifiable(lexemeIds),
+        hasProperNoun = hasProperNoun ?? properNoun,
+        partsOfSpeech = Set.unmodifiable(partsOfSpeech),
         senseTags = List.unmodifiable(senseTags);
 
   final String word;
@@ -32,6 +36,13 @@ final class WordInfo {
 
   /// Every lexeme of the Word is a proper noun.
   final bool properNoun;
+
+  /// At least one lexeme of the Word is a proper noun ("Brunswick" has a
+  /// name lexeme and a noun lexeme).
+  final bool hasProperNoun;
+
+  /// Parts of speech of the Word's lexemes.
+  final Set<String> partsOfSpeech;
 
   /// Tags of every sense of every lexeme.
   final List<List<String>> senseTags;
@@ -55,6 +66,9 @@ final class SelectionRules {
     this.demoteBy = 1.5,
     this.properNounPenalty = 1.0,
     this.capitalizedPenalty = 1.0,
+    this.demotePartsOfSpeech = const {},
+    this.partOfSpeechPenalty = 1.0,
+    this.properNounCoreMinScore,
   });
 
   final int coreSize;
@@ -63,6 +77,16 @@ final class SelectionRules {
   final double demoteBy;
   final double properNounPenalty;
   final double capitalizedPenalty;
+
+  /// A Word whose every lexeme has one of these parts of speech (phrasebook
+  /// entries such as "what is her name") loses [partOfSpeechPenalty].
+  final Set<String> demotePartsOfSpeech;
+  final double partOfSpeechPenalty;
+
+  /// When set, a Word with a proper-noun lexeme enters core only if it is
+  /// on a Curated_List or its Score reaches this value ("London" yes,
+  /// "Brunswick" no); otherwise it is placed from ext on.
+  final double? properNounCoreMinScore;
 }
 
 /// A Word's Score and the signal that produced it (null when no signal
@@ -92,6 +116,10 @@ Scored scoreWord(WordInfo w, Signals signals, SelectionRules rules,
       w.senseTags.every((t) => t.any(rules.demoteTags.contains))) {
     s -= rules.demoteBy;
   }
+  if (w.partsOfSpeech.isNotEmpty &&
+      w.partsOfSpeech.every(rules.demotePartsOfSpeech.contains)) {
+    s -= rules.partOfSpeechPenalty;
+  }
   if (w.properNoun) s -= rules.properNounPenalty;
   if (hasLowercase && w.word != w.word.toLowerCase()) {
     s -= rules.capitalizedPenalty;
@@ -110,13 +138,36 @@ int compareCodePoints(String a, String b) {
   }
 }
 
+/// Whether [w] may enter core without a Curated_List
+/// ([SelectionRules.properNounCoreMinScore]).
+bool mayEnterCore(WordInfo w, Scored? s, SelectionRules rules) {
+  final min = rules.properNounCoreMinScore;
+  if (min == null || !w.hasProperNoun) return true;
+  final score = s?.score;
+  return score != null && score >= min;
+}
+
+/// Compares tie-break keys: higher values first, element by element; a
+/// missing key ranks last.
+int compareTieBreak(List<double>? a, List<double>? b) {
+  if (a == null || b == null) return a == b ? 0 : (a == null ? 1 : -1);
+  for (var i = 0; i < math.min(a.length, b.length); i++) {
+    final c = b[i].compareTo(a[i]);
+    if (c != 0) return c;
+  }
+  return b.length.compareTo(a.length);
+}
+
 /// Places Words in tiers (Requirement 2.2, 2.3, 2.4): Curated_List Words
 /// first in core (in list order), then the others by Score (higher first,
-/// unscored last, ties by code point) into core up to `coreSize`, then ext
-/// up to `maxWords`. Form-of-only Words are `none`. Throws [ArgumentError]
-/// when the Curated_List Words do not fit into core.
+/// unscored last, equal Scores by [tieBreak], then by code point) into core
+/// up to `coreSize`, then ext up to `maxWords`. Words that
+/// [mayEnterCore] rejects keep their rank but skip core. Form-of-only Words
+/// are `none`. Throws [ArgumentError] when the Curated_List Words do not
+/// fit into core.
 Map<String, Tier> assignTiers(Map<String, WordInfo> words,
-    Map<String, Scored> scores, List<String> curated, SelectionRules rules) {
+    Map<String, Scored> scores, List<String> curated, SelectionRules rules,
+    {Map<String, List<double>> tieBreak = const {}}) {
   final out = <String, Tier>{};
   final placed = <String>{};
   final core = <String>[];
@@ -140,15 +191,29 @@ Map<String, Tier> assignTiers(Map<String, WordInfo> words,
         final c = sb.compareTo(sa);
         if (c != 0) return c;
       }
+      final t = compareTieBreak(tieBreak[a], tieBreak[b]);
+      if (t != 0) return t;
       return compareCodePoints(a, b);
     });
-  final ranked = [...core, ...rest];
-  for (final (i, word) in ranked.indexed) {
-    out[word] = i < math.max(rules.coreSize, core.length)
-        ? Tier.core
-        : i < rules.maxWords
-            ? Tier.ext
-            : Tier.none;
+  // Fill core first, deferring Words that may not enter it; the deferred
+  // Words keep their order and lead the rest.
+  final coreCap = math.max(rules.coreSize, core.length);
+  final deferred = <String>[];
+  var next = 0;
+  while (core.length < coreCap && next < rest.length) {
+    final word = rest[next++];
+    if (mayEnterCore(words[word]!, scores[word], rules)) {
+      core.add(word);
+    } else {
+      deferred.add(word);
+    }
+  }
+  final after = [...deferred, ...rest.sublist(next)];
+  for (final word in core) {
+    out[word] = Tier.core;
+  }
+  for (final (i, word) in after.indexed) {
+    out[word] = core.length + i < rules.maxWords ? Tier.ext : Tier.none;
   }
   for (final w in words.values) {
     if (w.formOfOnly) out[w.word] = Tier.none;
@@ -253,6 +318,13 @@ final class LanguageConfig {
         demoteBy: d('demoteBy', 1.5),
         properNounPenalty: d('properNounPenalty', 1.0),
         capitalizedPenalty: d('capitalizedPenalty', 1.0),
+        demotePartsOfSpeech: {
+          for (final p in (rules['demotePartsOfSpeech'] as List?) ?? const [])
+            p as String,
+        },
+        partOfSpeechPenalty: d('partOfSpeechPenalty', 1.0),
+        properNounCoreMinScore:
+            (rules['properNounCoreMinScore'] as num?)?.toDouble(),
       ),
       frequency: [
         for (final f in (m['frequency'] as List?) ?? const [])
@@ -295,7 +367,7 @@ List<String> readCuratedList(SelectionSource s) {
   final column = s.options['column'] as int? ?? 0;
   final out = <String>[];
   for (final path in s.files) {
-    for (final line in File(path).readAsLinesSync()) {
+    for (final line in _readLines(File(path))) {
       final t = line.trim();
       if (t.isEmpty || t.startsWith('#')) continue;
       final cells = t.contains('\t') ? t.split('\t') : t.split(',');
@@ -306,6 +378,21 @@ List<String> readCuratedList(SelectionSource s) {
     }
   }
   return out;
+}
+
+/// Lines of a word list file. Lists saved from spreadsheet programs are often
+/// Windows-1252 rather than UTF-8, so a file that is not valid UTF-8 is read
+/// as Latin-1; a UTF-8 byte order mark is dropped.
+List<String> _readLines(File file) {
+  final bytes = file.readAsBytesSync();
+  String text;
+  try {
+    text = utf8.decode(bytes);
+  } on FormatException {
+    text = latin1.decode(bytes);
+  }
+  if (text.startsWith('\uFEFF')) text = text.substring(1);
+  return const LineSplitter().convert(text);
 }
 
 /// Tatoeba sentences of [s] whose language column is [tatoebaLanguage], as
@@ -410,9 +497,13 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
     }
   }
   final byWord = <String, List<String>>{};
-  for (final r in db.select('SELECT stable_id, lemma FROM main.lexeme '
-      'WHERE language_code = ? ORDER BY stable_id', [lang])) {
-    byWord.putIfAbsent(r.columnAt(1) as String, () => []).add(r.columnAt(0) as String);
+  final posByWord = <String, Set<String>>{};
+  for (final r in db.select('SELECT stable_id, lemma, part_of_speech FROM '
+      'main.lexeme WHERE language_code = ? ORDER BY stable_id', [lang])) {
+    final lemma = r.columnAt(1) as String;
+    byWord.putIfAbsent(lemma, () => []).add(r.columnAt(0) as String);
+    final pos = r.columnAt(2);
+    if (pos is String) posByWord.putIfAbsent(lemma, () => {}).add(pos);
   }
   final words = <String, WordInfo>{};
   for (final e in byWord.entries) {
@@ -422,6 +513,8 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
       lexemeIds: e.value,
       formOfOnly: metas.every((m) => m != null && m.$1),
       properNoun: metas.every((m) => m != null && m.$2),
+      hasProperNoun: metas.any((m) => m != null && m.$2),
+      partsOfSpeech: posByWord[e.key] ?? const {},
       senseTags: [
         for (final m in metas)
           if (m != null) ...m.$3,
@@ -439,6 +532,13 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
   // Signals.
   final signals = <String, Signals>{for (final w in words.keys) w: {}};
   final signalCounts = <String, int>{};
+  // Tie-break keys (equal Scores are common: wordfreq rounds to 0.01 and
+  // many Vietnamese compounds share their rarest syllable): corpus Zipf of
+  // every occurrence, then fewer parts first (a phrase of common words
+  // would otherwise beat single words by its mean), then the mean Zipf of
+  // the parts.
+  final corpusTie = <String, double>{};
+  final meanTie = <String, double>{};
   for (final f in config.frequency) {
     final table = <String, double>{};
     for (final path in f.files) {
@@ -448,6 +548,14 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
         (f.options['perSyllablePenalty'] as num?)?.toDouble() ?? 0.5;
     for (final w in words.keys) {
       final parts = w.toLowerCase().split(' ');
+      final known = [
+        for (final p in parts)
+          if (table[p] case final z?) z,
+      ];
+      if (known.isNotEmpty) {
+        final mean = known.reduce((a, b) => a + b) / parts.length;
+        meanTie[w] = math.max(meanTie[w] ?? mean, mean);
+      }
       double? v;
       if (f.kind == 'wordfreq-syllables' || parts.length > 1) {
         final zs = [for (final p in parts) table[p]];
@@ -484,17 +592,28 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
       total += tokens;
     }
     // A Word seen once in a small corpus would get a high value; require a
-    // few occurrences.
+    // few occurrences, and more for a phrase, whose matches in example
+    // sentences are less telling than a single word's.
     final minCount = corpusSource.options['minCount'] as int? ?? 3;
+    final phraseMinCount =
+        corpusSource.options['phraseMinCount'] as int? ?? minCount;
     if (total > 0) {
       for (final e in counts.entries) {
-        if (e.value < minCount) continue;
+        corpusTie[e.key] = _zipf(e.value, total);
+        final phrase = e.key.contains(' ');
+        if (e.value < (phrase ? phraseMinCount : minCount)) continue;
         final z = _zipf(e.value, total);
-        final bound = signals[e.key]!['wordfreq'];
-        // D5: a phrase takes the lower of its corpus value and its
-        // component bound.
-        signals[e.key]!['corpus'] =
-            e.key.contains(' ') && bound != null ? math.min(z, bound) : z;
+        final s = signals[e.key]!;
+        final bound = s['wordfreq'];
+        if (phrase && bound != null) {
+          // D5: a phrase takes the lower of its corpus value and its
+          // component bound; the bound alone no longer counts as a
+          // signal, or it would always win.
+          s.remove('wordfreq');
+          s['corpus'] = math.min(z, bound);
+        } else {
+          s['corpus'] = z;
+        }
       }
     }
   }
@@ -549,7 +668,17 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
   final curated = [
     for (final c in config.curated) ...readCuratedList(c),
   ];
-  final tiers = assignTiers(words, scores, curated, rules);
+  final curatedSet = curated.toSet();
+  final tieBreak = <String, List<double>>{
+    for (final w in words.keys)
+      w: [
+        corpusTie[w] ?? 0,
+        -' '.allMatches(w).length.toDouble(),
+        meanTie[w] ?? 0,
+      ],
+  };
+  final tiers =
+      assignTiers(words, scores, curated, rules, tieBreak: tieBreak);
 
   // Coverage on odd-id sentences (D8).
   if (corpus.isNotEmpty) {
@@ -579,7 +708,6 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
       for (final e in tiers.entries)
         if (e.value == t) e.key,
     ];
-    final curatedSet = curated.toSet();
     ws.sort((a, b) {
       final ca = curatedSet.contains(a), cb = curatedSet.contains(b);
       if (ca != cb) return ca ? -1 : 1;
@@ -590,6 +718,8 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
         final c = sb.compareTo(sa);
         if (c != 0) return c;
       }
+      final t = compareTieBreak(tieBreak[a], tieBreak[b]);
+      if (t != 0) return t;
       return compareCodePoints(a, b);
     });
     return ws;
@@ -603,6 +733,12 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
       'lexemes': lexemes,
       'first': ws.take(50).toList(),
       'last': ws.length <= 50 ? ws : ws.sublist(ws.length - 50),
+      // Score and signal of the last Words, to tune the rules.
+      'lastScores': [
+        for (final w in ws.length <= 50 ? ws : ws.sublist(ws.length - 50))
+          '${scores[w]?.score?.toStringAsFixed(2) ?? '-'} '
+              '${scores[w]?.signal ?? 'none'}',
+      ],
     };
   }
 
@@ -612,6 +748,13 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
     'maxWords': rules.maxWords,
     'words': words.length,
     'formOfOnlyWords': words.values.where((w) => w.formOfOnly).length,
+    'keptOutOfCore': [
+      for (final w in words.values)
+        if (!curatedSet.contains(w.word) &&
+            !w.formOfOnly &&
+            !mayEnterCore(w, scores[w.word], rules))
+          w.word,
+    ].length,
     'curatedListWords': curated.toSet().length,
     'curatedWordsInRelease':
         curated.toSet().where((c) => words.containsKey(c)).length,

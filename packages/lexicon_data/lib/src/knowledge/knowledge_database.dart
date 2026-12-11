@@ -39,6 +39,13 @@ class KnowledgeDatabase extends _$KnowledgeDatabase {
   /// with [hasTable], not by this number.
   static const int formatVersion = 3;
 
+  /// Format version of a pack written by the splitter. 4 adds
+  /// `source_attribution`: an attribution text shared by every source record
+  /// of a source, version, license and language is stored there once, and
+  /// those records hold an empty `attribution_text`
+  /// (vocabulary-selection D9). Releases stay at [formatVersion].
+  static const int packFormatVersion = 4;
+
   /// Whether the opened file contains [table] (for example a format 2
   /// table in a format 1 release).
   Future<bool> hasTable(String table) async =>

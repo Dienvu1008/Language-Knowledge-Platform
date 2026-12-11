@@ -320,12 +320,30 @@ final class _LexemeRepositoryImpl implements LexemeRepository {
         status == VerificationStatus.humanVerified) {
       status = VerificationStatus.needsReview;
     }
+    var attribution = r.read<String>('attribution_text');
+    if (attribution.isEmpty) {
+      // Pack format 4: the text shared by the whole source is stored once.
+      if (await _db.hasTable('source_attribution')) {
+        final a = await _query(
+            _db,
+            'SELECT attribution_text FROM source_attribution WHERE '
+            'source_name = ? AND dataset_version = ? AND license_id = ? AND '
+            'language_code = ?',
+            [
+              r.read<String>('source_name'),
+              r.read<String>('dataset_version'),
+              r.read<String>('license_id'),
+              r.read<String>('language_code'),
+            ]);
+        if (a.isNotEmpty) attribution = a.first.read<String>('attribution_text');
+      }
+    }
     return SourceRecord(
       id: _id(r, 'id'),
       provenance: ProvenanceRecord(
         sourceName: r.read<String>('source_name'),
         licenseId: r.read<String>('license_id'),
-        attributionText: r.read<String>('attribution_text'),
+        attributionText: attribution,
         languageCode: _lang(r, 'language_code'),
         importTimestamp: _timestamp(r.read<int>('import_timestamp')),
         datasetVersion: r.read<String>('dataset_version'),
