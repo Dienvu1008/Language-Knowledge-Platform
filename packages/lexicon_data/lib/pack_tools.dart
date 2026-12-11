@@ -12,5 +12,6 @@ export 'src/pack/pack_splitter.dart'
         ReferenceViolation,
         splitRelease,
         compareSplit,
+        unreferencedSourceRecords,
         splitTables,
         packFileName;

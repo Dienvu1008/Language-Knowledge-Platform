@@ -286,7 +286,7 @@ Local run, 2026-12-10 (Windows 11, Flutter 3.47.2, Dart 3.13.2): layering check,
 
 ### PM-1: Tatoeba example sentences (`.kiro/specs/pm-1-tatoeba/`, ADR 0008)
 
-Code, tests and docs are done (tasks 1 to 9). The release build (task 10) is pending, because the Kaikki English dump is still downloading. Evidence: [CI run #16](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48515645047) on `fbfcd8c` (PM-1 code in `1d8efb0`). `full-suite` and `phase-gate` succeeded.
+Code, tests and docs are done (tasks 1 to 9). Release 2026.12.10 was built (task 10, see `docs/releases/2026.12.10.build.json`) but, by the user's decision of 2026-12-10, is not published: it is kept as the internal source for language packs. Evidence: [CI run #16](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48515645047) on `fbfcd8c` (PM-1 code in `1d8efb0`). `full-suite` and `phase-gate` succeeded.
 
 | PM-1 criteria | Status | Evidence |
 |---|---|---|
@@ -298,7 +298,48 @@ Code, tests and docs are done (tasks 1 to 9). The release build (task 10) is pen
 | 5.1-5.6 format 2, `user_version` 1, format 1 compatibility, manifest, integrity | complete | `P/lexicon_data/test/example_links_test.dart` (format 1 and 2, `user_version`), `P/import_pipeline/test/tatoeba_import_test.dart` (manifest `formatVersion`, counts, a Kaikki-only build), `checkReleaseIntegrity` in both publishers |
 | 6.1-6.5 repository, SDK, client | complete | `P/lexicon_data/test/example_links_test.dart`, `P/lexicon_sdk/test/examples_test.dart`, `P/reference_client/test/examples_section_test.dart` |
 | 7.1-7.2 tests and docs | complete | The files above; ADR 0008, `docs/data-sources-and-licensing.md`, `docs/data-import-pipeline.md`, `docs/database-schema.md` |
-| 7.3-7.4 release built and published | pending | Waiting for the Kaikki English dump. Publishing needs the user's approval of the release notes |
+| 7.3 release built | complete | Release 2026.12.10: 1,563,456 lexemes, 883,399 example sentences, 78,559 links, 23,730 sentence translations; build 33 min 42 s; SHA-256 `d9d952f2…3abf3da` |
+| 7.4 release published | n/a | Not published, by the user's decision (internal source for language packs) |
+
+### Language packs (`.kiro/specs/language-packs/`, ADR 0009)
+
+Tasks 1 to 9 are done. Code in `2a15c3e`; [CI run #19](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48705257296) on `2a15c3e`: `full-suite` and `phase-gate` succeeded.
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 1.1-1.2 `pack_info`, format 3, `user_version` 1 | complete | `P/lexicon_data/test/pack_info_test.dart` |
+| 1.3-1.5 every lexeme in one pack of its language, owner rules, Hard_References | complete | `P/lexicon_data/test/property_pack_split_test.dart` (LP1, LP3), `P/import_pipeline/test/split_release_test.dart` |
+| 1.6, 2.1-2.2 splitter, FTS per pack, manifest, `full` without tiers | complete | `P/import_pipeline/test/split_release_test.dart` |
+| 2.3 lossless | complete | LP1; trial below |
+| 2.4 deterministic | complete | LP2; the two trial runs gave identical SHA-256 |
+| 2.5 no catalog on a violation | complete | `split_release_test.dart` ("a dangling Hard_Reference exits 65") |
+| 2.6 bounded memory on 2026.12.10 | complete | Trial below (SQL `INSERT ... SELECT`, 256 MiB page caches) |
+| 3.1-3.3 catalog, parse errors, plan | complete | `P/lexicon_data/test/pack_manager_test.dart` (PackCatalog group) |
+| 4.1, 4.5, 6.2 `openPacks`, `openFiles`, installed languages | complete | `P/lexicon_sdk/test/open_packs_test.dart`; existing SDK tests unchanged |
+| 4.2, 4.4 reads over full and partial Pack_Sets | complete | `P/lexicon_data/test/property_pack_set_test.dart` (LP4, LP5), `P/reference_client/test/pack_set_entry_test.dart` |
+| 4.3 search | complete | `P/lexicon_search/test/property_multi_pack_search_test.dart` (LP6) |
+| 4.6 open errors | complete | `pack_manager_test.dart` (KnowledgePackSet.open group) |
+| 5.1-5.5 install, update, remove, orphans | complete | `pack_manager_test.dart` (PackManager group), `P/lexicon_data/test/property_pack_orphans_test.dart` (LP7) |
+| 6.1 legacy files | complete | `pack_info_test.dart`, `open_packs_test.dart` |
+| 7.1-7.4 tests, trial, docs | complete | The files above; ADR 0009, `docs/data-architecture.md`, `docs/database-schema.md`, `docs/sdk-design.md` |
+
+Trial on release 2026.12.10 (Windows, 2026-12-11, `C:\Users\Dienv\lkp-data\split-2026.12.10.ps1`):
+
+| | Full release | `en-full` | `vi-full` |
+|---|---|---|---|
+| File size | 3,969,581,056 | 3,564,556,288 | 343,150,592 |
+| gzip | | 1,259,877,494 | 112,136,774 |
+| Lexemes | 1,563,456 | 1,502,913 | 60,543 |
+| Senses | 2,083,110 | 1,984,397 | 98,713 |
+| Example sentences | 883,399 | 812,785 | 70,614 |
+| Example links | 78,559 | 47,587 | 30,972 |
+| Sentence translations | 23,730 | 11,865 | 11,865 |
+| Source records | 5,293,656 | 4,604,373 | 509,593 |
+| Split time | | 562 s | 92 s |
+
+- Total split 11 min 17 s. Two runs gave the same SHA-256 (`0047bc7e…` and `cc0fe021…`).
+- `import_pipeline/tool/split_check.dart`: every table has 0 missing and 0 extra rows. 179,690 source records of the full release are referenced by no row (41,576 `kaikki-enwiktionary`, 138,114 `kaikki-viwiktionary`) and are, by design, in no pack. Check time 908 s.
+- `lexicon_sdk/tool/pack_spot_check.dart`: search, entries, senses, translations, examples and sentence translations for 8 English and Vietnamese words are the same on the full file and on the two packs. Opening took 3.5 s (full) and 3.2 s (packs). Vietnamese lookups were up to 2.5 times slower over the packs (602 to 887 ms against 241 to 392 ms); to look at in the size-reduction step.
 
 ## Open gaps
 

@@ -38,7 +38,14 @@ void main(List<String> args) {
         '${[for (final p in packs) _count(p, t)].join('\t')}');
   }
   stdout.writeln('counts done in ${sw.elapsed.inSeconds} s');
-  final diff = compareSplit(File(release), [for (final p in packs) File(p)]);
+  // Source records no row points at are not copied into any pack; list them
+  // and compare the referenced ones only.
+  final unreferenced = unreferencedSourceRecords(File(release));
+  final total = unreferenced.values.fold(0, (a, b) => a + b);
+  stdout.writeln('unreferenced source_record rows in the release: $total '
+      '$unreferenced (${sw.elapsed.inSeconds} s)');
+  final diff = compareSplit(File(release), [for (final p in packs) File(p)],
+      referencedSourceRecordsOnly: true);
   var ok = true;
   for (final e in diff.entries) {
     stdout.writeln('${e.key}\tmissing ${e.value.missing}\textra ${e.value.extra}');

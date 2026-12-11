@@ -253,6 +253,9 @@ Future<SplitResult> splitRelease(SplitConfig config,
         '?mode=ro';
     db.execute('ATTACH DATABASE ? AS src', [srcUri]);
     db.execute('PRAGMA temp_store = FILE');
+    // Larger page caches; memory stays bounded (256 MiB each).
+    db.execute('PRAGMA src.cache_size = -262144');
+    db.execute('PRAGMA temp.cache_size = -262144');
     bool srcHas(String table) => db.select(
         "SELECT 1 FROM src.sqlite_master WHERE type = 'table' AND name = ?",
         [table]).isNotEmpty;
@@ -379,10 +382,12 @@ Future<SplitResult> splitRelease(SplitConfig config,
         var inTransaction = false;
         try {
           db.execute('PRAGMA p.synchronous = OFF');
+          db.execute('PRAGMA p.cache_size = -262144');
           db.execute('BEGIN');
           inTransaction = true;
           for (final (table, rule) in _copyRules) {
             if (!srcHas(table)) continue;
+            log?.call('$packId: copying $table (${sw.elapsed.inSeconds} s)');
             // A format 1 release has no example_link to follow.
             final where = table == 'example_sentence' && !hasLinks
                 ? 's.word_sense_id IN temp.sense OR s.lexeme_id IN temp.lex'
@@ -424,6 +429,7 @@ Future<SplitResult> splitRelease(SplitConfig config,
               'FROM p.word_sense ORDER BY stable_id');
           db.execute('COMMIT');
           inTransaction = false;
+          log?.call('$packId: optimizing FTS (${sw.elapsed.inSeconds} s)');
           for (final fts in [
             'lexeme_fts',
             'translation_fts',
@@ -439,6 +445,7 @@ Future<SplitResult> splitRelease(SplitConfig config,
           db.execute('DETACH DATABASE p');
         }
 
+        log?.call('$packId: VACUUM and SHA-256 (${sw.elapsed.inSeconds} s)');
         final manifest = await _finishPack(file, info);
         File('${out.path}$sep${_safe(packId)}_manifest.json')
             .writeAsStringSync(
@@ -541,6 +548,37 @@ Future<Map<String, Object?>> _finishPack(File file, PackInfo info) async {
   };
 }
 
+/// Source record ids referenced by any row of the attached release `src`.
+const _referencedSources = 'SELECT source_record_id FROM src.lexeme '
+    'UNION SELECT source_record_id FROM src.word_sense '
+    'UNION SELECT source_record_id FROM src.translation '
+    'UNION SELECT source_record_id FROM src.pronunciation '
+    'UNION SELECT source_record_id FROM src.example_sentence '
+    'UNION SELECT source_record_id FROM src.word_relation';
+
+/// `source_record` rows of [release] that no row points at, counted per
+/// `source_name`. Such rows carry no content of their own; the splitter does
+/// not copy them into any pack.
+Map<String, int> unreferencedSourceRecords(File release) {
+  final db = sqlite.sqlite3.open(':memory:', uri: true);
+  try {
+    db.execute('PRAGMA temp_store = FILE');
+    db.execute('ATTACH DATABASE ? AS src', [
+      '${Uri.file(release.absolute.path, windows: Platform.isWindows)}'
+          '?mode=ro'
+    ]);
+    return {
+      for (final r in db.select(
+          'SELECT source_name, count(*) FROM src.source_record '
+          'WHERE id NOT IN ($_referencedSources) '
+          'GROUP BY source_name ORDER BY source_name'))
+        r.columnAt(0) as String: r.columnAt(1) as int,
+    };
+  } finally {
+    db.dispose();
+  }
+}
+
 /// Tables compared by [compareSplit]: every release table except the FTS
 /// tables (rebuilt per pack) and `pack_info`.
 const splitTables = [
@@ -566,8 +604,14 @@ const splitTables = [
 /// union not in [release], per table (Requirement 2.3). Both are zero for a
 /// lossless split. Rows are compared on every column with SQL `EXCEPT`, so
 /// memory stays bounded. At most 9 packs (SQLite's attach limit).
+///
+/// With [referencedSourceRecordsOnly], `source_record` rows of [release]
+/// that no row points at are left out of the comparison. The splitter copies
+/// only source records some copied row references, so such rows (see
+/// [unreferencedSourceRecords]) are in no pack.
 Map<String, ({int missing, int extra})> compareSplit(
-    File release, List<File> packs) {
+    File release, List<File> packs,
+    {bool referencedSourceRecordsOnly = false}) {
   if (packs.length > 9) {
     throw ArgumentError.value(packs.length, 'packs', 'at most 9');
   }
@@ -595,9 +639,12 @@ Map<String, ({int missing, int extra})> compareSplit(
       ].join(' UNION ');
       int count(String sql) =>
           db.select('SELECT count(*) FROM ($sql)').first.columnAt(0) as int;
+      final where = t == 'source_record' && referencedSourceRecordsOnly
+          ? ' WHERE id IN ($_referencedSources)'
+          : '';
       out[t] = (
-        missing:
-            count('SELECT $cols FROM src.$t EXCEPT SELECT * FROM ($union)'),
+        missing: count(
+            'SELECT $cols FROM src.$t$where EXCEPT SELECT * FROM ($union)'),
         extra:
             count('SELECT * FROM ($union) EXCEPT SELECT $cols FROM src.$t'),
       );

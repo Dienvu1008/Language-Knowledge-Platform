@@ -59,10 +59,10 @@ Implementation notes (see ADR 0009):
   - [x] 7.1 ADR 0009; data-architecture, database-schema, sdk-design, future planning, CHANGELOG
     - _Requirements: 7.3_
 
-- [ ] 8. Checkpoint: full suite passes locally and in CI
+- [x] 8. Checkpoint: full suite passes locally and in CI
 
-- [ ] 9. Trial on release 2026.12.10
-  - [ ] 9.1 Split into `en-full` and `vi-full`; record sizes, counts, durations and gzip sizes; check row counts and id sets per table against the full file; spot-check SDK reads on both
+- [x] 9. Trial on release 2026.12.10
+  - [x] 9.1 Split into `en-full` and `vi-full`; record sizes, counts, durations and gzip sizes; check row counts and id sets per table against the full file; spot-check SDK reads on both
     - _Requirements: 2.6, 7.2_
-  - [ ] 9.2 Record evidence in `docs/implementation-status.md` with a CI run link
+  - [x] 9.2 Record evidence in `docs/implementation-status.md` with a CI run link
     - _Requirements: 7.4_

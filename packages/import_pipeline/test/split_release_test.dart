@@ -186,6 +186,30 @@ void main() {
     expect(File('${tmp.path}/broken_out/catalog.json').existsSync(), isFalse);
   });
 
+  test('a source record no row points at is in no pack and is reported',
+      () async {
+    final extra = File('${tmp.path}/orphan_source.sqlite');
+    release.copySync(extra.path);
+    final db = sqlite.sqlite3.open(extra.path);
+    db.execute("INSERT INTO source_record VALUES ('zz_orphan', 'merged', "
+        "'CC0-1.0', 'a', 'en', 0, 'd1', 'unverified', 'imported', '[]')");
+    db.dispose();
+    final r = await splitRelease(SplitConfig(
+      release: extra,
+      outputDirectory: Directory('${tmp.path}/orphan_out'),
+      version: 'x',
+    ));
+    final files = [for (final p in r.packs) p.file];
+    expect(compareSplit(extra, files)['source_record'],
+        (missing: 1, extra: 0));
+    expect(
+        compareSplit(extra, files, referencedSourceRecordsOnly: true)
+            .values
+            .every((d) => d == (missing: 0, extra: 0)),
+        isTrue);
+    expect(unreferencedSourceRecords(extra), {'merged': 1});
+  });
+
   test('usage errors exit 64', () async {
     expect(await runSplitCli(['--release', 'x'], err: StringBuffer()), 64);
     expect(
