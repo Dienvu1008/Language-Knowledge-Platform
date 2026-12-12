@@ -58,4 +58,4 @@ D1 to D10 in `design.md` approved by the user on 2026-12-12.
   - [x] 9.1 ADR 0011; `docs/sdk-design.md`, `docs/database-schema.md`, `docs/data-architecture.md`, `docs/security-and-privacy.md`; CHANGELOG
     - _Requirements: 7.3_
 
-- [ ] 10. Checkpoint: full suite passes locally and in CI; evidence in `docs/implementation-status.md`
+- [x] 10. Checkpoint: full suite passes locally and in CI; evidence in `docs/implementation-status.md`

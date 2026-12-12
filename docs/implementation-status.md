@@ -401,7 +401,7 @@ Trial on release 2026.12.12 (Windows, 2026-12-12, `C:\Users\Dienv\lkp-data\trial
 
 ### Private user dictionary (`.kiro/specs/user-dictionary/`, ADR 0011)
 
-Tasks 1 to 10 are done. Verified locally on 2026-12-12 (`C:\Users\Dienv\lkp-data\verify-step3.ps1`: analyze clean in six packages; `lexicon_core` 53, `lexicon_data` 81, `lexicon_search` 65, `learning_engine` 103, `lexicon_sdk` 32 tests, Reference_Client widget tests).
+Tasks 1 to 10 are done. Code in `97570fa`; [CI run #26](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48920160809) on `97570fa`: `full-suite` and `phase-gate` succeeded. Verified locally on 2026-12-12 (`C:\Users\Dienv\lkp-data\verify-step3.ps1`: analyze clean in six packages; `lexicon_core` 53, `lexicon_data` 81, `lexicon_search` 65, `learning_engine` 103, `lexicon_sdk` 32 tests, Reference_Client widget tests).
 
 | Criteria | Status | Evidence |
 |---|---|---|
