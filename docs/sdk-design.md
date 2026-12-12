@@ -4,7 +4,7 @@
 
 ## Surface
 - Single entry point `LexiconSdk`, created by `LexiconSdkBuilder`, which composes registered capabilities.
-- Capabilities: search, lookup, speech (TTS, ASR, pronunciation assessment), learning, AI (optional).
+- Capabilities: search, lookup, speech (TTS, ASR, pronunciation assessment), learning, user dictionary, AI (optional).
 - `sdk.capability(kind)` reports whether a capability is available. Unregistered or offline capabilities report `unavailable` and do not affect others.
 - Interfaces use `lexicon_core` types only. The SDK exposes no Drift types, SQL, table names or database file layout.
 - Every public operation returns `Result<T, LkpError>`. It does not throw to the caller.
@@ -21,6 +21,14 @@
   - `installed()` and `installedFiles()` list the installed packs.
   After each change, saved vocabulary is re-pointed or orphaned against the whole Pack_Set. Downloading packs is the app's job.
 - `package:lexicon_sdk/testing.dart` exports sample releases and the splitter for app tests.
+
+## Private user dictionary
+See [ADR 0011](adr/0011-user-dictionary.md).
+- `sdk.userDictionary` creates, edits and deletes the user's entries, senses, translations and examples. A sense can also be added to a dataset Lexeme, and a translation to a dataset WordSense. Dataset records are never changed.
+- `SdkCapability.userDictionary` is available when a User_Database is open.
+- User content is returned by `sdk.knowledge`, search, autocomplete and lookup together with the packs, and can be saved and studied like dataset senses. User results rank first within the same match kind. A multiword entry is one token for tap-to-look-up right after it is created.
+- User content has ids starting with `u-` (`UserContentIds`), and its attribution says "Added by you" with `ContentOrigin.userCreated`.
+- Deleting a saved user sense keeps the saved item, marked orphaned with its snapshot.
 
 ## Semantic versioning policy
 The SDK follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PATCH`.

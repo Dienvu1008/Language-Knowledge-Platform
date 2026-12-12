@@ -8,7 +8,11 @@ enum SdkCapability {
   asr,
   pronunciation,
   learning,
-  ai;
+  ai,
+
+  /// The private user dictionary; available when a User_Database is open
+  /// (user-dictionary D10).
+  userDictionary;
 
   /// Stable name used in [CapabilityUnavailableError.capability].
   String get label => name;

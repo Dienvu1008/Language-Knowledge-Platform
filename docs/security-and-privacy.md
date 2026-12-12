@@ -2,6 +2,7 @@
 
 ## Principles
 - Local-first. User data stays in the User_Database on the device. There is no Platform backend.
+- The private user dictionary (entries, meanings, translations and examples the user writes) is User_Database content: it is never written into a pack, never sent to an AI or speech provider by the SDK, and is included in backups ([ADR 0011](adr/0011-user-dictionary.md)).
 - Cloud features (cloud TTS, cloud ASR, AI) are opt-in per provider. Consent is stored in `consent_grants`, and a request without a grant is rejected before any data is sent.
 - Recordings are not persisted by the Platform by default. Audio goes only to the provider the user consented to.
 - On-device ASR is preferred over cloud when it supports the language.

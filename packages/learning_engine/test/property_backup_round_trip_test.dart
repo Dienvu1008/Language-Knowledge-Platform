@@ -1,3 +1,8 @@
+// 100 runs of two file databases each; schema version 2 has four more
+// tables, which took the run past the default 30 s on Windows.
+@Timeout(Duration(minutes: 3))
+library;
+
 import 'dart:io';
 
 import 'package:glados/glados.dart';

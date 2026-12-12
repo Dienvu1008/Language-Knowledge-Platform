@@ -14,15 +14,24 @@
 // automatically.
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:lexicon_data/src/user/user_database.dart';
-import 'package:lexicon_data/src/user/user_database_migrator.dart';
+import 'package:lexicon_data/src/user/user_database_migrator.dart'
+    show UserMigrationStep, UserDatabaseMigrator, userMigrationSteps;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:test/test.dart';
 
 import 'generated_migrations/schema.dart';
 
 /// Migration steps from each prior version up to
-/// [UserDatabase.currentSchemaVersion]. Empty while only v1 exists.
-final List<UserMigrationStep> _steps = [];
+/// [UserDatabase.currentSchemaVersion]: the ones the platform ships.
+final List<UserMigrationStep> _steps = userMigrationSteps;
+
+/// Tables added by version 2 (user dictionary), empty after an upgrade.
+const Map<String, int> _v2NewTables = {
+  'user_entry': 0,
+  'user_sense': 0,
+  'user_translation': 0,
+  'user_example': 0,
+};
 
 /// Tables whose rows must survive every upgrade, keyed by table name, with the
 /// seeded row count.
@@ -44,8 +53,32 @@ const Map<String, int> _v1Rows = {
 /// Seeds the database at schema version [version] and returns the expected
 /// row count per table.
 final Map<int, Map<String, int> Function(sqlite.Database)> _seeds = {
-  1: _seedV1,
+  1: (db) => {..._seedV1(db), ..._v2NewTables},
+  2: _seedV2,
 };
+
+Map<String, int> _seedV2(sqlite.Database db) {
+  final v1 = _seedV1(db);
+  const t = 1700000000;
+  db.execute('''
+    INSERT INTO user_entry VALUES
+      ('u-e1', 'skibidi', 'skibidi', 'en', 'adj', $t, $t);
+    INSERT INTO user_sense VALUES
+      ('u-s1', 'u-e1', NULL, NULL, 'silly', 'en', 0, $t, $t),
+      ('u-s2', 'lexeme-house', 'house', 'en', 'my home', 'en', 0, $t, $t);
+    INSERT INTO user_translation VALUES
+      ('u-t1', 'u-s1', 'ngớ ngẩn', 'ngo ngan', 'vi', $t, $t);
+    INSERT INTO user_example VALUES
+      ('u-x1', 'u-s1', 'That is so skibidi.', 'en', $t, $t);
+  ''');
+  return {
+    ...v1,
+    'user_entry': 1,
+    'user_sense': 2,
+    'user_translation': 1,
+    'user_example': 1,
+  };
+}
 
 Map<String, int> _seedV1(sqlite.Database db) {
   const t = 1700000000;

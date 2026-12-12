@@ -1,9 +1,15 @@
 import 'dart:io';
 
 import 'package:lexicon_core/lexicon_core.dart';
+import 'package:lexicon_data/src/user/user_database.dart';
 import 'package:lexicon_data/src/user/user_database_migrator.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:test/test.dart';
+
+/// A migrator that creates files at version 1 with no steps, as a starting
+/// point for the step tests below.
+UserDatabaseMigrator _v1() =>
+    UserDatabaseMigrator(targetVersion: 1, steps: const []);
 
 void main() {
   late Directory dir;
@@ -28,11 +34,11 @@ void main() {
     final result = await UserDatabaseMigrator().open(file);
     expect(result.isSuccess, isTrue);
     await result.valueOrNull!.close();
-    expect(versionOf(file), 1);
+    expect(versionOf(file), UserDatabase.currentSchemaVersion);
   });
 
   test('applies pending steps in order in one transaction', () async {
-    await (await UserDatabaseMigrator().open(file)).valueOrNull!.close();
+    await (await _v1().open(file)).valueOrNull!.close();
     final order = <int>[];
     final migrator = UserDatabaseMigrator(targetVersion: 3, steps: [
       UserMigrationStep(
@@ -58,7 +64,7 @@ void main() {
 
   test('failed step leaves the file unchanged and returns MigrationFailedError',
       () async {
-    await (await UserDatabaseMigrator().open(file)).valueOrNull!.close();
+    await (await _v1().open(file)).valueOrNull!.close();
     final before = file.readAsBytesSync();
     final migrator = UserDatabaseMigrator(targetVersion: 3, steps: [
       UserMigrationStep(
@@ -76,8 +82,9 @@ void main() {
   });
 
   test('missing step is reported as a failure', () async {
-    await (await UserDatabaseMigrator().open(file)).valueOrNull!.close();
-    final result = await UserDatabaseMigrator(targetVersion: 2).open(file);
+    await (await _v1().open(file)).valueOrNull!.close();
+    final result =
+        await UserDatabaseMigrator(targetVersion: 2, steps: const []).open(file);
     expect(result.errorOrNull, isA<MigrationFailedError>());
     expect(versionOf(file), 1);
   });

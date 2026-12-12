@@ -1,3 +1,8 @@
+// 100 runs with file User_Databases; schema version 2 creates four more
+// tables per database, which can pass the default 30 s on a loaded machine.
+@Timeout(Duration(minutes: 3))
+library;
+
 import 'dart:convert';
 import 'dart:io';
 

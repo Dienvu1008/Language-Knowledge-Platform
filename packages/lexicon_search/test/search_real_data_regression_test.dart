@@ -5,8 +5,6 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:lexicon_data/lexicon_data.dart' show KnowledgeDatabase;
 import 'package:lexicon_search/lexicon_search.dart';
-// ignore: implementation_imports
-import 'package:lexicon_search/src/text_folding.dart' show foldDiacritics;
 import 'package:test/test.dart';
 
 Future<KnowledgeDatabase> _db(Map<String, String> lemmas) async {

@@ -22,10 +22,15 @@ final class MultiPackSearchEngine implements SearchEngine {
   /// pack (same order). A search or autocomplete with a source language
   /// then skips the packs without that language: their results would all
   /// be filtered out (vocabulary-selection Requirement 6, D10).
+  ///
+  /// A null entry in [languages] means the engine may hold any language
+  /// (the user dictionary). Results of the engine at [preferred] rank before
+  /// the others within the same match kind and field (user-dictionary D6).
   MultiPackSearchEngine(List<SearchEngine> engines,
-      {List<Set<LanguageCode>>? languages})
+      {List<Set<LanguageCode>?>? languages, int? preferred})
       : _engines = List.unmodifiable(engines),
-        _languages = languages == null ? null : List.unmodifiable(languages) {
+        _languages = languages == null ? null : List.unmodifiable(languages),
+        _preferred = preferred {
     if (engines.isEmpty) {
       throw ArgumentError.value(engines, 'engines', 'must not be empty');
     }
@@ -33,10 +38,14 @@ final class MultiPackSearchEngine implements SearchEngine {
       throw ArgumentError.value(
           languages.length, 'languages', 'must match the engines');
     }
+    if (preferred != null && (preferred < 0 || preferred >= engines.length)) {
+      throw RangeError.index(preferred, engines, 'preferred');
+    }
   }
 
   final List<SearchEngine> _engines;
-  final List<Set<LanguageCode>>? _languages;
+  final List<Set<LanguageCode>?>? _languages;
+  final int? _preferred;
 
   /// The engines (with their pack positions) that can hold lexemes of
   /// [source]; all of them without a source language.
@@ -44,7 +53,8 @@ final class MultiPackSearchEngine implements SearchEngine {
         for (final (i, e) in _engines.indexed)
           if (source == null ||
               _languages == null ||
-              _languages[i].contains(source))
+              _languages[i] == null ||
+              _languages[i]!.contains(source))
             (i, e),
       ];
 
@@ -80,7 +90,7 @@ final class MultiPackSearchEngine implements SearchEngine {
     if (exactHeadword) {
       hits.removeWhere((h) => h.result.matchKind == MatchKind.fuzzy);
     }
-    hits.sort(_compare);
+    hits.sort((x, y) => _compare(x, y, _preferred));
     final seen = <String>{};
     final out = <SearchResult>[];
     for (final h in hits) {
@@ -95,12 +105,16 @@ final class MultiPackSearchEngine implements SearchEngine {
     return out;
   }
 
-  static int _compare(_Hit x, _Hit y) {
+  static int _compare(_Hit x, _Hit y, int? preferred) {
     final a = x.result, b = y.result;
     var c = a.matchKind.index.compareTo(b.matchKind.index);
     if (c != 0) return c;
     c = a.matchedField.index.compareTo(b.matchedField.index);
     if (c != 0) return c;
+    if (preferred != null) {
+      c = (x.pack == preferred ? 0 : 1).compareTo(y.pack == preferred ? 0 : 1);
+      if (c != 0) return c;
+    }
     switch (a.matchKind) {
       case MatchKind.text || MatchKind.textFolded:
         c = x.position.compareTo(y.position);

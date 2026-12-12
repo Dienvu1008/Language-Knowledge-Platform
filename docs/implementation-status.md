@@ -399,6 +399,23 @@ Trial on release 2026.12.12 (Windows, 2026-12-12, `C:\Users\Dienv\lkp-data\trial
 
   "look up" was 42 to 61 ms over the packs in the two earlier runs, so the 136 ms is noise of a single measurement.
 
+### Private user dictionary (`.kiro/specs/user-dictionary/`, ADR 0011)
+
+Tasks 1 to 10 are done. Verified locally on 2026-12-12 (`C:\Users\Dienv\lkp-data\verify-step3.ps1`: analyze clean in six packages; `lexicon_core` 53, `lexicon_data` 81, `lexicon_search` 65, `learning_engine` 103, `lexicon_sdk` 32 tests, Reference_Client widget tests).
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 1.1-1.6 create, edit, delete, validation, cascade | complete | `P/lexicon_data/test/user_dictionary_test.dart`, `property_user_dictionary_test.dart` (UD2) |
+| 2.1-2.2 ids and provenance | complete | `P/lexicon_core/test/user_content_test.dart`, `user_dictionary_test.dart` |
+| 2.3 marked in the Reference_Client | complete | `P/reference_client/test/user_dictionary_client_test.dart` |
+| 3.1-3.4 layered reads, missing host | complete | `P/lexicon_data/test/property_layered_repositories_test.dart` (UD1), `user_dictionary_test.dart` |
+| 4.1-4.3, 4.6 search and autocomplete | complete | `P/lexicon_search/test/user_dictionary_search_test.dart` (UD3) |
+| 4.4-4.5 lookup, multiword entries at once | complete | `P/lexicon_sdk/test/user_dictionary_sdk_test.dart` |
+| 5.1-5.3 learning, orphaning | complete | `user_dictionary_sdk_test.dart`, `property_user_dictionary_test.dart` (UD4) |
+| 6.1-6.4 storage, migration, backup, no network | complete | `P/lexicon_data/test/property_user_schema_v2_migration_test.dart` (UD5), `user_database_schema_migration_test.dart`, `P/learning_engine/test/property_backup_round_trip_test.dart`; the store and search make no network calls |
+| 7.2 latency with 10,000 User_Entries | complete | [benchmark result](../packages/lexicon_sdk/benchmark/results/user_dictionary_10k.md): search p95 44.7 ms, autocomplete 20.4 ms, lookup 0.9 ms (targets 100, 100, 50 ms) |
+| 7.3 docs | complete | ADR 0011, `docs/sdk-design.md`, `docs/database-schema.md`, `docs/data-architecture.md`, `docs/security-and-privacy.md`, CHANGELOG |
+
 ## Open gaps
 
 1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).

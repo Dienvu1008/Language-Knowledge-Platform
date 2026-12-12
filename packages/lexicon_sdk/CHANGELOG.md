@@ -7,6 +7,21 @@ lockstep with the SDK.
 ## Unreleased
 
 ### Added
+- Private user dictionary (ADR 0011):
+  - `LexiconSdk.userDictionary` (`SdkUserDictionary`): create, edit and delete entries, senses,
+    translations and examples; add a sense to a dataset Lexeme or a translation to a dataset
+    WordSense. User content is returned by `sdk.knowledge`, search, autocomplete and lookup,
+    and can be saved and studied.
+  - `SdkCapability.userDictionary`, available when a User_Database is open.
+  - `ContentOrigin.userCreated`; `UserContentIds` and `userContentProvenance` (`lexicon_core`).
+  - User_Database schema version 2 adds the tables `user_entry`, `user_sense`,
+    `user_translation` and `user_example`. Existing files are upgraded on open.
+  - `lexicon_data`: `UserDictionaryStore`, `UserTextRules`, `LayeredRepositories`,
+    `userMigrationSteps`. `UserDatabaseMigrator` applies `userMigrationSteps` by default.
+  - `lexicon_search`: `UserDictionarySearchEngine`; `MultiPackSearchEngine(preferred:)` and
+    null entries in `languages`; `normalizeQuery` and `foldDiacritics` are exported.
+  - **Possibly breaking:** an exhaustive `switch` over `ContentOrigin` or `SdkCapability` needs
+    a case for the new value.
 - Vocabulary selection (ADR 0010):
   - Pack format 4 (`KnowledgeDatabase.packFormatVersion`): an attribution text shared by a
     whole source is stored once in `source_attribution`. `getSourceRecord` returns the full text,

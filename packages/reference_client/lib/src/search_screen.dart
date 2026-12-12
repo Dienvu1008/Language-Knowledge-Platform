@@ -3,6 +3,7 @@ import 'package:lexicon_sdk/lexicon_sdk.dart';
 
 import 'history_screen.dart';
 import 'lexeme_detail_screen.dart';
+import 'user_entry_screen.dart';
 
 /// Search screen. Results come from the SDK's local index only; a query with
 /// no local match shows "No result" (Requirements 17.4, 17.6, 17.7).
@@ -48,6 +49,13 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
+  Future<void> _addWord([String lemma = '']) async {
+    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) =>
+            UserEntryScreen(sdk: widget.sdk, initialLemma: lemma)));
+    if (saved == true && mounted) await _search(_controller.text);
+  }
+
   @override
   Widget build(BuildContext context) {
     final results = _results;
@@ -55,6 +63,14 @@ class _SearchScreenState extends State<SearchScreen> {
       appBar: AppBar(
         title: const Text('Search'),
         actions: [
+          if (widget.sdk.capability(SdkCapability.userDictionary) ==
+              CapabilityStatus.available)
+            IconButton(
+              key: const Key('add-word'),
+              tooltip: 'Add word',
+              icon: const Icon(Icons.add),
+              onPressed: _addWord,
+            ),
           IconButton(
             key: const Key('open-history'),
             tooltip: 'Lookup history',
@@ -82,11 +98,20 @@ class _SearchScreenState extends State<SearchScreen> {
             padding: const EdgeInsets.all(8),
             child: Text(_error!, key: const Key('search-error')),
           ),
-          if (results != null && results.isEmpty)
+          if (results != null && results.isEmpty) ...[
             const Padding(
               padding: EdgeInsets.all(16),
               child: Text('No result', key: Key('no-result')),
             ),
+            if (widget.sdk.capability(SdkCapability.userDictionary) ==
+                CapabilityStatus.available)
+              TextButton.icon(
+                key: const Key('add-word-from-search'),
+                icon: const Icon(Icons.add),
+                label: Text('Add "${_controller.text.trim()}" to my words'),
+                onPressed: () => _addWord(_controller.text.trim()),
+              ),
+          ],
           if (results != null)
             Expanded(
               child: ListView.builder(
@@ -96,6 +121,9 @@ class _SearchScreenState extends State<SearchScreen> {
                   return ListTile(
                     key: Key('result-${r.stableId.value}'),
                     title: Text(r.headword),
+                    trailing: UserContentIds.isUserContent(r.stableId)
+                        ? const Chip(label: Text('My entry'))
+                        : null,
                     subtitle: Text(r.gloss),
                     onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(

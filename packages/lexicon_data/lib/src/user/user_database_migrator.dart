@@ -23,6 +23,36 @@ class UserMigrationStep {
   final Future<void> Function(Migrator m) run;
 }
 
+/// The User_Database upgrades shipped with the platform, one per version.
+final List<UserMigrationStep> userMigrationSteps = List.unmodifiable([
+  // 2: private user dictionary (user-dictionary Requirement 6.2). Only adds
+  // tables, so every existing row stays as it is.
+  UserMigrationStep(
+    from: 1,
+    to: 2,
+    run: (m) async {
+      final db = m.database as UserDatabase;
+      for (final table in <TableInfo<Table, dynamic>>[
+        db.userEntry,
+        db.userSense,
+        db.userTranslation,
+        db.userExample,
+      ]) {
+        await m.createTable(table);
+      }
+      for (final index in [
+        db.idxUserEntryLemma,
+        db.idxUserEntryFolded,
+        db.idxUserSenseLexeme,
+        db.idxUserTranslationSense,
+        db.idxUserExampleSense,
+      ]) {
+        await m.createIndex(index);
+      }
+    },
+  ),
+]);
+
 /// Applies ordered, versioned User_Database migrations (Requirements 3.4-3.6).
 ///
 /// All pending steps, and the `user_version` bump, run in one transaction.
@@ -30,11 +60,12 @@ class UserMigrationStep {
 /// contents. [open] runs the migrations before returning the database, so no
 /// request is served against an outdated schema.
 class UserDatabaseMigrator {
+  /// [steps] defaults to [userMigrationSteps], the platform's own upgrades.
   UserDatabaseMigrator({
     this.targetVersion = UserDatabase.currentSchemaVersion,
-    List<UserMigrationStep> steps = const [],
+    List<UserMigrationStep>? steps,
   }) : steps = List.unmodifiable(
-          <UserMigrationStep>[...steps]
+          <UserMigrationStep>[...steps ?? userMigrationSteps]
             ..sort((a, b) => a.from.compareTo(b.from)),
         );
 

@@ -13,6 +13,7 @@ export 'src/pack/pack_catalog.dart' show PackCatalog, CatalogEntry, PackPlan;
 export 'src/pack/pack_info.dart' show PackInfo, PackTier;
 export 'src/pack/pack_manager.dart' show PackManager;
 export 'src/user/drift_consent_store.dart' show DriftConsentStore;
+export 'src/user/layered_repositories.dart' show LayeredRepositories;
 export 'src/user/user_database.dart'
     show
         UserDatabase,
@@ -27,4 +28,6 @@ export 'src/user/user_database.dart'
         LookupHistoryEntriesCompanion,
         UserPreferencesCompanion;
 export 'src/user/user_database_migrator.dart'
-    show UserDatabaseMigrator, UserMigrationStep;
+    show UserDatabaseMigrator, UserMigrationStep, userMigrationSteps;
+export 'src/user/user_dictionary_store.dart'
+    show UserDictionaryStore, UserTextRules, UserContentLimits;

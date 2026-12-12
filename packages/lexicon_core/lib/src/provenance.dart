@@ -5,7 +5,11 @@ import 'stable_id.dart';
 enum VerificationStatus { unverified, needsReview, humanVerified }
 
 /// How a record came to exist (Requirement 2.2).
-enum ContentOrigin { imported, humanAuthored, aiGenerated }
+///
+/// [humanAuthored] is editorial content of a Dataset_Release;
+/// [userCreated] is content the user wrote in their own dictionary, stored
+/// only on the device (user-dictionary D4).
+enum ContentOrigin { imported, humanAuthored, aiGenerated, userCreated }
 
 /// One entry of a record's update history (appended per Dataset_Release).
 final class ProvenanceUpdate {

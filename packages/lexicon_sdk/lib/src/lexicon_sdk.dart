@@ -13,6 +13,7 @@ import 'attribution.dart';
 import 'capability.dart';
 import 'sdk_knowledge.dart';
 import 'sdk_learning.dart';
+import 'sdk_user_dictionary.dart';
 
 /// Single entry point of the platform (Requirement 16.1). Create it with
 /// [LexiconSdkBuilder].
@@ -37,7 +38,12 @@ final class LexiconSdk {
     required LkpLogger logger,
     required List<Future<void> Function()> closers,
     required List<PackInfo> packs,
+    required UserDictionaryStore? userDictionaryStore,
+    required Future<void> Function(LanguageCode)? onMultiwordChange,
   })  : packs = List.unmodifiable(packs),
+        userDictionary = SdkUserDictionary(userDictionaryStore, logger,
+            onMultiwordChange: onMultiwordChange),
+        _hasUserDictionary = userDictionaryStore != null,
         installedLanguages =
             Set.unmodifiable({for (final p in packs) ...p.languages}),
         _search = search,
@@ -65,6 +71,12 @@ final class LexiconSdk {
   final LkpLogger _logger;
   final List<Future<void> Function()> _closers;
   final bool _hasLearning;
+  final bool _hasUserDictionary;
+
+  /// The private user dictionary: entries, senses, translations and
+  /// examples the user writes, stored in the User_Database and returned
+  /// with the packs by [knowledge], [search] and lookup (user-dictionary).
+  final SdkUserDictionary userDictionary;
 
   /// Dictionary records as `lexicon_core` entities.
   final SdkKnowledge knowledge;
@@ -91,6 +103,7 @@ final class LexiconSdk {
       SdkCapability.pronunciation => _pronunciation != null,
       SdkCapability.learning => _hasLearning,
       SdkCapability.ai => _ai != null,
+      SdkCapability.userDictionary => _hasUserDictionary,
     };
     return registered
         ? CapabilityStatus.available
@@ -340,6 +353,8 @@ final class LexiconSdkBuilder {
   SrsAlgorithmChoice _srsChoice = SrsAlgorithmChoice.sm2;
   final List<Future<void> Function()> _closers = [];
   List<PackInfo> _packs = const [];
+  UserDictionaryStore? _userStore;
+  Future<void> Function(LanguageCode)? _refreshMultiword;
 
   NativeOsTtsProvider? _nativeTts;
   List<LocalAudioAssetProvider> _localAssets = const [];
@@ -486,32 +501,76 @@ final class LexiconSdkBuilder {
         opened.add(udb.close);
       }
 
+      // The private user dictionary lives in the User_Database; its
+      // entries are read in front of the packs (user-dictionary D1).
+      final store = udb == null
+          ? null
+          : UserDictionaryStore(
+              db: udb,
+              text: const UserTextRules(
+                  normalize: normalizeQuery, fold: foldDiacritics),
+              hostLexemes: set?.lexemes,
+              hostSenses: set?.wordSenses,
+              clock: _clock,
+            );
+      _userStore = store;
+
+      LexemeRepository? readLexemes;
+      WordSenseRepository? readSenses;
       if (set != null) {
         _packs = set.packs;
+        final layered = store == null
+            ? null
+            : LayeredRepositories(
+                user: store,
+                lexemes: set.lexemes,
+                wordSenses: set.wordSenses,
+                translations: set.translations,
+                pronunciations: set.pronunciations,
+                examples: set.examples,
+                wordRelations: set.wordRelations,
+              );
+        final lexemes = readLexemes = layered?.lexemes ?? set.lexemes;
+        final senses = readSenses = layered?.wordSenses ?? set.wordSenses;
         _repositories ??= RepositorySet(
-          lexemes: set.lexemes,
-          wordSenses: set.wordSenses,
-          translations: set.translations,
-          pronunciations: set.pronunciations,
-          examples: set.examples,
-          wordRelations: set.wordRelations,
+          lexemes: lexemes,
+          wordSenses: senses,
+          translations: layered?.translations ?? set.translations,
+          pronunciations: layered?.pronunciations ?? set.pronunciations,
+          examples: layered?.examples ?? set.examples,
+          wordRelations: layered?.wordRelations ?? set.wordRelations,
         );
-        _search ??= set.packRepositories.length == 1
-            ? KnowledgeSearchEngine(set.packRepositories.single.database)
+        final packEngines = [
+          for (final p in set.packRepositories)
+            KnowledgeSearchEngine(p.database),
+        ];
+        _search ??= store == null && packEngines.length == 1
+            ? packEngines.single
             : MultiPackSearchEngine([
-                for (final p in set.packRepositories)
-                  KnowledgeSearchEngine(p.database),
+                ...packEngines,
+                if (udb != null)
+                  UserDictionarySearchEngine(udb,
+                      hostSenses: set.wordSenses, hostLexemes: set.lexemes),
               ], languages: [
                 for (final p in set.packs) p.languages,
-              ]);
+                if (udb != null) null,
+              ], preferred: udb == null ? null : packEngines.length);
         if (_strategies == null && _lookup == null) {
+          final multiword = <LanguageCode, Set<String>>{};
           _strategies = await _strategiesFor(set,
-              withHeadwords: loadMultiwordHeadwords);
+              withHeadwords: loadMultiwordHeadwords,
+              user: store,
+              packMultiword: multiword);
+          final registry = _strategies!;
+          if (store != null && loadMultiwordHeadwords) {
+            _refreshMultiword = (language) => _registerBuiltIn(registry,
+                language, multiword[language], store);
+          }
         }
         _lookup ??= DefaultLookupEngine(
           strategies: _strategies ??= _defaultStrategies(),
-          lexemes: set.lexemes,
-          senses: set.wordSenses,
+          lexemes: lexemes,
+          senses: senses,
         );
       }
       if (udb != null) {
@@ -519,8 +578,8 @@ final class LexiconSdkBuilder {
         if (set != null) {
           _learning ??= DefaultLearningEngine(
             db: udb,
-            senses: set.wordSenses,
-            lexemes: set.lexemes,
+            senses: readSenses!,
+            lexemes: readLexemes!,
             srsAlgorithm: switch (_srsChoice) {
               SrsAlgorithmChoice.sm2 => const Sm2Algorithm(),
               SrsAlgorithmChoice.fsrs => SrsDispatcher(
@@ -545,37 +604,77 @@ final class LexiconSdkBuilder {
   /// A Pack_Set registers the strategies of its installed languages only
   /// (language-packs Requirement 4.5); a single legacy release registers
   /// English and Vietnamese, as before.
+  ///
+  /// With [user], multiword User_Entries are added to the headwords, and
+  /// [packMultiword] receives the pack headwords per language so that
+  /// [_registerBuiltIn] can rebuild a tokenizer after a write (D7).
   static Future<LanguageStrategyRegistry> _strategiesFor(KnowledgePackSet set,
-      {required bool withHeadwords}) async {
-    Future<MultiwordLookup?> lookupFor(
-        String tag, LanguageStrategy strategy, int maxWords) async {
-      if (!withHeadwords) return null;
-      final lemmas =
-          await set.multiwordLemmas(LanguageCode(tag), maxWords: maxWords);
-      return multiwordLookupFromSet(
-          {for (final l in lemmas) strategy.normalize(l)});
-    }
-
+      {required bool withHeadwords,
+      UserDictionaryStore? user,
+      Map<LanguageCode, Set<String>>? packMultiword}) async {
     final legacy = set.packs.length == 1 && set.packs.single.isLegacy;
     bool wanted(String tag) =>
         legacy || set.languages.contains(LanguageCode(tag));
-    final english = EnglishStrategy();
-    final vietnamese = VietnameseStrategy();
     final registry = LanguageStrategyRegistry();
-    if (wanted('en')) {
-      registry.register(
-          LanguageCode('en'),
-          EnglishStrategy(
-              lookup: await lookupFor('en', english, english.maxWords)));
-    }
-    if (wanted('vi')) {
-      registry.register(
-          LanguageCode('vi'),
-          VietnameseStrategy(
-              lookup:
-                  await lookupFor('vi', vietnamese, vietnamese.maxWords)));
+    for (final tag in ['en', 'vi']) {
+      if (!wanted(tag)) continue;
+      final language = LanguageCode(tag);
+      Set<String>? headwords;
+      if (withHeadwords) {
+        final strategy = _builtIn(language, null)!;
+        headwords = {
+          for (final l in await set.multiwordLemmas(language,
+              maxWords: _maxWords(strategy)))
+            strategy.normalize(l),
+        };
+        packMultiword?[language] = headwords;
+      }
+      if (user != null && headwords != null) {
+        await _registerBuiltIn(registry, language, headwords, user);
+      } else {
+        registry.register(
+            language,
+            _builtIn(language,
+                headwords == null ? null : multiwordLookupFromSet(headwords))!);
+      }
     }
     return registry;
+  }
+
+  /// The built-in strategy of [language] (English or Vietnamese), or null.
+  static LanguageStrategy? _builtIn(
+          LanguageCode language, MultiwordLookup? lookup) =>
+      switch (language.tag) {
+        'en' => EnglishStrategy(lookup: lookup),
+        'vi' => VietnameseStrategy(lookup: lookup),
+        _ => null,
+      };
+
+  static int _maxWords(LanguageStrategy s) => switch (s) {
+        final EnglishStrategy e => e.maxWords,
+        final VietnameseStrategy v => v.maxWords,
+        _ => 1,
+      };
+
+  /// Registers the built-in tokenizer of [language] again with the pack
+  /// headwords and the multiword User_Entries of that language (D7). Does
+  /// nothing for languages without a built-in multiword tokenizer.
+  static Future<void> _registerBuiltIn(LanguageStrategyRegistry registry,
+      LanguageCode language, Set<String>? packHeadwords,
+      UserDictionaryStore user) async {
+    final plain = _builtIn(language, null);
+    if (plain == null || packHeadwords == null) return;
+    final max = _maxWords(plain);
+    final mine = {
+      for (final e in await user.listEntries(languageCode: language))
+        if (e.lemma.contains(' ') &&
+            ' '.allMatches(e.lemma.trim()).length < max)
+          plain.normalize(e.lemma),
+    };
+    registry.register(
+        language,
+        _builtIn(language,
+            multiwordLookupFromSet({...packHeadwords, ...mine}))!);
   }
 
   static LanguageStrategyRegistry _defaultStrategies() {
@@ -618,6 +717,8 @@ final class LexiconSdkBuilder {
       logger: _logger,
       closers: List.of(_closers),
       packs: _packs,
+      userDictionaryStore: _userStore,
+      onMultiwordChange: _refreshMultiword,
     );
   }
 }

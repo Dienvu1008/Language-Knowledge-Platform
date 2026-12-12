@@ -9,3 +9,4 @@ export 'src/lookup_sheet.dart' show LookupSheet;
 export 'src/native_tts_provider.dart' show FlutterNativeTtsProvider;
 export 'src/search_screen.dart' show SearchScreen;
 export 'src/tappable_text.dart' show TappableText;
+export 'src/user_entry_screen.dart' show UserEntryScreen;

@@ -7,3 +7,6 @@ export 'src/ranking.dart' show rankResults;
 export 'src/search_engine.dart' show SearchEngine, KnowledgeSearchEngine;
 export 'src/search_result.dart'
     show SearchResult, SearchEntityType, MatchedField, MatchKind;
+export 'src/text_folding.dart' show normalizeQuery, foldDiacritics;
+export 'src/user_dictionary_search_engine.dart'
+    show UserDictionarySearchEngine;

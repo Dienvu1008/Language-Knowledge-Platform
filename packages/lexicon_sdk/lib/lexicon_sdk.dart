@@ -77,3 +77,4 @@ export 'src/lexicon_sdk.dart'
     show LexiconSdk, LexiconSdkBuilder, SrsAlgorithmChoice;
 export 'src/sdk_knowledge.dart' show RepositorySet, SdkKnowledge;
 export 'src/sdk_learning.dart' show SdkLearning;
+export 'src/sdk_user_dictionary.dart' show SdkUserDictionary;

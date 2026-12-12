@@ -113,6 +113,61 @@ CREATE TABLE user_preferences (
     last_modified DATETIME NOT NULL
 );
 
+-- Private user dictionary (schema version 2, `.kiro/specs/user-dictionary/`).
+-- Ids are 'u-' + UUID v4 (D3). `lexeme_id` and `word_sense_id` may point
+-- at a dataset record in a pack, so they carry no foreign key (Req 3.7).
+
+CREATE TABLE user_entry (
+    id TEXT NOT NULL PRIMARY KEY,
+    lemma TEXT NOT NULL,
+    folded_lemma TEXT NOT NULL,
+    language_code TEXT NOT NULL,
+    part_of_speech TEXT NOT NULL,
+    created_at DATETIME NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE INDEX idx_user_entry_lemma ON user_entry (language_code, lemma);
+CREATE INDEX idx_user_entry_folded ON user_entry (language_code, folded_lemma);
+
+CREATE TABLE user_sense (
+    id TEXT NOT NULL PRIMARY KEY,
+    lexeme_id TEXT NOT NULL,
+    -- Set when lexeme_id is a dataset Lexeme (D9).
+    host_headword_snapshot TEXT,
+    host_language_code TEXT,
+    definition_text TEXT NOT NULL,
+    definition_language_code TEXT NOT NULL,
+    sense_order INTEGER NOT NULL,
+    created_at DATETIME NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE INDEX idx_user_sense_lexeme ON user_sense (lexeme_id, sense_order);
+
+CREATE TABLE user_translation (
+    id TEXT NOT NULL PRIMARY KEY,
+    word_sense_id TEXT NOT NULL,
+    target_text TEXT NOT NULL,
+    folded_target_text TEXT NOT NULL,
+    target_language_code TEXT NOT NULL,
+    created_at DATETIME NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE INDEX idx_user_translation_sense ON user_translation (word_sense_id);
+
+CREATE TABLE user_example (
+    id TEXT NOT NULL PRIMARY KEY,
+    word_sense_id TEXT NOT NULL REFERENCES user_sense (id),
+    sentence_text TEXT NOT NULL,
+    language_code TEXT NOT NULL,
+    created_at DATETIME NOT NULL,
+    last_modified DATETIME NOT NULL
+);
+
+CREATE INDEX idx_user_example_sense ON user_example (word_sense_id);
+
 CREATE TABLE skill_progress (
     id TEXT NOT NULL PRIMARY KEY,
     skill TEXT NOT NULL UNIQUE,

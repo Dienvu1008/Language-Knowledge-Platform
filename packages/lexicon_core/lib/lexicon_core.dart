@@ -9,3 +9,4 @@ export 'src/provenance.dart';
 export 'src/repositories.dart';
 export 'src/result.dart';
 export 'src/stable_id.dart';
+export 'src/user_content.dart';

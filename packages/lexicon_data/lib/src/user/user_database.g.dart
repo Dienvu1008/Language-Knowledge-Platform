@@ -3749,6 +3749,1743 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreference> {
   }
 }
 
+class UserEntry extends Table with TableInfo<UserEntry, UserEntryData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  UserEntry(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _lemmaMeta = const VerificationMeta('lemma');
+  late final GeneratedColumn<String> lemma = GeneratedColumn<String>(
+      'lemma', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _foldedLemmaMeta =
+      const VerificationMeta('foldedLemma');
+  late final GeneratedColumn<String> foldedLemma = GeneratedColumn<String>(
+      'folded_lemma', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _languageCodeMeta =
+      const VerificationMeta('languageCode');
+  late final GeneratedColumn<String> languageCode = GeneratedColumn<String>(
+      'language_code', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _partOfSpeechMeta =
+      const VerificationMeta('partOfSpeech');
+  late final GeneratedColumn<String> partOfSpeech = GeneratedColumn<String>(
+      'part_of_speech', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _lastModifiedMeta =
+      const VerificationMeta('lastModified');
+  late final GeneratedColumn<DateTime> lastModified = GeneratedColumn<DateTime>(
+      'last_modified', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        lemma,
+        foldedLemma,
+        languageCode,
+        partOfSpeech,
+        createdAt,
+        lastModified
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_entry';
+  @override
+  VerificationContext validateIntegrity(Insertable<UserEntryData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('lemma')) {
+      context.handle(
+          _lemmaMeta, lemma.isAcceptableOrUnknown(data['lemma']!, _lemmaMeta));
+    } else if (isInserting) {
+      context.missing(_lemmaMeta);
+    }
+    if (data.containsKey('folded_lemma')) {
+      context.handle(
+          _foldedLemmaMeta,
+          foldedLemma.isAcceptableOrUnknown(
+              data['folded_lemma']!, _foldedLemmaMeta));
+    } else if (isInserting) {
+      context.missing(_foldedLemmaMeta);
+    }
+    if (data.containsKey('language_code')) {
+      context.handle(
+          _languageCodeMeta,
+          languageCode.isAcceptableOrUnknown(
+              data['language_code']!, _languageCodeMeta));
+    } else if (isInserting) {
+      context.missing(_languageCodeMeta);
+    }
+    if (data.containsKey('part_of_speech')) {
+      context.handle(
+          _partOfSpeechMeta,
+          partOfSpeech.isAcceptableOrUnknown(
+              data['part_of_speech']!, _partOfSpeechMeta));
+    } else if (isInserting) {
+      context.missing(_partOfSpeechMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('last_modified')) {
+      context.handle(
+          _lastModifiedMeta,
+          lastModified.isAcceptableOrUnknown(
+              data['last_modified']!, _lastModifiedMeta));
+    } else if (isInserting) {
+      context.missing(_lastModifiedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserEntryData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserEntryData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      lemma: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}lemma'])!,
+      foldedLemma: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}folded_lemma'])!,
+      languageCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}language_code'])!,
+      partOfSpeech: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}part_of_speech'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      lastModified: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}last_modified'])!,
+    );
+  }
+
+  @override
+  UserEntry createAlias(String alias) {
+    return UserEntry(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class UserEntryData extends DataClass implements Insertable<UserEntryData> {
+  final String id;
+  final String lemma;
+  final String foldedLemma;
+  final String languageCode;
+  final String partOfSpeech;
+  final DateTime createdAt;
+  final DateTime lastModified;
+  const UserEntryData(
+      {required this.id,
+      required this.lemma,
+      required this.foldedLemma,
+      required this.languageCode,
+      required this.partOfSpeech,
+      required this.createdAt,
+      required this.lastModified});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['lemma'] = Variable<String>(lemma);
+    map['folded_lemma'] = Variable<String>(foldedLemma);
+    map['language_code'] = Variable<String>(languageCode);
+    map['part_of_speech'] = Variable<String>(partOfSpeech);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['last_modified'] = Variable<DateTime>(lastModified);
+    return map;
+  }
+
+  UserEntryCompanion toCompanion(bool nullToAbsent) {
+    return UserEntryCompanion(
+      id: Value(id),
+      lemma: Value(lemma),
+      foldedLemma: Value(foldedLemma),
+      languageCode: Value(languageCode),
+      partOfSpeech: Value(partOfSpeech),
+      createdAt: Value(createdAt),
+      lastModified: Value(lastModified),
+    );
+  }
+
+  factory UserEntryData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserEntryData(
+      id: serializer.fromJson<String>(json['id']),
+      lemma: serializer.fromJson<String>(json['lemma']),
+      foldedLemma: serializer.fromJson<String>(json['folded_lemma']),
+      languageCode: serializer.fromJson<String>(json['language_code']),
+      partOfSpeech: serializer.fromJson<String>(json['part_of_speech']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+      lastModified: serializer.fromJson<DateTime>(json['last_modified']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'lemma': serializer.toJson<String>(lemma),
+      'folded_lemma': serializer.toJson<String>(foldedLemma),
+      'language_code': serializer.toJson<String>(languageCode),
+      'part_of_speech': serializer.toJson<String>(partOfSpeech),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+      'last_modified': serializer.toJson<DateTime>(lastModified),
+    };
+  }
+
+  UserEntryData copyWith(
+          {String? id,
+          String? lemma,
+          String? foldedLemma,
+          String? languageCode,
+          String? partOfSpeech,
+          DateTime? createdAt,
+          DateTime? lastModified}) =>
+      UserEntryData(
+        id: id ?? this.id,
+        lemma: lemma ?? this.lemma,
+        foldedLemma: foldedLemma ?? this.foldedLemma,
+        languageCode: languageCode ?? this.languageCode,
+        partOfSpeech: partOfSpeech ?? this.partOfSpeech,
+        createdAt: createdAt ?? this.createdAt,
+        lastModified: lastModified ?? this.lastModified,
+      );
+  UserEntryData copyWithCompanion(UserEntryCompanion data) {
+    return UserEntryData(
+      id: data.id.present ? data.id.value : this.id,
+      lemma: data.lemma.present ? data.lemma.value : this.lemma,
+      foldedLemma:
+          data.foldedLemma.present ? data.foldedLemma.value : this.foldedLemma,
+      languageCode: data.languageCode.present
+          ? data.languageCode.value
+          : this.languageCode,
+      partOfSpeech: data.partOfSpeech.present
+          ? data.partOfSpeech.value
+          : this.partOfSpeech,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserEntryData(')
+          ..write('id: $id, ')
+          ..write('lemma: $lemma, ')
+          ..write('foldedLemma: $foldedLemma, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('partOfSpeech: $partOfSpeech, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('lastModified: $lastModified')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, lemma, foldedLemma, languageCode,
+      partOfSpeech, createdAt, lastModified);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserEntryData &&
+          other.id == this.id &&
+          other.lemma == this.lemma &&
+          other.foldedLemma == this.foldedLemma &&
+          other.languageCode == this.languageCode &&
+          other.partOfSpeech == this.partOfSpeech &&
+          other.createdAt == this.createdAt &&
+          other.lastModified == this.lastModified);
+}
+
+class UserEntryCompanion extends UpdateCompanion<UserEntryData> {
+  final Value<String> id;
+  final Value<String> lemma;
+  final Value<String> foldedLemma;
+  final Value<String> languageCode;
+  final Value<String> partOfSpeech;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> lastModified;
+  final Value<int> rowid;
+  const UserEntryCompanion({
+    this.id = const Value.absent(),
+    this.lemma = const Value.absent(),
+    this.foldedLemma = const Value.absent(),
+    this.languageCode = const Value.absent(),
+    this.partOfSpeech = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.lastModified = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserEntryCompanion.insert({
+    required String id,
+    required String lemma,
+    required String foldedLemma,
+    required String languageCode,
+    required String partOfSpeech,
+    required DateTime createdAt,
+    required DateTime lastModified,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        lemma = Value(lemma),
+        foldedLemma = Value(foldedLemma),
+        languageCode = Value(languageCode),
+        partOfSpeech = Value(partOfSpeech),
+        createdAt = Value(createdAt),
+        lastModified = Value(lastModified);
+  static Insertable<UserEntryData> custom({
+    Expression<String>? id,
+    Expression<String>? lemma,
+    Expression<String>? foldedLemma,
+    Expression<String>? languageCode,
+    Expression<String>? partOfSpeech,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? lastModified,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (lemma != null) 'lemma': lemma,
+      if (foldedLemma != null) 'folded_lemma': foldedLemma,
+      if (languageCode != null) 'language_code': languageCode,
+      if (partOfSpeech != null) 'part_of_speech': partOfSpeech,
+      if (createdAt != null) 'created_at': createdAt,
+      if (lastModified != null) 'last_modified': lastModified,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserEntryCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? lemma,
+      Value<String>? foldedLemma,
+      Value<String>? languageCode,
+      Value<String>? partOfSpeech,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? lastModified,
+      Value<int>? rowid}) {
+    return UserEntryCompanion(
+      id: id ?? this.id,
+      lemma: lemma ?? this.lemma,
+      foldedLemma: foldedLemma ?? this.foldedLemma,
+      languageCode: languageCode ?? this.languageCode,
+      partOfSpeech: partOfSpeech ?? this.partOfSpeech,
+      createdAt: createdAt ?? this.createdAt,
+      lastModified: lastModified ?? this.lastModified,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (lemma.present) {
+      map['lemma'] = Variable<String>(lemma.value);
+    }
+    if (foldedLemma.present) {
+      map['folded_lemma'] = Variable<String>(foldedLemma.value);
+    }
+    if (languageCode.present) {
+      map['language_code'] = Variable<String>(languageCode.value);
+    }
+    if (partOfSpeech.present) {
+      map['part_of_speech'] = Variable<String>(partOfSpeech.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (lastModified.present) {
+      map['last_modified'] = Variable<DateTime>(lastModified.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserEntryCompanion(')
+          ..write('id: $id, ')
+          ..write('lemma: $lemma, ')
+          ..write('foldedLemma: $foldedLemma, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('partOfSpeech: $partOfSpeech, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('lastModified: $lastModified, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class UserSense extends Table with TableInfo<UserSense, UserSenseData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  UserSense(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _lexemeIdMeta =
+      const VerificationMeta('lexemeId');
+  late final GeneratedColumn<String> lexemeId = GeneratedColumn<String>(
+      'lexeme_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _hostHeadwordSnapshotMeta =
+      const VerificationMeta('hostHeadwordSnapshot');
+  late final GeneratedColumn<String> hostHeadwordSnapshot =
+      GeneratedColumn<String>('host_headword_snapshot', aliasedName, true,
+          type: DriftSqlType.string,
+          requiredDuringInsert: false,
+          $customConstraints: '');
+  static const VerificationMeta _hostLanguageCodeMeta =
+      const VerificationMeta('hostLanguageCode');
+  late final GeneratedColumn<String> hostLanguageCode = GeneratedColumn<String>(
+      'host_language_code', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      $customConstraints: '');
+  static const VerificationMeta _definitionTextMeta =
+      const VerificationMeta('definitionText');
+  late final GeneratedColumn<String> definitionText = GeneratedColumn<String>(
+      'definition_text', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _definitionLanguageCodeMeta =
+      const VerificationMeta('definitionLanguageCode');
+  late final GeneratedColumn<String> definitionLanguageCode =
+      GeneratedColumn<String>('definition_language_code', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: true,
+          $customConstraints: 'NOT NULL');
+  static const VerificationMeta _senseOrderMeta =
+      const VerificationMeta('senseOrder');
+  late final GeneratedColumn<int> senseOrder = GeneratedColumn<int>(
+      'sense_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _lastModifiedMeta =
+      const VerificationMeta('lastModified');
+  late final GeneratedColumn<DateTime> lastModified = GeneratedColumn<DateTime>(
+      'last_modified', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        lexemeId,
+        hostHeadwordSnapshot,
+        hostLanguageCode,
+        definitionText,
+        definitionLanguageCode,
+        senseOrder,
+        createdAt,
+        lastModified
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_sense';
+  @override
+  VerificationContext validateIntegrity(Insertable<UserSenseData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('lexeme_id')) {
+      context.handle(_lexemeIdMeta,
+          lexemeId.isAcceptableOrUnknown(data['lexeme_id']!, _lexemeIdMeta));
+    } else if (isInserting) {
+      context.missing(_lexemeIdMeta);
+    }
+    if (data.containsKey('host_headword_snapshot')) {
+      context.handle(
+          _hostHeadwordSnapshotMeta,
+          hostHeadwordSnapshot.isAcceptableOrUnknown(
+              data['host_headword_snapshot']!, _hostHeadwordSnapshotMeta));
+    }
+    if (data.containsKey('host_language_code')) {
+      context.handle(
+          _hostLanguageCodeMeta,
+          hostLanguageCode.isAcceptableOrUnknown(
+              data['host_language_code']!, _hostLanguageCodeMeta));
+    }
+    if (data.containsKey('definition_text')) {
+      context.handle(
+          _definitionTextMeta,
+          definitionText.isAcceptableOrUnknown(
+              data['definition_text']!, _definitionTextMeta));
+    } else if (isInserting) {
+      context.missing(_definitionTextMeta);
+    }
+    if (data.containsKey('definition_language_code')) {
+      context.handle(
+          _definitionLanguageCodeMeta,
+          definitionLanguageCode.isAcceptableOrUnknown(
+              data['definition_language_code']!, _definitionLanguageCodeMeta));
+    } else if (isInserting) {
+      context.missing(_definitionLanguageCodeMeta);
+    }
+    if (data.containsKey('sense_order')) {
+      context.handle(
+          _senseOrderMeta,
+          senseOrder.isAcceptableOrUnknown(
+              data['sense_order']!, _senseOrderMeta));
+    } else if (isInserting) {
+      context.missing(_senseOrderMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('last_modified')) {
+      context.handle(
+          _lastModifiedMeta,
+          lastModified.isAcceptableOrUnknown(
+              data['last_modified']!, _lastModifiedMeta));
+    } else if (isInserting) {
+      context.missing(_lastModifiedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserSenseData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserSenseData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      lexemeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}lexeme_id'])!,
+      hostHeadwordSnapshot: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}host_headword_snapshot']),
+      hostLanguageCode: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}host_language_code']),
+      definitionText: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}definition_text'])!,
+      definitionLanguageCode: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}definition_language_code'])!,
+      senseOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sense_order'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      lastModified: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}last_modified'])!,
+    );
+  }
+
+  @override
+  UserSense createAlias(String alias) {
+    return UserSense(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class UserSenseData extends DataClass implements Insertable<UserSenseData> {
+  final String id;
+  final String lexemeId;
+
+  /// Set when lexeme_id is a dataset Lexeme (D9).
+  final String? hostHeadwordSnapshot;
+  final String? hostLanguageCode;
+  final String definitionText;
+  final String definitionLanguageCode;
+  final int senseOrder;
+  final DateTime createdAt;
+  final DateTime lastModified;
+  const UserSenseData(
+      {required this.id,
+      required this.lexemeId,
+      this.hostHeadwordSnapshot,
+      this.hostLanguageCode,
+      required this.definitionText,
+      required this.definitionLanguageCode,
+      required this.senseOrder,
+      required this.createdAt,
+      required this.lastModified});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['lexeme_id'] = Variable<String>(lexemeId);
+    if (!nullToAbsent || hostHeadwordSnapshot != null) {
+      map['host_headword_snapshot'] = Variable<String>(hostHeadwordSnapshot);
+    }
+    if (!nullToAbsent || hostLanguageCode != null) {
+      map['host_language_code'] = Variable<String>(hostLanguageCode);
+    }
+    map['definition_text'] = Variable<String>(definitionText);
+    map['definition_language_code'] = Variable<String>(definitionLanguageCode);
+    map['sense_order'] = Variable<int>(senseOrder);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['last_modified'] = Variable<DateTime>(lastModified);
+    return map;
+  }
+
+  UserSenseCompanion toCompanion(bool nullToAbsent) {
+    return UserSenseCompanion(
+      id: Value(id),
+      lexemeId: Value(lexemeId),
+      hostHeadwordSnapshot: hostHeadwordSnapshot == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hostHeadwordSnapshot),
+      hostLanguageCode: hostLanguageCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hostLanguageCode),
+      definitionText: Value(definitionText),
+      definitionLanguageCode: Value(definitionLanguageCode),
+      senseOrder: Value(senseOrder),
+      createdAt: Value(createdAt),
+      lastModified: Value(lastModified),
+    );
+  }
+
+  factory UserSenseData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserSenseData(
+      id: serializer.fromJson<String>(json['id']),
+      lexemeId: serializer.fromJson<String>(json['lexeme_id']),
+      hostHeadwordSnapshot:
+          serializer.fromJson<String?>(json['host_headword_snapshot']),
+      hostLanguageCode:
+          serializer.fromJson<String?>(json['host_language_code']),
+      definitionText: serializer.fromJson<String>(json['definition_text']),
+      definitionLanguageCode:
+          serializer.fromJson<String>(json['definition_language_code']),
+      senseOrder: serializer.fromJson<int>(json['sense_order']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+      lastModified: serializer.fromJson<DateTime>(json['last_modified']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'lexeme_id': serializer.toJson<String>(lexemeId),
+      'host_headword_snapshot':
+          serializer.toJson<String?>(hostHeadwordSnapshot),
+      'host_language_code': serializer.toJson<String?>(hostLanguageCode),
+      'definition_text': serializer.toJson<String>(definitionText),
+      'definition_language_code':
+          serializer.toJson<String>(definitionLanguageCode),
+      'sense_order': serializer.toJson<int>(senseOrder),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+      'last_modified': serializer.toJson<DateTime>(lastModified),
+    };
+  }
+
+  UserSenseData copyWith(
+          {String? id,
+          String? lexemeId,
+          Value<String?> hostHeadwordSnapshot = const Value.absent(),
+          Value<String?> hostLanguageCode = const Value.absent(),
+          String? definitionText,
+          String? definitionLanguageCode,
+          int? senseOrder,
+          DateTime? createdAt,
+          DateTime? lastModified}) =>
+      UserSenseData(
+        id: id ?? this.id,
+        lexemeId: lexemeId ?? this.lexemeId,
+        hostHeadwordSnapshot: hostHeadwordSnapshot.present
+            ? hostHeadwordSnapshot.value
+            : this.hostHeadwordSnapshot,
+        hostLanguageCode: hostLanguageCode.present
+            ? hostLanguageCode.value
+            : this.hostLanguageCode,
+        definitionText: definitionText ?? this.definitionText,
+        definitionLanguageCode:
+            definitionLanguageCode ?? this.definitionLanguageCode,
+        senseOrder: senseOrder ?? this.senseOrder,
+        createdAt: createdAt ?? this.createdAt,
+        lastModified: lastModified ?? this.lastModified,
+      );
+  UserSenseData copyWithCompanion(UserSenseCompanion data) {
+    return UserSenseData(
+      id: data.id.present ? data.id.value : this.id,
+      lexemeId: data.lexemeId.present ? data.lexemeId.value : this.lexemeId,
+      hostHeadwordSnapshot: data.hostHeadwordSnapshot.present
+          ? data.hostHeadwordSnapshot.value
+          : this.hostHeadwordSnapshot,
+      hostLanguageCode: data.hostLanguageCode.present
+          ? data.hostLanguageCode.value
+          : this.hostLanguageCode,
+      definitionText: data.definitionText.present
+          ? data.definitionText.value
+          : this.definitionText,
+      definitionLanguageCode: data.definitionLanguageCode.present
+          ? data.definitionLanguageCode.value
+          : this.definitionLanguageCode,
+      senseOrder:
+          data.senseOrder.present ? data.senseOrder.value : this.senseOrder,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserSenseData(')
+          ..write('id: $id, ')
+          ..write('lexemeId: $lexemeId, ')
+          ..write('hostHeadwordSnapshot: $hostHeadwordSnapshot, ')
+          ..write('hostLanguageCode: $hostLanguageCode, ')
+          ..write('definitionText: $definitionText, ')
+          ..write('definitionLanguageCode: $definitionLanguageCode, ')
+          ..write('senseOrder: $senseOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('lastModified: $lastModified')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      lexemeId,
+      hostHeadwordSnapshot,
+      hostLanguageCode,
+      definitionText,
+      definitionLanguageCode,
+      senseOrder,
+      createdAt,
+      lastModified);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserSenseData &&
+          other.id == this.id &&
+          other.lexemeId == this.lexemeId &&
+          other.hostHeadwordSnapshot == this.hostHeadwordSnapshot &&
+          other.hostLanguageCode == this.hostLanguageCode &&
+          other.definitionText == this.definitionText &&
+          other.definitionLanguageCode == this.definitionLanguageCode &&
+          other.senseOrder == this.senseOrder &&
+          other.createdAt == this.createdAt &&
+          other.lastModified == this.lastModified);
+}
+
+class UserSenseCompanion extends UpdateCompanion<UserSenseData> {
+  final Value<String> id;
+  final Value<String> lexemeId;
+  final Value<String?> hostHeadwordSnapshot;
+  final Value<String?> hostLanguageCode;
+  final Value<String> definitionText;
+  final Value<String> definitionLanguageCode;
+  final Value<int> senseOrder;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> lastModified;
+  final Value<int> rowid;
+  const UserSenseCompanion({
+    this.id = const Value.absent(),
+    this.lexemeId = const Value.absent(),
+    this.hostHeadwordSnapshot = const Value.absent(),
+    this.hostLanguageCode = const Value.absent(),
+    this.definitionText = const Value.absent(),
+    this.definitionLanguageCode = const Value.absent(),
+    this.senseOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.lastModified = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserSenseCompanion.insert({
+    required String id,
+    required String lexemeId,
+    this.hostHeadwordSnapshot = const Value.absent(),
+    this.hostLanguageCode = const Value.absent(),
+    required String definitionText,
+    required String definitionLanguageCode,
+    required int senseOrder,
+    required DateTime createdAt,
+    required DateTime lastModified,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        lexemeId = Value(lexemeId),
+        definitionText = Value(definitionText),
+        definitionLanguageCode = Value(definitionLanguageCode),
+        senseOrder = Value(senseOrder),
+        createdAt = Value(createdAt),
+        lastModified = Value(lastModified);
+  static Insertable<UserSenseData> custom({
+    Expression<String>? id,
+    Expression<String>? lexemeId,
+    Expression<String>? hostHeadwordSnapshot,
+    Expression<String>? hostLanguageCode,
+    Expression<String>? definitionText,
+    Expression<String>? definitionLanguageCode,
+    Expression<int>? senseOrder,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? lastModified,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (lexemeId != null) 'lexeme_id': lexemeId,
+      if (hostHeadwordSnapshot != null)
+        'host_headword_snapshot': hostHeadwordSnapshot,
+      if (hostLanguageCode != null) 'host_language_code': hostLanguageCode,
+      if (definitionText != null) 'definition_text': definitionText,
+      if (definitionLanguageCode != null)
+        'definition_language_code': definitionLanguageCode,
+      if (senseOrder != null) 'sense_order': senseOrder,
+      if (createdAt != null) 'created_at': createdAt,
+      if (lastModified != null) 'last_modified': lastModified,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserSenseCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? lexemeId,
+      Value<String?>? hostHeadwordSnapshot,
+      Value<String?>? hostLanguageCode,
+      Value<String>? definitionText,
+      Value<String>? definitionLanguageCode,
+      Value<int>? senseOrder,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? lastModified,
+      Value<int>? rowid}) {
+    return UserSenseCompanion(
+      id: id ?? this.id,
+      lexemeId: lexemeId ?? this.lexemeId,
+      hostHeadwordSnapshot: hostHeadwordSnapshot ?? this.hostHeadwordSnapshot,
+      hostLanguageCode: hostLanguageCode ?? this.hostLanguageCode,
+      definitionText: definitionText ?? this.definitionText,
+      definitionLanguageCode:
+          definitionLanguageCode ?? this.definitionLanguageCode,
+      senseOrder: senseOrder ?? this.senseOrder,
+      createdAt: createdAt ?? this.createdAt,
+      lastModified: lastModified ?? this.lastModified,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (lexemeId.present) {
+      map['lexeme_id'] = Variable<String>(lexemeId.value);
+    }
+    if (hostHeadwordSnapshot.present) {
+      map['host_headword_snapshot'] =
+          Variable<String>(hostHeadwordSnapshot.value);
+    }
+    if (hostLanguageCode.present) {
+      map['host_language_code'] = Variable<String>(hostLanguageCode.value);
+    }
+    if (definitionText.present) {
+      map['definition_text'] = Variable<String>(definitionText.value);
+    }
+    if (definitionLanguageCode.present) {
+      map['definition_language_code'] =
+          Variable<String>(definitionLanguageCode.value);
+    }
+    if (senseOrder.present) {
+      map['sense_order'] = Variable<int>(senseOrder.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (lastModified.present) {
+      map['last_modified'] = Variable<DateTime>(lastModified.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserSenseCompanion(')
+          ..write('id: $id, ')
+          ..write('lexemeId: $lexemeId, ')
+          ..write('hostHeadwordSnapshot: $hostHeadwordSnapshot, ')
+          ..write('hostLanguageCode: $hostLanguageCode, ')
+          ..write('definitionText: $definitionText, ')
+          ..write('definitionLanguageCode: $definitionLanguageCode, ')
+          ..write('senseOrder: $senseOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('lastModified: $lastModified, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class UserTranslation extends Table
+    with TableInfo<UserTranslation, UserTranslationData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  UserTranslation(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _wordSenseIdMeta =
+      const VerificationMeta('wordSenseId');
+  late final GeneratedColumn<String> wordSenseId = GeneratedColumn<String>(
+      'word_sense_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _targetTextMeta =
+      const VerificationMeta('targetText');
+  late final GeneratedColumn<String> targetText = GeneratedColumn<String>(
+      'target_text', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _foldedTargetTextMeta =
+      const VerificationMeta('foldedTargetText');
+  late final GeneratedColumn<String> foldedTargetText = GeneratedColumn<String>(
+      'folded_target_text', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _targetLanguageCodeMeta =
+      const VerificationMeta('targetLanguageCode');
+  late final GeneratedColumn<String> targetLanguageCode =
+      GeneratedColumn<String>('target_language_code', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: true,
+          $customConstraints: 'NOT NULL');
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _lastModifiedMeta =
+      const VerificationMeta('lastModified');
+  late final GeneratedColumn<DateTime> lastModified = GeneratedColumn<DateTime>(
+      'last_modified', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        wordSenseId,
+        targetText,
+        foldedTargetText,
+        targetLanguageCode,
+        createdAt,
+        lastModified
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_translation';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<UserTranslationData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('word_sense_id')) {
+      context.handle(
+          _wordSenseIdMeta,
+          wordSenseId.isAcceptableOrUnknown(
+              data['word_sense_id']!, _wordSenseIdMeta));
+    } else if (isInserting) {
+      context.missing(_wordSenseIdMeta);
+    }
+    if (data.containsKey('target_text')) {
+      context.handle(
+          _targetTextMeta,
+          targetText.isAcceptableOrUnknown(
+              data['target_text']!, _targetTextMeta));
+    } else if (isInserting) {
+      context.missing(_targetTextMeta);
+    }
+    if (data.containsKey('folded_target_text')) {
+      context.handle(
+          _foldedTargetTextMeta,
+          foldedTargetText.isAcceptableOrUnknown(
+              data['folded_target_text']!, _foldedTargetTextMeta));
+    } else if (isInserting) {
+      context.missing(_foldedTargetTextMeta);
+    }
+    if (data.containsKey('target_language_code')) {
+      context.handle(
+          _targetLanguageCodeMeta,
+          targetLanguageCode.isAcceptableOrUnknown(
+              data['target_language_code']!, _targetLanguageCodeMeta));
+    } else if (isInserting) {
+      context.missing(_targetLanguageCodeMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('last_modified')) {
+      context.handle(
+          _lastModifiedMeta,
+          lastModified.isAcceptableOrUnknown(
+              data['last_modified']!, _lastModifiedMeta));
+    } else if (isInserting) {
+      context.missing(_lastModifiedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserTranslationData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserTranslationData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      wordSenseId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}word_sense_id'])!,
+      targetText: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}target_text'])!,
+      foldedTargetText: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}folded_target_text'])!,
+      targetLanguageCode: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}target_language_code'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      lastModified: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}last_modified'])!,
+    );
+  }
+
+  @override
+  UserTranslation createAlias(String alias) {
+    return UserTranslation(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class UserTranslationData extends DataClass
+    implements Insertable<UserTranslationData> {
+  final String id;
+  final String wordSenseId;
+  final String targetText;
+  final String foldedTargetText;
+  final String targetLanguageCode;
+  final DateTime createdAt;
+  final DateTime lastModified;
+  const UserTranslationData(
+      {required this.id,
+      required this.wordSenseId,
+      required this.targetText,
+      required this.foldedTargetText,
+      required this.targetLanguageCode,
+      required this.createdAt,
+      required this.lastModified});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['word_sense_id'] = Variable<String>(wordSenseId);
+    map['target_text'] = Variable<String>(targetText);
+    map['folded_target_text'] = Variable<String>(foldedTargetText);
+    map['target_language_code'] = Variable<String>(targetLanguageCode);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['last_modified'] = Variable<DateTime>(lastModified);
+    return map;
+  }
+
+  UserTranslationCompanion toCompanion(bool nullToAbsent) {
+    return UserTranslationCompanion(
+      id: Value(id),
+      wordSenseId: Value(wordSenseId),
+      targetText: Value(targetText),
+      foldedTargetText: Value(foldedTargetText),
+      targetLanguageCode: Value(targetLanguageCode),
+      createdAt: Value(createdAt),
+      lastModified: Value(lastModified),
+    );
+  }
+
+  factory UserTranslationData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserTranslationData(
+      id: serializer.fromJson<String>(json['id']),
+      wordSenseId: serializer.fromJson<String>(json['word_sense_id']),
+      targetText: serializer.fromJson<String>(json['target_text']),
+      foldedTargetText: serializer.fromJson<String>(json['folded_target_text']),
+      targetLanguageCode:
+          serializer.fromJson<String>(json['target_language_code']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+      lastModified: serializer.fromJson<DateTime>(json['last_modified']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'word_sense_id': serializer.toJson<String>(wordSenseId),
+      'target_text': serializer.toJson<String>(targetText),
+      'folded_target_text': serializer.toJson<String>(foldedTargetText),
+      'target_language_code': serializer.toJson<String>(targetLanguageCode),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+      'last_modified': serializer.toJson<DateTime>(lastModified),
+    };
+  }
+
+  UserTranslationData copyWith(
+          {String? id,
+          String? wordSenseId,
+          String? targetText,
+          String? foldedTargetText,
+          String? targetLanguageCode,
+          DateTime? createdAt,
+          DateTime? lastModified}) =>
+      UserTranslationData(
+        id: id ?? this.id,
+        wordSenseId: wordSenseId ?? this.wordSenseId,
+        targetText: targetText ?? this.targetText,
+        foldedTargetText: foldedTargetText ?? this.foldedTargetText,
+        targetLanguageCode: targetLanguageCode ?? this.targetLanguageCode,
+        createdAt: createdAt ?? this.createdAt,
+        lastModified: lastModified ?? this.lastModified,
+      );
+  UserTranslationData copyWithCompanion(UserTranslationCompanion data) {
+    return UserTranslationData(
+      id: data.id.present ? data.id.value : this.id,
+      wordSenseId:
+          data.wordSenseId.present ? data.wordSenseId.value : this.wordSenseId,
+      targetText:
+          data.targetText.present ? data.targetText.value : this.targetText,
+      foldedTargetText: data.foldedTargetText.present
+          ? data.foldedTargetText.value
+          : this.foldedTargetText,
+      targetLanguageCode: data.targetLanguageCode.present
+          ? data.targetLanguageCode.value
+          : this.targetLanguageCode,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserTranslationData(')
+          ..write('id: $id, ')
+          ..write('wordSenseId: $wordSenseId, ')
+          ..write('targetText: $targetText, ')
+          ..write('foldedTargetText: $foldedTargetText, ')
+          ..write('targetLanguageCode: $targetLanguageCode, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('lastModified: $lastModified')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, wordSenseId, targetText, foldedTargetText,
+      targetLanguageCode, createdAt, lastModified);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserTranslationData &&
+          other.id == this.id &&
+          other.wordSenseId == this.wordSenseId &&
+          other.targetText == this.targetText &&
+          other.foldedTargetText == this.foldedTargetText &&
+          other.targetLanguageCode == this.targetLanguageCode &&
+          other.createdAt == this.createdAt &&
+          other.lastModified == this.lastModified);
+}
+
+class UserTranslationCompanion extends UpdateCompanion<UserTranslationData> {
+  final Value<String> id;
+  final Value<String> wordSenseId;
+  final Value<String> targetText;
+  final Value<String> foldedTargetText;
+  final Value<String> targetLanguageCode;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> lastModified;
+  final Value<int> rowid;
+  const UserTranslationCompanion({
+    this.id = const Value.absent(),
+    this.wordSenseId = const Value.absent(),
+    this.targetText = const Value.absent(),
+    this.foldedTargetText = const Value.absent(),
+    this.targetLanguageCode = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.lastModified = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserTranslationCompanion.insert({
+    required String id,
+    required String wordSenseId,
+    required String targetText,
+    required String foldedTargetText,
+    required String targetLanguageCode,
+    required DateTime createdAt,
+    required DateTime lastModified,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        wordSenseId = Value(wordSenseId),
+        targetText = Value(targetText),
+        foldedTargetText = Value(foldedTargetText),
+        targetLanguageCode = Value(targetLanguageCode),
+        createdAt = Value(createdAt),
+        lastModified = Value(lastModified);
+  static Insertable<UserTranslationData> custom({
+    Expression<String>? id,
+    Expression<String>? wordSenseId,
+    Expression<String>? targetText,
+    Expression<String>? foldedTargetText,
+    Expression<String>? targetLanguageCode,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? lastModified,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (wordSenseId != null) 'word_sense_id': wordSenseId,
+      if (targetText != null) 'target_text': targetText,
+      if (foldedTargetText != null) 'folded_target_text': foldedTargetText,
+      if (targetLanguageCode != null)
+        'target_language_code': targetLanguageCode,
+      if (createdAt != null) 'created_at': createdAt,
+      if (lastModified != null) 'last_modified': lastModified,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserTranslationCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? wordSenseId,
+      Value<String>? targetText,
+      Value<String>? foldedTargetText,
+      Value<String>? targetLanguageCode,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? lastModified,
+      Value<int>? rowid}) {
+    return UserTranslationCompanion(
+      id: id ?? this.id,
+      wordSenseId: wordSenseId ?? this.wordSenseId,
+      targetText: targetText ?? this.targetText,
+      foldedTargetText: foldedTargetText ?? this.foldedTargetText,
+      targetLanguageCode: targetLanguageCode ?? this.targetLanguageCode,
+      createdAt: createdAt ?? this.createdAt,
+      lastModified: lastModified ?? this.lastModified,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (wordSenseId.present) {
+      map['word_sense_id'] = Variable<String>(wordSenseId.value);
+    }
+    if (targetText.present) {
+      map['target_text'] = Variable<String>(targetText.value);
+    }
+    if (foldedTargetText.present) {
+      map['folded_target_text'] = Variable<String>(foldedTargetText.value);
+    }
+    if (targetLanguageCode.present) {
+      map['target_language_code'] = Variable<String>(targetLanguageCode.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (lastModified.present) {
+      map['last_modified'] = Variable<DateTime>(lastModified.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserTranslationCompanion(')
+          ..write('id: $id, ')
+          ..write('wordSenseId: $wordSenseId, ')
+          ..write('targetText: $targetText, ')
+          ..write('foldedTargetText: $foldedTargetText, ')
+          ..write('targetLanguageCode: $targetLanguageCode, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('lastModified: $lastModified, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class UserExample extends Table with TableInfo<UserExample, UserExampleData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  UserExample(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL PRIMARY KEY');
+  static const VerificationMeta _wordSenseIdMeta =
+      const VerificationMeta('wordSenseId');
+  late final GeneratedColumn<String> wordSenseId = GeneratedColumn<String>(
+      'word_sense_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL REFERENCES user_sense(id)');
+  static const VerificationMeta _sentenceTextMeta =
+      const VerificationMeta('sentenceText');
+  late final GeneratedColumn<String> sentenceText = GeneratedColumn<String>(
+      'sentence_text', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _languageCodeMeta =
+      const VerificationMeta('languageCode');
+  late final GeneratedColumn<String> languageCode = GeneratedColumn<String>(
+      'language_code', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  static const VerificationMeta _lastModifiedMeta =
+      const VerificationMeta('lastModified');
+  late final GeneratedColumn<DateTime> lastModified = GeneratedColumn<DateTime>(
+      'last_modified', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL');
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, wordSenseId, sentenceText, languageCode, createdAt, lastModified];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_example';
+  @override
+  VerificationContext validateIntegrity(Insertable<UserExampleData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('word_sense_id')) {
+      context.handle(
+          _wordSenseIdMeta,
+          wordSenseId.isAcceptableOrUnknown(
+              data['word_sense_id']!, _wordSenseIdMeta));
+    } else if (isInserting) {
+      context.missing(_wordSenseIdMeta);
+    }
+    if (data.containsKey('sentence_text')) {
+      context.handle(
+          _sentenceTextMeta,
+          sentenceText.isAcceptableOrUnknown(
+              data['sentence_text']!, _sentenceTextMeta));
+    } else if (isInserting) {
+      context.missing(_sentenceTextMeta);
+    }
+    if (data.containsKey('language_code')) {
+      context.handle(
+          _languageCodeMeta,
+          languageCode.isAcceptableOrUnknown(
+              data['language_code']!, _languageCodeMeta));
+    } else if (isInserting) {
+      context.missing(_languageCodeMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('last_modified')) {
+      context.handle(
+          _lastModifiedMeta,
+          lastModified.isAcceptableOrUnknown(
+              data['last_modified']!, _lastModifiedMeta));
+    } else if (isInserting) {
+      context.missing(_lastModifiedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserExampleData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserExampleData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      wordSenseId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}word_sense_id'])!,
+      sentenceText: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}sentence_text'])!,
+      languageCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}language_code'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      lastModified: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}last_modified'])!,
+    );
+  }
+
+  @override
+  UserExample createAlias(String alias) {
+    return UserExample(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class UserExampleData extends DataClass implements Insertable<UserExampleData> {
+  final String id;
+  final String wordSenseId;
+  final String sentenceText;
+  final String languageCode;
+  final DateTime createdAt;
+  final DateTime lastModified;
+  const UserExampleData(
+      {required this.id,
+      required this.wordSenseId,
+      required this.sentenceText,
+      required this.languageCode,
+      required this.createdAt,
+      required this.lastModified});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['word_sense_id'] = Variable<String>(wordSenseId);
+    map['sentence_text'] = Variable<String>(sentenceText);
+    map['language_code'] = Variable<String>(languageCode);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['last_modified'] = Variable<DateTime>(lastModified);
+    return map;
+  }
+
+  UserExampleCompanion toCompanion(bool nullToAbsent) {
+    return UserExampleCompanion(
+      id: Value(id),
+      wordSenseId: Value(wordSenseId),
+      sentenceText: Value(sentenceText),
+      languageCode: Value(languageCode),
+      createdAt: Value(createdAt),
+      lastModified: Value(lastModified),
+    );
+  }
+
+  factory UserExampleData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserExampleData(
+      id: serializer.fromJson<String>(json['id']),
+      wordSenseId: serializer.fromJson<String>(json['word_sense_id']),
+      sentenceText: serializer.fromJson<String>(json['sentence_text']),
+      languageCode: serializer.fromJson<String>(json['language_code']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+      lastModified: serializer.fromJson<DateTime>(json['last_modified']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'word_sense_id': serializer.toJson<String>(wordSenseId),
+      'sentence_text': serializer.toJson<String>(sentenceText),
+      'language_code': serializer.toJson<String>(languageCode),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+      'last_modified': serializer.toJson<DateTime>(lastModified),
+    };
+  }
+
+  UserExampleData copyWith(
+          {String? id,
+          String? wordSenseId,
+          String? sentenceText,
+          String? languageCode,
+          DateTime? createdAt,
+          DateTime? lastModified}) =>
+      UserExampleData(
+        id: id ?? this.id,
+        wordSenseId: wordSenseId ?? this.wordSenseId,
+        sentenceText: sentenceText ?? this.sentenceText,
+        languageCode: languageCode ?? this.languageCode,
+        createdAt: createdAt ?? this.createdAt,
+        lastModified: lastModified ?? this.lastModified,
+      );
+  UserExampleData copyWithCompanion(UserExampleCompanion data) {
+    return UserExampleData(
+      id: data.id.present ? data.id.value : this.id,
+      wordSenseId:
+          data.wordSenseId.present ? data.wordSenseId.value : this.wordSenseId,
+      sentenceText: data.sentenceText.present
+          ? data.sentenceText.value
+          : this.sentenceText,
+      languageCode: data.languageCode.present
+          ? data.languageCode.value
+          : this.languageCode,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserExampleData(')
+          ..write('id: $id, ')
+          ..write('wordSenseId: $wordSenseId, ')
+          ..write('sentenceText: $sentenceText, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('lastModified: $lastModified')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id, wordSenseId, sentenceText, languageCode, createdAt, lastModified);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserExampleData &&
+          other.id == this.id &&
+          other.wordSenseId == this.wordSenseId &&
+          other.sentenceText == this.sentenceText &&
+          other.languageCode == this.languageCode &&
+          other.createdAt == this.createdAt &&
+          other.lastModified == this.lastModified);
+}
+
+class UserExampleCompanion extends UpdateCompanion<UserExampleData> {
+  final Value<String> id;
+  final Value<String> wordSenseId;
+  final Value<String> sentenceText;
+  final Value<String> languageCode;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> lastModified;
+  final Value<int> rowid;
+  const UserExampleCompanion({
+    this.id = const Value.absent(),
+    this.wordSenseId = const Value.absent(),
+    this.sentenceText = const Value.absent(),
+    this.languageCode = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.lastModified = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserExampleCompanion.insert({
+    required String id,
+    required String wordSenseId,
+    required String sentenceText,
+    required String languageCode,
+    required DateTime createdAt,
+    required DateTime lastModified,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        wordSenseId = Value(wordSenseId),
+        sentenceText = Value(sentenceText),
+        languageCode = Value(languageCode),
+        createdAt = Value(createdAt),
+        lastModified = Value(lastModified);
+  static Insertable<UserExampleData> custom({
+    Expression<String>? id,
+    Expression<String>? wordSenseId,
+    Expression<String>? sentenceText,
+    Expression<String>? languageCode,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? lastModified,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (wordSenseId != null) 'word_sense_id': wordSenseId,
+      if (sentenceText != null) 'sentence_text': sentenceText,
+      if (languageCode != null) 'language_code': languageCode,
+      if (createdAt != null) 'created_at': createdAt,
+      if (lastModified != null) 'last_modified': lastModified,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserExampleCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? wordSenseId,
+      Value<String>? sentenceText,
+      Value<String>? languageCode,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? lastModified,
+      Value<int>? rowid}) {
+    return UserExampleCompanion(
+      id: id ?? this.id,
+      wordSenseId: wordSenseId ?? this.wordSenseId,
+      sentenceText: sentenceText ?? this.sentenceText,
+      languageCode: languageCode ?? this.languageCode,
+      createdAt: createdAt ?? this.createdAt,
+      lastModified: lastModified ?? this.lastModified,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (wordSenseId.present) {
+      map['word_sense_id'] = Variable<String>(wordSenseId.value);
+    }
+    if (sentenceText.present) {
+      map['sentence_text'] = Variable<String>(sentenceText.value);
+    }
+    if (languageCode.present) {
+      map['language_code'] = Variable<String>(languageCode.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (lastModified.present) {
+      map['last_modified'] = Variable<DateTime>(lastModified.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserExampleCompanion(')
+          ..write('id: $id, ')
+          ..write('wordSenseId: $wordSenseId, ')
+          ..write('sentenceText: $sentenceText, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('lastModified: $lastModified, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class SkillProgress extends Table
     with TableInfo<SkillProgress, SkillProgressData> {
   @override
@@ -4105,6 +5842,20 @@ abstract class _$UserDatabase extends GeneratedDatabase {
       'CREATE INDEX idx_lookup_history_time ON lookup_history_entries (looked_up_at)');
   late final ConsentGrants consentGrants = ConsentGrants(this);
   late final UserPreferences userPreferences = UserPreferences(this);
+  late final UserEntry userEntry = UserEntry(this);
+  late final Index idxUserEntryLemma = Index('idx_user_entry_lemma',
+      'CREATE INDEX idx_user_entry_lemma ON user_entry (language_code, lemma)');
+  late final Index idxUserEntryFolded = Index('idx_user_entry_folded',
+      'CREATE INDEX idx_user_entry_folded ON user_entry (language_code, folded_lemma)');
+  late final UserSense userSense = UserSense(this);
+  late final Index idxUserSenseLexeme = Index('idx_user_sense_lexeme',
+      'CREATE INDEX idx_user_sense_lexeme ON user_sense (lexeme_id, sense_order)');
+  late final UserTranslation userTranslation = UserTranslation(this);
+  late final Index idxUserTranslationSense = Index('idx_user_translation_sense',
+      'CREATE INDEX idx_user_translation_sense ON user_translation (word_sense_id)');
+  late final UserExample userExample = UserExample(this);
+  late final Index idxUserExampleSense = Index('idx_user_example_sense',
+      'CREATE INDEX idx_user_example_sense ON user_example (word_sense_id)');
   late final SkillProgress skillProgress = SkillProgress(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -4127,6 +5878,15 @@ abstract class _$UserDatabase extends GeneratedDatabase {
         idxLookupHistoryTime,
         consentGrants,
         userPreferences,
+        userEntry,
+        idxUserEntryLemma,
+        idxUserEntryFolded,
+        userSense,
+        idxUserSenseLexeme,
+        userTranslation,
+        idxUserTranslationSense,
+        userExample,
+        idxUserExampleSense,
         skillProgress
       ];
 }
@@ -7119,6 +8879,1013 @@ typedef $UserPreferencesProcessedTableManager = ProcessedTableManager<
     ),
     UserPreference,
     PrefetchHooks Function()>;
+typedef $UserEntryCreateCompanionBuilder = UserEntryCompanion Function({
+  required String id,
+  required String lemma,
+  required String foldedLemma,
+  required String languageCode,
+  required String partOfSpeech,
+  required DateTime createdAt,
+  required DateTime lastModified,
+  Value<int> rowid,
+});
+typedef $UserEntryUpdateCompanionBuilder = UserEntryCompanion Function({
+  Value<String> id,
+  Value<String> lemma,
+  Value<String> foldedLemma,
+  Value<String> languageCode,
+  Value<String> partOfSpeech,
+  Value<DateTime> createdAt,
+  Value<DateTime> lastModified,
+  Value<int> rowid,
+});
+
+class $UserEntryFilterComposer extends Composer<_$UserDatabase, UserEntry> {
+  $UserEntryFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get lemma => $composableBuilder(
+      column: $table.lemma, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get foldedLemma => $composableBuilder(
+      column: $table.foldedLemma, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get languageCode => $composableBuilder(
+      column: $table.languageCode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get partOfSpeech => $composableBuilder(
+      column: $table.partOfSpeech, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified, builder: (column) => ColumnFilters(column));
+}
+
+class $UserEntryOrderingComposer extends Composer<_$UserDatabase, UserEntry> {
+  $UserEntryOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get lemma => $composableBuilder(
+      column: $table.lemma, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get foldedLemma => $composableBuilder(
+      column: $table.foldedLemma, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get languageCode => $composableBuilder(
+      column: $table.languageCode,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get partOfSpeech => $composableBuilder(
+      column: $table.partOfSpeech,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $UserEntryAnnotationComposer extends Composer<_$UserDatabase, UserEntry> {
+  $UserEntryAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get lemma =>
+      $composableBuilder(column: $table.lemma, builder: (column) => column);
+
+  GeneratedColumn<String> get foldedLemma => $composableBuilder(
+      column: $table.foldedLemma, builder: (column) => column);
+
+  GeneratedColumn<String> get languageCode => $composableBuilder(
+      column: $table.languageCode, builder: (column) => column);
+
+  GeneratedColumn<String> get partOfSpeech => $composableBuilder(
+      column: $table.partOfSpeech, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified, builder: (column) => column);
+}
+
+class $UserEntryTableManager extends RootTableManager<
+    _$UserDatabase,
+    UserEntry,
+    UserEntryData,
+    $UserEntryFilterComposer,
+    $UserEntryOrderingComposer,
+    $UserEntryAnnotationComposer,
+    $UserEntryCreateCompanionBuilder,
+    $UserEntryUpdateCompanionBuilder,
+    (UserEntryData, BaseReferences<_$UserDatabase, UserEntry, UserEntryData>),
+    UserEntryData,
+    PrefetchHooks Function()> {
+  $UserEntryTableManager(_$UserDatabase db, UserEntry table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $UserEntryFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $UserEntryOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $UserEntryAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> lemma = const Value.absent(),
+            Value<String> foldedLemma = const Value.absent(),
+            Value<String> languageCode = const Value.absent(),
+            Value<String> partOfSpeech = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> lastModified = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              UserEntryCompanion(
+            id: id,
+            lemma: lemma,
+            foldedLemma: foldedLemma,
+            languageCode: languageCode,
+            partOfSpeech: partOfSpeech,
+            createdAt: createdAt,
+            lastModified: lastModified,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String lemma,
+            required String foldedLemma,
+            required String languageCode,
+            required String partOfSpeech,
+            required DateTime createdAt,
+            required DateTime lastModified,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              UserEntryCompanion.insert(
+            id: id,
+            lemma: lemma,
+            foldedLemma: foldedLemma,
+            languageCode: languageCode,
+            partOfSpeech: partOfSpeech,
+            createdAt: createdAt,
+            lastModified: lastModified,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $UserEntryProcessedTableManager = ProcessedTableManager<
+    _$UserDatabase,
+    UserEntry,
+    UserEntryData,
+    $UserEntryFilterComposer,
+    $UserEntryOrderingComposer,
+    $UserEntryAnnotationComposer,
+    $UserEntryCreateCompanionBuilder,
+    $UserEntryUpdateCompanionBuilder,
+    (UserEntryData, BaseReferences<_$UserDatabase, UserEntry, UserEntryData>),
+    UserEntryData,
+    PrefetchHooks Function()>;
+typedef $UserSenseCreateCompanionBuilder = UserSenseCompanion Function({
+  required String id,
+  required String lexemeId,
+  Value<String?> hostHeadwordSnapshot,
+  Value<String?> hostLanguageCode,
+  required String definitionText,
+  required String definitionLanguageCode,
+  required int senseOrder,
+  required DateTime createdAt,
+  required DateTime lastModified,
+  Value<int> rowid,
+});
+typedef $UserSenseUpdateCompanionBuilder = UserSenseCompanion Function({
+  Value<String> id,
+  Value<String> lexemeId,
+  Value<String?> hostHeadwordSnapshot,
+  Value<String?> hostLanguageCode,
+  Value<String> definitionText,
+  Value<String> definitionLanguageCode,
+  Value<int> senseOrder,
+  Value<DateTime> createdAt,
+  Value<DateTime> lastModified,
+  Value<int> rowid,
+});
+
+final class $UserSenseReferences
+    extends BaseReferences<_$UserDatabase, UserSense, UserSenseData> {
+  $UserSenseReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<UserExample, List<UserExampleData>>
+      _userExampleRefsTable(_$UserDatabase db) =>
+          MultiTypedResultKey.fromTable(db.userExample,
+              aliasName: $_aliasNameGenerator(
+                  db.userSense.id, db.userExample.wordSenseId));
+
+  $UserExampleProcessedTableManager get userExampleRefs {
+    final manager = $UserExampleTableManager($_db, $_db.userExample)
+        .filter((f) => f.wordSenseId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_userExampleRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $UserSenseFilterComposer extends Composer<_$UserDatabase, UserSense> {
+  $UserSenseFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get lexemeId => $composableBuilder(
+      column: $table.lexemeId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get hostHeadwordSnapshot => $composableBuilder(
+      column: $table.hostHeadwordSnapshot,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get hostLanguageCode => $composableBuilder(
+      column: $table.hostLanguageCode,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get definitionText => $composableBuilder(
+      column: $table.definitionText,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get definitionLanguageCode => $composableBuilder(
+      column: $table.definitionLanguageCode,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get senseOrder => $composableBuilder(
+      column: $table.senseOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified, builder: (column) => ColumnFilters(column));
+
+  Expression<bool> userExampleRefs(
+      Expression<bool> Function($UserExampleFilterComposer f) f) {
+    final $UserExampleFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.userExample,
+        getReferencedColumn: (t) => t.wordSenseId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $UserExampleFilterComposer(
+              $db: $db,
+              $table: $db.userExample,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $UserSenseOrderingComposer extends Composer<_$UserDatabase, UserSense> {
+  $UserSenseOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get lexemeId => $composableBuilder(
+      column: $table.lexemeId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get hostHeadwordSnapshot => $composableBuilder(
+      column: $table.hostHeadwordSnapshot,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get hostLanguageCode => $composableBuilder(
+      column: $table.hostLanguageCode,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get definitionText => $composableBuilder(
+      column: $table.definitionText,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get definitionLanguageCode => $composableBuilder(
+      column: $table.definitionLanguageCode,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get senseOrder => $composableBuilder(
+      column: $table.senseOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $UserSenseAnnotationComposer extends Composer<_$UserDatabase, UserSense> {
+  $UserSenseAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get lexemeId =>
+      $composableBuilder(column: $table.lexemeId, builder: (column) => column);
+
+  GeneratedColumn<String> get hostHeadwordSnapshot => $composableBuilder(
+      column: $table.hostHeadwordSnapshot, builder: (column) => column);
+
+  GeneratedColumn<String> get hostLanguageCode => $composableBuilder(
+      column: $table.hostLanguageCode, builder: (column) => column);
+
+  GeneratedColumn<String> get definitionText => $composableBuilder(
+      column: $table.definitionText, builder: (column) => column);
+
+  GeneratedColumn<String> get definitionLanguageCode => $composableBuilder(
+      column: $table.definitionLanguageCode, builder: (column) => column);
+
+  GeneratedColumn<int> get senseOrder => $composableBuilder(
+      column: $table.senseOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified, builder: (column) => column);
+
+  Expression<T> userExampleRefs<T extends Object>(
+      Expression<T> Function($UserExampleAnnotationComposer a) f) {
+    final $UserExampleAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.userExample,
+        getReferencedColumn: (t) => t.wordSenseId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $UserExampleAnnotationComposer(
+              $db: $db,
+              $table: $db.userExample,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $UserSenseTableManager extends RootTableManager<
+    _$UserDatabase,
+    UserSense,
+    UserSenseData,
+    $UserSenseFilterComposer,
+    $UserSenseOrderingComposer,
+    $UserSenseAnnotationComposer,
+    $UserSenseCreateCompanionBuilder,
+    $UserSenseUpdateCompanionBuilder,
+    (UserSenseData, $UserSenseReferences),
+    UserSenseData,
+    PrefetchHooks Function({bool userExampleRefs})> {
+  $UserSenseTableManager(_$UserDatabase db, UserSense table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $UserSenseFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $UserSenseOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $UserSenseAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> lexemeId = const Value.absent(),
+            Value<String?> hostHeadwordSnapshot = const Value.absent(),
+            Value<String?> hostLanguageCode = const Value.absent(),
+            Value<String> definitionText = const Value.absent(),
+            Value<String> definitionLanguageCode = const Value.absent(),
+            Value<int> senseOrder = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> lastModified = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              UserSenseCompanion(
+            id: id,
+            lexemeId: lexemeId,
+            hostHeadwordSnapshot: hostHeadwordSnapshot,
+            hostLanguageCode: hostLanguageCode,
+            definitionText: definitionText,
+            definitionLanguageCode: definitionLanguageCode,
+            senseOrder: senseOrder,
+            createdAt: createdAt,
+            lastModified: lastModified,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String lexemeId,
+            Value<String?> hostHeadwordSnapshot = const Value.absent(),
+            Value<String?> hostLanguageCode = const Value.absent(),
+            required String definitionText,
+            required String definitionLanguageCode,
+            required int senseOrder,
+            required DateTime createdAt,
+            required DateTime lastModified,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              UserSenseCompanion.insert(
+            id: id,
+            lexemeId: lexemeId,
+            hostHeadwordSnapshot: hostHeadwordSnapshot,
+            hostLanguageCode: hostLanguageCode,
+            definitionText: definitionText,
+            definitionLanguageCode: definitionLanguageCode,
+            senseOrder: senseOrder,
+            createdAt: createdAt,
+            lastModified: lastModified,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) =>
+                  (e.readTable(table), $UserSenseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: ({userExampleRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (userExampleRefs) db.userExample],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (userExampleRefs)
+                    await $_getPrefetchedData<UserSenseData, UserSense,
+                            UserExampleData>(
+                        currentTable: table,
+                        referencedTable:
+                            $UserSenseReferences._userExampleRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $UserSenseReferences(db, table, p0).userExampleRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.wordSenseId == item.id),
+                        typedResults: items)
+                ];
+              },
+            );
+          },
+        ));
+}
+
+typedef $UserSenseProcessedTableManager = ProcessedTableManager<
+    _$UserDatabase,
+    UserSense,
+    UserSenseData,
+    $UserSenseFilterComposer,
+    $UserSenseOrderingComposer,
+    $UserSenseAnnotationComposer,
+    $UserSenseCreateCompanionBuilder,
+    $UserSenseUpdateCompanionBuilder,
+    (UserSenseData, $UserSenseReferences),
+    UserSenseData,
+    PrefetchHooks Function({bool userExampleRefs})>;
+typedef $UserTranslationCreateCompanionBuilder = UserTranslationCompanion
+    Function({
+  required String id,
+  required String wordSenseId,
+  required String targetText,
+  required String foldedTargetText,
+  required String targetLanguageCode,
+  required DateTime createdAt,
+  required DateTime lastModified,
+  Value<int> rowid,
+});
+typedef $UserTranslationUpdateCompanionBuilder = UserTranslationCompanion
+    Function({
+  Value<String> id,
+  Value<String> wordSenseId,
+  Value<String> targetText,
+  Value<String> foldedTargetText,
+  Value<String> targetLanguageCode,
+  Value<DateTime> createdAt,
+  Value<DateTime> lastModified,
+  Value<int> rowid,
+});
+
+class $UserTranslationFilterComposer
+    extends Composer<_$UserDatabase, UserTranslation> {
+  $UserTranslationFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get wordSenseId => $composableBuilder(
+      column: $table.wordSenseId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get targetText => $composableBuilder(
+      column: $table.targetText, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get foldedTargetText => $composableBuilder(
+      column: $table.foldedTargetText,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get targetLanguageCode => $composableBuilder(
+      column: $table.targetLanguageCode,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified, builder: (column) => ColumnFilters(column));
+}
+
+class $UserTranslationOrderingComposer
+    extends Composer<_$UserDatabase, UserTranslation> {
+  $UserTranslationOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get wordSenseId => $composableBuilder(
+      column: $table.wordSenseId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get targetText => $composableBuilder(
+      column: $table.targetText, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get foldedTargetText => $composableBuilder(
+      column: $table.foldedTargetText,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get targetLanguageCode => $composableBuilder(
+      column: $table.targetLanguageCode,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $UserTranslationAnnotationComposer
+    extends Composer<_$UserDatabase, UserTranslation> {
+  $UserTranslationAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get wordSenseId => $composableBuilder(
+      column: $table.wordSenseId, builder: (column) => column);
+
+  GeneratedColumn<String> get targetText => $composableBuilder(
+      column: $table.targetText, builder: (column) => column);
+
+  GeneratedColumn<String> get foldedTargetText => $composableBuilder(
+      column: $table.foldedTargetText, builder: (column) => column);
+
+  GeneratedColumn<String> get targetLanguageCode => $composableBuilder(
+      column: $table.targetLanguageCode, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified, builder: (column) => column);
+}
+
+class $UserTranslationTableManager extends RootTableManager<
+    _$UserDatabase,
+    UserTranslation,
+    UserTranslationData,
+    $UserTranslationFilterComposer,
+    $UserTranslationOrderingComposer,
+    $UserTranslationAnnotationComposer,
+    $UserTranslationCreateCompanionBuilder,
+    $UserTranslationUpdateCompanionBuilder,
+    (
+      UserTranslationData,
+      BaseReferences<_$UserDatabase, UserTranslation, UserTranslationData>
+    ),
+    UserTranslationData,
+    PrefetchHooks Function()> {
+  $UserTranslationTableManager(_$UserDatabase db, UserTranslation table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $UserTranslationFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $UserTranslationOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $UserTranslationAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> wordSenseId = const Value.absent(),
+            Value<String> targetText = const Value.absent(),
+            Value<String> foldedTargetText = const Value.absent(),
+            Value<String> targetLanguageCode = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> lastModified = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              UserTranslationCompanion(
+            id: id,
+            wordSenseId: wordSenseId,
+            targetText: targetText,
+            foldedTargetText: foldedTargetText,
+            targetLanguageCode: targetLanguageCode,
+            createdAt: createdAt,
+            lastModified: lastModified,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String wordSenseId,
+            required String targetText,
+            required String foldedTargetText,
+            required String targetLanguageCode,
+            required DateTime createdAt,
+            required DateTime lastModified,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              UserTranslationCompanion.insert(
+            id: id,
+            wordSenseId: wordSenseId,
+            targetText: targetText,
+            foldedTargetText: foldedTargetText,
+            targetLanguageCode: targetLanguageCode,
+            createdAt: createdAt,
+            lastModified: lastModified,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $UserTranslationProcessedTableManager = ProcessedTableManager<
+    _$UserDatabase,
+    UserTranslation,
+    UserTranslationData,
+    $UserTranslationFilterComposer,
+    $UserTranslationOrderingComposer,
+    $UserTranslationAnnotationComposer,
+    $UserTranslationCreateCompanionBuilder,
+    $UserTranslationUpdateCompanionBuilder,
+    (
+      UserTranslationData,
+      BaseReferences<_$UserDatabase, UserTranslation, UserTranslationData>
+    ),
+    UserTranslationData,
+    PrefetchHooks Function()>;
+typedef $UserExampleCreateCompanionBuilder = UserExampleCompanion Function({
+  required String id,
+  required String wordSenseId,
+  required String sentenceText,
+  required String languageCode,
+  required DateTime createdAt,
+  required DateTime lastModified,
+  Value<int> rowid,
+});
+typedef $UserExampleUpdateCompanionBuilder = UserExampleCompanion Function({
+  Value<String> id,
+  Value<String> wordSenseId,
+  Value<String> sentenceText,
+  Value<String> languageCode,
+  Value<DateTime> createdAt,
+  Value<DateTime> lastModified,
+  Value<int> rowid,
+});
+
+final class $UserExampleReferences
+    extends BaseReferences<_$UserDatabase, UserExample, UserExampleData> {
+  $UserExampleReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static UserSense _wordSenseIdTable(_$UserDatabase db) =>
+      db.userSense.createAlias(
+          $_aliasNameGenerator(db.userExample.wordSenseId, db.userSense.id));
+
+  $UserSenseProcessedTableManager get wordSenseId {
+    final $_column = $_itemColumn<String>('word_sense_id')!;
+
+    final manager = $UserSenseTableManager($_db, $_db.userSense)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_wordSenseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $UserExampleFilterComposer extends Composer<_$UserDatabase, UserExample> {
+  $UserExampleFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get sentenceText => $composableBuilder(
+      column: $table.sentenceText, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get languageCode => $composableBuilder(
+      column: $table.languageCode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified, builder: (column) => ColumnFilters(column));
+
+  $UserSenseFilterComposer get wordSenseId {
+    final $UserSenseFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.wordSenseId,
+        referencedTable: $db.userSense,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $UserSenseFilterComposer(
+              $db: $db,
+              $table: $db.userSense,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $UserExampleOrderingComposer
+    extends Composer<_$UserDatabase, UserExample> {
+  $UserExampleOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get sentenceText => $composableBuilder(
+      column: $table.sentenceText,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get languageCode => $composableBuilder(
+      column: $table.languageCode,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified,
+      builder: (column) => ColumnOrderings(column));
+
+  $UserSenseOrderingComposer get wordSenseId {
+    final $UserSenseOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.wordSenseId,
+        referencedTable: $db.userSense,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $UserSenseOrderingComposer(
+              $db: $db,
+              $table: $db.userSense,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $UserExampleAnnotationComposer
+    extends Composer<_$UserDatabase, UserExample> {
+  $UserExampleAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sentenceText => $composableBuilder(
+      column: $table.sentenceText, builder: (column) => column);
+
+  GeneratedColumn<String> get languageCode => $composableBuilder(
+      column: $table.languageCode, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastModified => $composableBuilder(
+      column: $table.lastModified, builder: (column) => column);
+
+  $UserSenseAnnotationComposer get wordSenseId {
+    final $UserSenseAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.wordSenseId,
+        referencedTable: $db.userSense,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $UserSenseAnnotationComposer(
+              $db: $db,
+              $table: $db.userSense,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $UserExampleTableManager extends RootTableManager<
+    _$UserDatabase,
+    UserExample,
+    UserExampleData,
+    $UserExampleFilterComposer,
+    $UserExampleOrderingComposer,
+    $UserExampleAnnotationComposer,
+    $UserExampleCreateCompanionBuilder,
+    $UserExampleUpdateCompanionBuilder,
+    (UserExampleData, $UserExampleReferences),
+    UserExampleData,
+    PrefetchHooks Function({bool wordSenseId})> {
+  $UserExampleTableManager(_$UserDatabase db, UserExample table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $UserExampleFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $UserExampleOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $UserExampleAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> wordSenseId = const Value.absent(),
+            Value<String> sentenceText = const Value.absent(),
+            Value<String> languageCode = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> lastModified = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              UserExampleCompanion(
+            id: id,
+            wordSenseId: wordSenseId,
+            sentenceText: sentenceText,
+            languageCode: languageCode,
+            createdAt: createdAt,
+            lastModified: lastModified,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String wordSenseId,
+            required String sentenceText,
+            required String languageCode,
+            required DateTime createdAt,
+            required DateTime lastModified,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              UserExampleCompanion.insert(
+            id: id,
+            wordSenseId: wordSenseId,
+            sentenceText: sentenceText,
+            languageCode: languageCode,
+            createdAt: createdAt,
+            lastModified: lastModified,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) =>
+                  (e.readTable(table), $UserExampleReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: ({wordSenseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (wordSenseId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.wordSenseId,
+                    referencedTable:
+                        $UserExampleReferences._wordSenseIdTable(db),
+                    referencedColumn:
+                        $UserExampleReferences._wordSenseIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $UserExampleProcessedTableManager = ProcessedTableManager<
+    _$UserDatabase,
+    UserExample,
+    UserExampleData,
+    $UserExampleFilterComposer,
+    $UserExampleOrderingComposer,
+    $UserExampleAnnotationComposer,
+    $UserExampleCreateCompanionBuilder,
+    $UserExampleUpdateCompanionBuilder,
+    (UserExampleData, $UserExampleReferences),
+    UserExampleData,
+    PrefetchHooks Function({bool wordSenseId})>;
 typedef $SkillProgressCreateCompanionBuilder = SkillProgressCompanion Function({
   required String id,
   required String skill,
@@ -7316,6 +10083,14 @@ class $UserDatabaseManager {
       $ConsentGrantsTableManager(_db, _db.consentGrants);
   $UserPreferencesTableManager get userPreferences =>
       $UserPreferencesTableManager(_db, _db.userPreferences);
+  $UserEntryTableManager get userEntry =>
+      $UserEntryTableManager(_db, _db.userEntry);
+  $UserSenseTableManager get userSense =>
+      $UserSenseTableManager(_db, _db.userSense);
+  $UserTranslationTableManager get userTranslation =>
+      $UserTranslationTableManager(_db, _db.userTranslation);
+  $UserExampleTableManager get userExample =>
+      $UserExampleTableManager(_db, _db.userExample);
   $SkillProgressTableManager get skillProgress =>
       $SkillProgressTableManager(_db, _db.skillProgress);
 }

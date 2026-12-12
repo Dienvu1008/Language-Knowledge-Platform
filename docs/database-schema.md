@@ -171,3 +171,50 @@ Notes:
 - `FLASHCARD.algorithm_state_json` is opaque JSON with an `algorithm` discriminator, so swapping `SrsAlgorithm` needs no migration of existing rows.
 - `REVIEW_SESSION.state` (`started` or `ended`) is an explicit column rather than inferred from `ended_at`.
 - Removing a Saved_Vocabulary_Item hard-deletes its flashcard. There is no archive column.
+
+### Private user dictionary (schema version 2)
+
+See [ADR 0011](adr/0011-user-dictionary.md).
+
+```mermaid
+erDiagram
+    USER_ENTRY { string id PK
+        string lemma
+        string folded_lemma
+        string language_code
+        string part_of_speech
+        datetime created_at
+        datetime last_modified }
+    USER_SENSE { string id PK
+        string lexeme_id
+        string host_headword_snapshot
+        string host_language_code
+        string definition_text
+        string definition_language_code
+        int sense_order
+        datetime created_at
+        datetime last_modified }
+    USER_TRANSLATION { string id PK
+        string word_sense_id
+        string target_text
+        string folded_target_text
+        string target_language_code
+        datetime created_at
+        datetime last_modified }
+    USER_EXAMPLE { string id PK
+        string word_sense_id FK
+        string sentence_text
+        string language_code
+        datetime created_at
+        datetime last_modified }
+
+    USER_ENTRY ||--o{ USER_SENSE : "has (or a dataset Lexeme)"
+    USER_SENSE ||--o{ USER_TRANSLATION : "has (or a dataset WordSense)"
+    USER_SENSE ||--o{ USER_EXAMPLE : has
+```
+
+- Ids are `u-` + UUID v4, so they never equal a dataset Stable_Identifier.
+- `user_sense.lexeme_id` is a `user_entry` id or a dataset Lexeme id, and `user_translation.word_sense_id` a `user_sense` id or a dataset WordSense id. They are plain text (no foreign key into the Knowledge_Database). `host_headword_snapshot` keeps the dataset headword for display while its pack is not installed.
+- `folded_*` columns use the Knowledge_Database's Diacritic_Folding, for search.
+- There is no `source_record` row; provenance is built from the record.
+- Version 1 files are upgraded by `userMigrationSteps` (tables and indexes added, no row changed).

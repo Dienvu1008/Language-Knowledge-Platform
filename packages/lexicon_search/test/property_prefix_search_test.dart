@@ -4,7 +4,6 @@ import 'package:lexicon_core/lexicon_core.dart';
 import 'package:lexicon_data/lexicon_data.dart' show KnowledgeDatabase;
 import 'package:lexicon_search/lexicon_search.dart';
 
-import 'package:lexicon_search/src/text_folding.dart';
 
 import 'fixture.dart';
 

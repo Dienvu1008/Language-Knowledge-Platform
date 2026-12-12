@@ -5,6 +5,7 @@ import 'package:lexicon_sdk/lexicon_sdk.dart';
 
 import 'lookup_sheet.dart';
 import 'tappable_text.dart';
+import 'user_entry_screen.dart';
 
 /// Everything shown for one sense.
 class _SenseData {
@@ -219,6 +220,48 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
         (_) => 'Saved to "$_defaultCollection"', (e) => e.message));
   }
 
+  // --- User dictionary ---------------------------------------------------
+
+  static bool _isUser(StableId id) => UserContentIds.isUserContent(id);
+
+  bool get _hasUserDictionary =>
+      widget.sdk.capability(SdkCapability.userDictionary) ==
+      CapabilityStatus.available;
+
+  void _reload() {
+    final load = _loadData();
+    setState(() {
+      _load = load;
+    });
+  }
+
+  Future<void> _editMeaning({Lexeme? lexeme, WordSense? sense}) async {
+    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) =>
+            UserEntryScreen(sdk: widget.sdk, lexeme: lexeme, sense: sense)));
+    if (saved == true && mounted) _reload();
+  }
+
+  Future<void> _deleteSense(WordSense sense) async {
+    final r = await widget.sdk.userDictionary.deleteSense(sense.id);
+    if (!mounted) return;
+    if (r case Failure(:final error)) {
+      _toast(error.message);
+    } else {
+      _reload();
+    }
+  }
+
+  Future<void> _deleteEntry() async {
+    final r = await widget.sdk.userDictionary.deleteEntry(widget.lexemeId);
+    if (!mounted) return;
+    if (r case Failure(:final error)) {
+      _toast(error.message);
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
   // --- UI ----------------------------------------------------------------
 
   @override
@@ -230,7 +273,15 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Entry')),
+        appBar: AppBar(title: const Text('Entry'), actions: [
+          if (_isUser(widget.lexemeId))
+            IconButton(
+              key: const Key('delete-entry'),
+              tooltip: 'Delete my entry',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _deleteEntry,
+            ),
+        ]),
         body: FutureBuilder<Result<_LexemeData, LkpError>>(
           future: _load,
           builder: (context, snap) {
@@ -284,6 +335,8 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
               child: Text('${lx.lemma} (${lx.partOfSpeech})',
                   key: const Key('headword'), style: textTheme.headlineSmall),
             ),
+            if (_isUser(lx.id))
+              const Chip(key: Key('user-entry-badge'), label: Text('My entry')),
             IconButton(
               key: const Key('speak-headword'),
               tooltip: 'Play pronunciation',
@@ -300,6 +353,16 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
         _attributionText(d.attribution, key: const Key('lexeme-attribution')),
         const Divider(),
         for (final s in d.senses) _sense(s),
+        if (_hasUserDictionary)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('add-meaning'),
+              icon: const Icon(Icons.edit_note),
+              label: const Text('Add my meaning'),
+              onPressed: () => _editMeaning(lexeme: lx),
+            ),
+          ),
         if (d.examples.isNotEmpty) ...[
           const Divider(),
           Text('Examples',
@@ -387,8 +450,26 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
                   icon: const Icon(Icons.bookmark_add_outlined),
                   onPressed: () => _save(s.sense),
                 ),
+                if (_isUser(s.sense.id)) ...[
+                  IconButton(
+                    key: Key('edit-sense-${s.sense.id.value}'),
+                    tooltip: 'Edit my meaning',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => _editMeaning(sense: s.sense),
+                  ),
+                  IconButton(
+                    key: Key('delete-sense-${s.sense.id.value}'),
+                    tooltip: 'Delete my meaning',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _deleteSense(s.sense),
+                  ),
+                ],
               ],
             ),
+            if (_isUser(s.sense.id))
+              Text('My meaning',
+                  key: Key('user-sense-badge-${s.sense.id.value}'),
+                  style: Theme.of(context).textTheme.labelSmall),
             for (final t in s.translations) _translation(t),
             for (final e in s.examples)
               Padding(

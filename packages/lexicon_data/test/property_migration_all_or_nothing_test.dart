@@ -4,6 +4,10 @@ import 'package:glados/glados.dart';
 import 'package:lexicon_core/lexicon_core.dart';
 import 'package:lexicon_data/src/user/user_database_migrator.dart';
 
+/// Creates files at version 1 with no steps, the starting point below.
+UserDatabaseMigrator _v1() =>
+    UserDatabaseMigrator(targetVersion: 1, steps: const []);
+
 void main() {
   // Feature: language-knowledge-platform, Property 6: User database migration is all-or-nothing
   // **Validates: Requirements 3.6**
@@ -18,7 +22,7 @@ void main() {
       final dir = Directory.systemTemp.createTempSync('prop_migration');
       try {
         final file = File('${dir.path}/user.sqlite');
-        await (await UserDatabaseMigrator().open(file)).valueOrNull!.close();
+        await (await _v1().open(file)).valueOrNull!.close();
         final before = file.readAsBytesSync();
 
         final migrator = UserDatabaseMigrator(

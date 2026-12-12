@@ -14,7 +14,8 @@ class UserDatabase extends _$UserDatabase {
       : migrator = migrator ?? UserDatabaseMigrator();
 
   /// Current User_Database schema version.
-  static const int currentSchemaVersion = 1;
+  /// 2 adds the private user dictionary tables.
+  static const int currentSchemaVersion = 2;
 
   final UserDatabaseMigrator migrator;
 
