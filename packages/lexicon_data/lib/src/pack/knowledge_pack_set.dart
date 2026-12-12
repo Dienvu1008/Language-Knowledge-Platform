@@ -156,6 +156,36 @@ final class KnowledgePackSet {
     return out.toList()..sort();
   }
 
+  /// Distinct single-word lemmas of [language] over the packs of that
+  /// language (see [KnowledgeRepositories.singleWordLemmas]).
+  Future<Set<String>> singleWordLemmas(LanguageCode language,
+      {int minLength = 1}) async {
+    final out = <String>{};
+    for (final (i, p) in packs.indexed) {
+      if (!p.languages.contains(language)) continue;
+      out.addAll(await packRepositories[i]
+          .singleWordLemmas(language, minLength: minLength));
+    }
+    return out;
+  }
+
+  /// Sense-level translations of [sourceLanguage] senses into [targetText]
+  /// over the packs of that language, ordered by stable id (see
+  /// [KnowledgeRepositories.translationsWithTarget]). Empty when no pack of
+  /// [sourceLanguage] is installed.
+  Future<List<Translation>> translationsWithTarget(
+      String targetText, LanguageCode targetLanguage,
+      {required LanguageCode sourceLanguage}) async {
+    final out = <Translation>[];
+    for (final (i, p) in packs.indexed) {
+      if (!p.languages.contains(sourceLanguage)) continue;
+      out.addAll(await packRepositories[i].translationsWithTarget(
+          targetText, targetLanguage,
+          sourceLanguage: sourceLanguage));
+    }
+    return out..sort((a, b) => a.id.compareTo(b.id));
+  }
+
   Future<void> close() async {
     for (final r in packRepositories) {
       await r.close();

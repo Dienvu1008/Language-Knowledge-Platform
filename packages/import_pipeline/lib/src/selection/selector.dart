@@ -363,22 +363,56 @@ final class LanguageSelection {
 /// Reads Curated_List words: one word per line, or column [column] of a
 /// comma or tab separated file. Lines starting with `#` and a header row
 /// whose first cell is not a word are skipped.
+///
+/// Options for lists that hold several headwords per cell, such as the
+/// Deutsch im Blick deck (`"der Student, die Studentin"`, `"tschüss! (inf.)"`):
+/// - `listSeparator`: splits a cell into headwords (for example `", "`);
+/// - `stripPrefixes`: leading words to drop (for example German articles);
+/// - `cleanup: true`: drops parenthesized notes and trailing `!`, `?`, `.`
+///   and `…`, and headwords that still end in an ellipsis.
 List<String> readCuratedList(SelectionSource s) {
   final column = s.options['column'] as int? ?? 0;
+  final separator = s.options['listSeparator'] as String?;
+  final prefixes = [
+    for (final p in (s.options['stripPrefixes'] as List?) ?? const [])
+      '${p as String} ',
+  ];
+  final cleanup = s.options['cleanup'] == true;
   final out = <String>[];
+  String clean(String w) {
+    var v = w.trim();
+    if (cleanup) {
+      v = v.replaceAll(_parenthesized, '').trim();
+      v = v.replaceAll(_trailingMarks, '').trim();
+    }
+    for (final p in prefixes) {
+      if (v.startsWith(p)) {
+        v = v.substring(p.length).trim();
+        break;
+      }
+    }
+    return v;
+  }
+
   for (final path in s.files) {
     for (final line in _readLines(File(path))) {
       final t = line.trim();
       if (t.isEmpty || t.startsWith('#')) continue;
       final cells = t.contains('\t') ? t.split('\t') : t.split(',');
       if (column >= cells.length) continue;
-      final w = cells[column].trim().replaceAll('"', '');
-      if (w.isEmpty) continue;
-      out.add(w);
+      final cell = cells[column].trim().replaceAll('"', '');
+      for (final part in separator == null ? [cell] : cell.split(separator)) {
+        final w = clean(part);
+        if (w.isEmpty || (cleanup && w.contains('...'))) continue;
+        out.add(w);
+      }
     }
   }
   return out;
 }
+
+final RegExp _parenthesized = RegExp(r'\s*\([^)]*\)');
+final RegExp _trailingMarks = RegExp(r'[!?.…]+$');
 
 /// Lines of a word list file. Lists saved from spreadsheet programs are often
 /// Windows-1252 rather than UTF-8, so a file that is not valid UTF-8 is read

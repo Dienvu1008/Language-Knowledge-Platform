@@ -53,6 +53,8 @@ class KaikkiAdapter implements ImportAdapter {
     this.entryLanguages,
     this.definitionLanguageCode = 'en',
     this.excludeHanLemmas = true,
+    this.splitTranslationLists = false,
+    this.linkBySenseIndex = false,
   });
 
   /// Builds an adapter from the `options` object of a build config source:
@@ -76,6 +78,9 @@ class KaikkiAdapter implements ImportAdapter {
       definitionLanguageCode:
           options['definitionLanguageCode'] as String? ?? 'en',
       excludeHanLemmas: options['excludeHanLemmas'] as bool? ?? true,
+      splitTranslationLists:
+          options['splitTranslationLists'] as bool? ?? false,
+      linkBySenseIndex: options['linkBySenseIndex'] as bool? ?? false,
     );
   }
 
@@ -85,6 +90,18 @@ class KaikkiAdapter implements ImportAdapter {
   final Set<String>? entryLanguages;
   final String definitionLanguageCode;
   final bool excludeHanLemmas;
+
+  /// The German Wiktionary writes several renderings into one translation
+  /// (`"call , to call up , to phone"`). With this flag each becomes its own
+  /// translation, and spaced brackets are closed up (`"call ( against )"` →
+  /// `"call (against)"`). German-language D2.
+  final bool splitTranslationLists;
+
+  /// The German Wiktionary numbers its senses (`sense_index` "1", "2a") and
+  /// points entry-level translations at them. With this flag such a
+  /// translation is attached to the numbered sense instead of the lexeme.
+  /// Off by default so the other editions keep their records unchanged.
+  final bool linkBySenseIndex;
 
   static final RegExp _han = RegExp(r'\p{Script=Han}', unicode: true);
 
@@ -235,6 +252,9 @@ class KaikkiAdapter implements ImportAdapter {
     var tIndex = 0;
     var hanSenses = 0;
     final glossToSenseKey = <String, String>{};
+    // The German Wiktionary numbers senses ("1", "2a") and points entry-level
+    // translations at them with `sense_index`.
+    final indexToSenseKey = <String, String>{};
     for (final s in _list(entry['senses'])) {
       final glosses = [
         for (final g in (s['glosses'] is List ? s['glosses'] as List : const []))
@@ -249,6 +269,9 @@ class KaikkiAdapter implements ImportAdapter {
       final gloss = glosses.join('; ');
       for (final g in [gloss, ...glosses]) {
         glossToSenseKey.putIfAbsent(g.toLowerCase(), () => senseKey);
+      }
+      if (_index(s['sense_index']) case final i?) {
+        indexToSenseKey.putIfAbsent(i, () => senseKey);
       }
       out.add(RawRecord(
         entityType: EntityTypes.wordSense,
@@ -279,8 +302,7 @@ class KaikkiAdapter implements ImportAdapter {
         e++;
       }
       for (final t in _list(s['translations'])) {
-        final r = _translation(t, lexemeKey, senseKey, lang, tIndex);
-        if (r != null) {
+        for (final r in _translations(t, lexemeKey, senseKey, lang, tIndex)) {
           out.add(r);
           tIndex++;
         }
@@ -292,13 +314,18 @@ class KaikkiAdapter implements ImportAdapter {
     // left once those are filtered.
     if (order == 0 && hanSenses > 0) return const [];
 
-    // Entry-level translations: attach to a sense when the translation's
-    // sense label equals a gloss; otherwise record them with unknown sense.
+    // Entry-level translations: attach to the sense their `sense_index`
+    // names, else to a sense whose gloss equals their sense label; otherwise
+    // record them with unknown sense.
     for (final t in _list(entry['translations'])) {
       final label = _str(t['sense'])?.toLowerCase();
-      final r = _translation(
-          t, lexemeKey, label == null ? null : glossToSenseKey[label], lang, tIndex);
-      if (r != null) {
+      final senseKey = switch (
+              linkBySenseIndex ? _index(t['sense_index']) : null) {
+            final i? => indexToSenseKey[i],
+            null => null,
+          } ??
+          (label == null ? null : glossToSenseKey[label]);
+      for (final r in _translations(t, lexemeKey, senseKey, lang, tIndex)) {
         out.add(r);
         tIndex++;
       }
@@ -306,26 +333,60 @@ class KaikkiAdapter implements ImportAdapter {
     return out;
   }
 
-  RawRecord? _translation(Map<String, Object?> t, String lexemeKey,
+  static final RegExp _listSeparator = RegExp(r'\s+,\s+');
+  static final RegExp _openBracket = RegExp(r'\(\s+');
+  static final RegExp _closeBracket = RegExp(r'\s+\)');
+
+  /// Renderings of one translation item: one, or several with
+  /// [splitTranslationLists].
+  List<String> _renderings(String target) {
+    if (!splitTranslationLists) return [target];
+    return [
+      for (final part in target.split(_listSeparator))
+        if (part
+                .replaceAll(_openBracket, '(')
+                .replaceAll(_closeBracket, ')')
+                .trim()
+            case final p when p.isNotEmpty && p != ',')
+          p,
+    ];
+  }
+
+  List<RawRecord> _translations(Map<String, Object?> t, String lexemeKey,
       String? senseKey, LanguageCode lang, int index) {
     final target = _str(t['word']);
     final code = _str(t['lang_code']);
-    if (target == null || code == null || _lang(code) == null) return null;
-    if (_isHan(target)) return null;
+    if (target == null || code == null || _lang(code) == null) return const [];
+    if (_isHan(target)) return const [];
     final allowed = targetLanguages;
-    if (allowed != null && !allowed.contains(code)) return null;
-    return RawRecord(
-      entityType: EntityTypes.translation,
-      sourceRecordKey: '$lexemeKey#t$index',
-      languageCode: lang,
-      fields: {
-        // The model requires exactly one of the two links.
-        if (senseKey != null) 'wordSenseKey': senseKey else 'lexemeKey': lexemeKey,
-        'targetText': target,
-        'targetLanguageCode': code,
-      },
-    );
+    if (allowed != null && !allowed.contains(code)) return const [];
+    final seen = <String>{};
+    return [
+      for (final text in _renderings(target))
+        if (seen.add(text))
+          RawRecord(
+            entityType: EntityTypes.translation,
+            sourceRecordKey: '$lexemeKey#t${index + seen.length - 1}',
+            languageCode: lang,
+            fields: {
+              // The model requires exactly one of the two links.
+              if (senseKey != null)
+                'wordSenseKey': senseKey
+              else
+                'lexemeKey': lexemeKey,
+              'targetText': text,
+              'targetLanguageCode': code,
+            },
+          ),
+    ];
   }
+
+  /// A sense number as text ("1", "2a"), from a string or an integer.
+  static String? _index(Object? v) => switch (v) {
+        final String s when s.trim().isNotEmpty => s.trim(),
+        final int i => '$i',
+        _ => null,
+      };
 
   /// Sense tags that keep a form-of sense from becoming a form: the target is
   /// then a different, usually rare, word (dialect past tenses such as

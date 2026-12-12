@@ -11,7 +11,9 @@ import 'user_entry_screen.dart';
 class _SenseData {
   _SenseData(this.sense, this.translations, this.examples, this.attribution);
   final WordSense sense;
-  final List<Translation> translations;
+
+  /// Grouped by language in Display_Languages order (german-language 4.5).
+  final List<TranslationEntry> translations;
   final List<ExampleSentence> examples;
   final RecordAttribution? attribution;
 }
@@ -30,7 +32,10 @@ class _LexemeData {
       this.senses, this.attribution, this.examples);
   final Lexeme lexeme;
   final List<Pronunciation> pronunciations;
-  final List<Translation> lexemeTranslations;
+
+  /// Lexeme-level translations and the indirect ones that belong to the
+  /// lexeme (german-language D8).
+  final List<TranslationEntry> lexemeTranslations;
   final List<_SenseData> senses;
   final RecordAttribution? attribution;
   final List<_ExampleData> examples;
@@ -44,10 +49,18 @@ class LexemeDetailScreen extends StatefulWidget {
     required this.sdk,
     required this.lexemeId,
     this.sessionController,
+    this.displayLanguages = defaultDisplayLanguages,
   });
+
+  /// Display_Languages when none is set: Vietnamese, then English.
+  static const defaultDisplayLanguages = ['vi', 'en'];
 
   final LexiconSdk sdk;
   final StableId lexemeId;
+
+  /// Language tags whose translations come first, in this order; a missing
+  /// one is filled with indirect translations through English.
+  final List<String> displayLanguages;
 
   /// Optional controller, for tests. Otherwise the screen owns one.
   final LookupSessionController? sessionController;
@@ -90,11 +103,34 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
     }
     final lx = lexeme.valueOrNull!;
     final senses = (await k.getSenses(lx.id)).valueOrNull ?? const [];
+    final display = [
+      for (final t in widget.displayLanguages)
+        if (LanguageCode.isValid(t)) LanguageCode(t),
+    ];
+    // Display_Languages first, then the other languages present.
+    List<LanguageCode> order(List<Translation> direct) => [
+          ...display,
+          ...({
+            for (final t in direct)
+              if (!display.contains(t.targetLanguageCode)) t.targetLanguageCode,
+          }.toList()
+            ..sort((a, b) => a.tag.compareTo(b.tag))),
+        ];
+    Future<List<TranslationEntry>> byLanguage(
+        List<Translation> direct, StableId? senseId) async {
+      final r = await k.getTranslationsByLanguage(lx.id,
+          senseId: senseId, languages: order(direct));
+      return r.valueOrNull ??
+          [for (final t in direct) TranslationEntry.direct(t)];
+    }
+
     final data = <_SenseData>[];
     for (final s in senses) {
       data.add(_SenseData(
         s,
-        (await k.getTranslationsOfSense(s.id)).valueOrNull ?? const [],
+        await byLanguage(
+            (await k.getTranslationsOfSense(s.id)).valueOrNull ?? const [],
+            s.id),
         (await k.getExamplesOfSense(s.id)).valueOrNull ?? const [],
         (await widget.sdk.attributionForSense(s)).valueOrNull,
       ));
@@ -123,7 +159,15 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
     return Success(_LexemeData(
       lx,
       (await k.getPronunciations(lx.id)).valueOrNull ?? const [],
-      (await k.getTranslationsOfLexeme(lx.id)).valueOrNull ?? const [],
+      [
+        // Sense translations are shown per sense; a single sense already
+        // shows the lexeme's indirect translations.
+        for (final e in await byLanguage(
+            (await k.getTranslationsOfLexeme(lx.id)).valueOrNull ?? const [],
+            null))
+          if (e.isIndirect ? senses.length != 1 : e.translation.senseUnknown)
+            e,
+      ],
       data,
       (await widget.sdk.attributionForLexeme(lx)).valueOrNull,
       examples,
@@ -172,7 +216,10 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
     setState(() {});
     Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
         builder: (_) =>
-            LexemeDetailScreen(sdk: widget.sdk, lexemeId: intent.stableId)));
+            LexemeDetailScreen(
+                sdk: widget.sdk,
+                lexemeId: intent.stableId,
+                displayLanguages: widget.displayLanguages)));
   }
 
   // --- Actions ----------------------------------------------------------
@@ -348,8 +395,7 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
         for (final p in d.pronunciations)
           Text('/${p.ipa}/${p.region == null ? '' : ' (${p.region})'}',
               key: Key('pronunciation-${p.id.value}')),
-        for (final t in d.lexemeTranslations)
-          _translation(t),
+        _translations(d.lexemeTranslations, lx.id),
         _attributionText(d.attribution, key: const Key('lexeme-attribution')),
         const Divider(),
         for (final s in d.senses) _sense(s),
@@ -415,17 +461,61 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
         ),
       );
 
-  Widget _translation(Translation t) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: TappableText(
-          key: Key('translation-${t.id.value}'),
-          sdk: widget.sdk,
-          text: t.targetText,
-          language: t.targetLanguageCode,
-          kind: LookupContextKind.translation,
-          onLookup: _onLookup,
-        ),
-      );
+  /// [entries] (already in Display_Languages order) under one language
+  /// label per language; indirect ones are marked "via English: " and the
+  /// English sense.
+  Widget _translations(List<TranslationEntry> entries, StableId owner) {
+    if (entries.isEmpty) return const SizedBox.shrink();
+    final groups = <LanguageCode, List<TranslationEntry>>{};
+    for (final e in entries) {
+      (groups[e.language] ??= []).add(e);
+    }
+    final small = Theme.of(context).textTheme.labelSmall;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final MapEntry(key: language, value: list) in groups.entries)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(language.tag,
+                    key: Key('translations-${owner.value}-${language.tag}'),
+                    style: small),
+                for (final e in list) _translation(e),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _translation(TranslationEntry e) {
+    final t = e.translation;
+    final text = TappableText(
+      key: Key('${e.isIndirect ? 'indirect-' : ''}translation-${t.id.value}'),
+      sdk: widget.sdk,
+      text: t.targetText,
+      language: t.targetLanguageCode,
+      kind: LookupContextKind.translation,
+      onLookup: _onLookup,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: !e.isIndirect
+          ? text
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                text,
+                Text('via English: ${e.viaSense!.definitionText}',
+                    key: Key('via-${t.id.value}'),
+                    style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+    );
+  }
 
   Widget _sense(_SenseData s) => Padding(
         padding: const EdgeInsets.only(bottom: 16),
@@ -470,7 +560,7 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
               Text('My meaning',
                   key: Key('user-sense-badge-${s.sense.id.value}'),
                   style: Theme.of(context).textTheme.labelSmall),
-            for (final t in s.translations) _translation(t),
+            _translations(s.translations, s.sense.id),
             for (final e in s.examples)
               Padding(
                 padding: const EdgeInsets.only(top: 2, left: 8),

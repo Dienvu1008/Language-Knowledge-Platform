@@ -23,6 +23,7 @@ The import pipeline still builds one full release. `split_release` splits it int
 - A single file without `pack_info` (any release before format 3, or a full release) opens as the pack `legacy`.
 - The private user dictionary is stored in the User_Database (schema version 2) and read in front of the packs by `LayeredRepositories`: ids starting with `u-` come from the user tables, user senses follow a dataset Lexeme's own senses, and user search results rank first within a match kind. Pack changes never touch it. See [ADR 0011](adr/0011-user-dictionary.md).
 - `select_vocabulary` decides which lexemes go into `core` (about 20,000 Words) and `ext` (up to 100,000 Words). The rest are in no pack. See [ADR 0010](adr/0010-vocabulary-selection.md).
+- Release 2026.12.14 has English, Vietnamese and German, split into `en-core`, `en-ext`, `vi-core`, `vi-ext`, `de-core` and `de-ext`. A German Lexeme holds the senses of both Wiktionaries. Indirect translations ("Haus" → English "house" → Vietnamese "nhà") are not stored: `PivotTranslations` reads them at runtime from the English pack's translations into German, found through `translation_fts`. See [ADR 0012](adr/0012-german.md).
 - Packs are format 4. An attribution text shared by every source record of a source, version, license and language is stored once in `source_attribution`, and those records keep an empty `attribution_text`. `getSourceRecord` returns the full text. Per-sentence Tatoeba credits stay on each record.
 
 ## Orphan handling

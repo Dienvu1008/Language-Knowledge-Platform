@@ -89,3 +89,16 @@ See [ADR 0010](adr/0010-vocabulary-selection.md) and `.kiro/specs/vocabulary-sel
   Every input needs a `license` and an `attribution`. NC and ND licenses are rejected.
 - **Split.** `split_release --tiers tiers.tsv --default-tier none --sources selection_sources.json` writes the packs. Words outside the selection are in no pack, and the selection's sources are listed in each pack manifest. Packs are format 4: an attribution text shared by a whole source is stored once in `source_attribution`.
 - **Checks.** `tool/split_check.dart --selection tiers.tsv` compares the packs with the selected part of the release. `tool/size_report.dart` measures each table and index. `tool/word_signals.dart` shows what the selector sees for given Words.
+
+## German (step 4)
+
+See [ADR 0012](adr/0012-german.md) and `.kiro/specs/german-language/`. Build config: [releases/2026.12.14.build.json](releases/2026.12.14.build.json); selection: [releases/2026.12.14.selection.json](releases/2026.12.14.selection.json).
+
+- **Two Wiktionaries.** `kaikki-enwiktionary` also reads `kaikki.org-dictionary-German.jsonl` (English glosses, `entryLanguages` en, vi, de) and imports translations into German. `kaikki-dewiktionary` reads the German Wiktionary's raw data (German definitions, `entryLanguages` de). `mergeLexemes` joins the two Lexemes of a word; both extractions use the same part-of-speech codes.
+- **Kaikki options for the German Wiktionary**, both off by default:
+  - `splitTranslationLists` splits a translation field that lists several renderings ("call , to call up") on " , " and closes up spaced brackets;
+  - `linkBySenseIndex` attaches entry-level translations to the sense with the same `sense_index`.
+- **Only configured translation languages.** `targetLanguages` limits imported translations (vi, en, de); the German Wiktionary has about 150 languages for "Haus".
+- **Tatoeba German.** `deu` sentences linked to English and Vietnamese ones (`deu-eng_links.tsv`, `deu-vie_links.tsv`).
+- **Selection.** German uses wordfreq `large_de`, the Deutsch im Blick deck (`column` 3, with `listSeparator`, `stripPrefixes` der/die/das and `cleanup` for cells such as "der Student, die Studentin"), Tatoeba counts and a translation bonus from English. `capitalizedPenalty` is 0, since German nouns are capitalized.
+- **Checks.** `tool/compare_packs.dart <old> <new>` counts removed and added rows per table between two packs, with the languages of added translations and sentences.

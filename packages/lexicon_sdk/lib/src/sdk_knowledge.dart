@@ -1,4 +1,6 @@
 import 'package:lexicon_core/lexicon_core.dart';
+import 'package:lexicon_data/lexicon_data.dart'
+    show PivotTranslations, TranslationEntry, TranslationsWithTarget;
 
 import 'capability.dart';
 
@@ -26,10 +28,15 @@ final class RepositorySet {
 /// are `Result` values; storage exceptions are converted at this boundary.
 /// Uses the [SdkCapability.lookup] capability for availability.
 final class SdkKnowledge {
-  SdkKnowledge(this._repos, this._logger);
+  SdkKnowledge(this._repos, this._logger, {TranslationsWithTarget? withTarget})
+      : _withTarget = withTarget;
 
   final RepositorySet? _repos;
   final LkpLogger _logger;
+
+  /// Reverse translation reads of the Pack_Set, for indirect translations;
+  /// null without one (then none are returned).
+  final TranslationsWithTarget? _withTarget;
 
   static const _cap = SdkCapability.lookup;
 
@@ -81,6 +88,49 @@ final class SdkKnowledge {
   Future<Result<List<Translation>, LkpError>> getTranslationsOfLexeme(
           StableId lexemeId) =>
       _v((r) => r.translations.getByLexeme(lexemeId));
+
+  /// Translations of the Lexeme [lexemeId], or of its sense [senseId],
+  /// grouped by language in the order of [languages] (an app's
+  /// Display_Languages, e.g. `[vi, en]`); without [languages], every
+  /// language of the direct translations in tag order (german-language D9).
+  ///
+  /// With [includeIndirect], a requested language with no direct
+  /// translation gets Indirect_Translations through English when the
+  /// English pack is installed: [TranslationEntry.isIndirect] is true and
+  /// [TranslationEntry.viaSense] names the English sense (D7, D8). They are
+  /// computed now and never stored. [NotFoundError] when no Lexeme has
+  /// [lexemeId].
+  Future<Result<List<TranslationEntry>, LkpError>> getTranslationsByLanguage(
+    StableId lexemeId, {
+    StableId? senseId,
+    List<LanguageCode>? languages,
+    bool includeIndirect = true,
+  }) {
+    final r = _repos;
+    if (r == null) {
+      return Future.value(unavailable<List<TranslationEntry>>(_cap));
+    }
+    return guardResult<List<TranslationEntry>>(_logger, _cap, () async {
+      final lexeme = await r.lexemes.getById(lexemeId);
+      if (lexeme == null) {
+        return const Failure<List<TranslationEntry>, LkpError>(
+            NotFoundError('Lexeme not found.'));
+      }
+      final withTarget = _withTarget;
+      final pivot = PivotTranslations(
+        withTarget: withTarget ??
+            (text, language, {required sourceLanguage}) async => const [],
+        lexemes: r.lexemes,
+        senses: r.wordSenses,
+        translations: r.translations,
+      );
+      return Success<List<TranslationEntry>, LkpError>(
+          await pivot.translationsOf(lexeme,
+              senseId: senseId,
+              languages: languages,
+              includeIndirect: includeIndirect && withTarget != null));
+    });
+  }
 
   Future<Result<List<Pronunciation>, LkpError>> getPronunciations(
           StableId lexemeId) =>

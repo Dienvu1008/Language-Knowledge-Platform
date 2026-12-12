@@ -132,6 +132,71 @@ Future<File> writeSampleRelease(File file) async {
     ..writeAsStringSync('${Sample.lookLexeme}\tcore\n');
 }
 
+/// Identifiers of the records written by [writeGermanSampleRelease].
+abstract final class GermanSample {
+  static const hausLexeme = 'l_haus';
+  static const hausSense = 's_haus';
+  static const houseSense = 's_house';
+
+  /// house (en) → "Haus" (de), the link of the indirect translation.
+  static const houseToHaus = 't2';
+
+  /// house (en) → "nhà" (vi), the indirect translation of "Haus".
+  static const houseToNha = 't3';
+}
+
+/// Writes a small German release: "Haus", "Tür", "rufen" (form "rufe") and
+/// "anrufen" with one German sense each, and English "house". "Haus"
+/// translates into English "house" only; "house" translates into "Haus"
+/// and into Vietnamese "nhà", so "Haus" has the indirect Vietnamese
+/// translation "nhà" (german-language tasks 3 and 4).
+Future<void> writeGermanSampleRelease(File file) async {
+  for (final suffix in ['', '-journal']) {
+    final f = File('${file.path}$suffix');
+    if (f.existsSync()) f.deleteSync();
+  }
+  final kdb = KnowledgeDatabase(NativeDatabase(file));
+  await kdb.customSelect('SELECT 1').get();
+  await kdb.close();
+  final db = sqlite.sqlite3.open(file.path);
+  try {
+    for (final s in const [
+      "INSERT INTO language VALUES ('de','German'),('en','English'),"
+          "('vi','Vietnamese')",
+      'INSERT INTO source_record (id, source_name, license_id, '
+          'attribution_text, language_code, import_timestamp, '
+          'dataset_version, verification_status, content_origin) VALUES '
+          "('src','Wiktionary','CC-BY-SA-4.0','Wiktionary contributors','de',"
+          "1,'1','unverified','imported')",
+      "INSERT INTO lexeme VALUES ('l_haus','Haus','haus','de','noun','src'),"
+          "('l_tuer','Tür','tur','de','noun','src'),"
+          "('l_rufen','rufen','rufen','de','verb','src'),"
+          "('l_anrufen','anrufen','anrufen','de','verb','src'),"
+          "('l_house','house','house','en','noun','src')",
+      "INSERT INTO lexeme_fts VALUES ('l_haus','Haus','haus'),"
+          "('l_tuer','Tür','tur'),('l_rufen','rufen','rufen'),"
+          "('l_anrufen','anrufen','anrufen'),('l_house','house','house')",
+      "INSERT INTO lexeme_form VALUES ('f_rufe','l_rufen','rufe','inflection')",
+      "INSERT INTO word_sense VALUES "
+          "('s_haus','l_haus','Gebäude zum Wohnen','de',0,'src'),"
+          "('s_tuer','l_tuer','Eingang','de',0,'src'),"
+          "('s_rufen','l_rufen','laut sprechen','de',0,'src'),"
+          "('s_anrufen','l_anrufen','telefonieren','de',0,'src'),"
+          "('s_house','l_house','a building to live in','en',0,'src')",
+      'INSERT INTO translation VALUES '
+          "('t1','s_haus',NULL,0,'house','house','en','src'),"
+          "('t2','s_house',NULL,0,'Haus','haus','de','src'),"
+          "('t3','s_house',NULL,0,'nhà','nha','vi','src')",
+      "INSERT INTO translation_fts VALUES ('t1','house','house'),"
+          "('t2','Haus','haus'),('t3','nhà','nha')",
+    ]) {
+      db.execute(s);
+    }
+  } finally {
+    db.dispose();
+  }
+}
+
 /// Writes a random full release (format 3 schema, empty `pack_info`) to
 /// [file], with lexemes in up to three languages, senses, forms,
 /// translations at sense and lexeme level, pronunciations, own examples,

@@ -27,6 +27,14 @@ class LookupSheet extends StatelessWidget {
   final VoidCallback onOpenFullPage;
   final ValueChanged<int> onSelectCandidate;
 
+  /// "Haus + Tür", "Arbeit + s + Zimmer".
+  static String _compound(CompoundSplit split) => [
+        for (var i = 0; i < split.parts.length; i++) ...[
+          if (i > 0 && split.links[i - 1].isNotEmpty) split.links[i - 1],
+          split.parts[i],
+        ],
+      ].join(' + ');
+
   @override
   Widget build(BuildContext context) {
     final entry = session.top;
@@ -76,6 +84,15 @@ class LookupSheet extends StatelessWidget {
                   if (selected == null)
                     const Text('No result', key: Key('lookup-no-result'))
                   else ...[
+                    if (entry.result.compound case final split?)
+                      Text(
+                          '${entry.context.token.text} = '
+                          '${_compound(split)}',
+                          key: const Key('lookup-compound')),
+                    if (selected.matchKind == LookupMatchKind.separableVerb)
+                      Text('Separable verb',
+                          key: const Key('lookup-separable'),
+                          style: Theme.of(context).textTheme.labelSmall),
                     if (entry.candidates.length > 1)
                       Wrap(
                         spacing: 8,

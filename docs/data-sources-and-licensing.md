@@ -22,6 +22,22 @@ Implemented by `TatoebaAdapter` ([ADR 0008](adr/0008-tatoeba-example-sentences.m
 - **Sharing terms:** CC BY 2.0 FR and CC0 content can be included in the CC BY-SA 4.0 Knowledge_Database, provided each sentence keeps its attribution. This is an engineering assessment, not legal advice.
 - **Not imported:** Tatoeba audio. Each audio file has its own license, and audio belongs to PM-2.
 
+## German (step 4)
+Added for Dataset_Release 2026.12.14 ([ADR 0012](adr/0012-german.md)). The app is commercial, so only sources without NC or ND terms are used.
+- **German Wiktionary** via Kaikki (`kaikki-dewiktionary`, raw Wiktextract data, dump of 2026-12-01): CC BY-SA 4.0, same credit as the English edition. Gives German definitions and translations into Vietnamese and English, linked to senses by `sense_index`.
+- **English Wiktionary's German entries** via Kaikki (`kaikki.org-dictionary-German.jsonl`, part of `kaikki-enwiktionary`): CC BY-SA 4.0. Gives English glosses of German words. The English entries' translations into German are imported too; they carry the indirect translations.
+- **Tatoeba German sentences** (`deu`), with links to English and Vietnamese sentences: CC BY 2.0 FR, CC0 where listed, credited per sentence as above.
+
+Selection inputs for German, used only to choose Words:
+
+| Input | License | Attribution |
+|---|---|---|
+| wordfreq `large_de` (Robyn Speer) | CC BY-SA 4.0 | "wordfreq by Robyn Speer (https://github.com/rspeer/wordfreq)" |
+| Deutsch im Blick vocabulary (Zsuzsanna Abrams, COERLL, University of Texas at Austin), from the ghrgriner/deutsch-im-blick deck | CC BY 4.0 (book), CC BY-SA 4.0 (deck) | Named in `selection_sources.json` and in each pack manifest |
+
+- The COERLL page states "License: CC-BY"; the deck's repository states CC BY-SA 4.0 as a derivative. Checked on 2026-12-12.
+- Rejected: the Goethe-Institut word lists (copyrighted) and IDS DeReWo/DeReKo frequency lists (CC BY-NC).
+
 ## Vocabulary selection inputs
 Used only to choose which Words go into the core and ext packs ([ADR 0010](adr/0010-vocabulary-selection.md)). None of their content is copied into a pack. The product is commercial, so `select_vocabulary` rejects any input whose license contains NC or ND, and only accepts CC0, CC BY, CC BY-SA, MIT, Apache 2.0, BSD and ODbL.
 

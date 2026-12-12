@@ -1,5 +1,7 @@
 import 'package:lexicon_core/lexicon_core.dart';
 
+import 'german.dart';
+
 /// Answers whether a normalized expression (lowercase, single-space separated)
 /// is a known multiword headword, phrasal verb or collocation.
 ///
@@ -105,8 +107,10 @@ void registerBuiltInStrategies(
   LanguageStrategyRegistry registry, {
   MultiwordLookup? englishLookup,
   MultiwordLookup? vietnameseLookup,
+  MultiwordLookup? germanLookup,
 }) {
   registry
     ..register(LanguageCode('en'), EnglishStrategy(lookup: englishLookup))
-    ..register(LanguageCode('vi'), VietnameseStrategy(lookup: vietnameseLookup));
+    ..register(LanguageCode('vi'), VietnameseStrategy(lookup: vietnameseLookup))
+    ..register(LanguageCode('de'), GermanStrategy(lookup: germanLookup));
 }

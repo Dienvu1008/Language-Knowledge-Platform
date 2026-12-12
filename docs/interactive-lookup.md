@@ -24,9 +24,16 @@ abstract class LookupEngine {
 1. Multiword match containing the token in the surrounding text.
 2. Exact lemma match.
 3. Inflected-form match, resolved to its lemma through `LexemeForm`.
-4. Not-found result containing the token and context.
+4. German only: the separable verb the token belongs to.
+5. German only, when nothing matched: the parts of a compound.
+6. Not-found result containing the token and context.
 
-Multiple candidates are returned ordered by relevance to the `LookupContext` and marked `isAmbiguous`. The supplied `LookupContext` is returned unchanged on the result.
+Multiple candidates are returned ordered by relevance to the `LookupContext` and marked `isAmbiguous`. Multiword candidates come first, then separable verbs; compound parts keep the order of the word. The supplied `LookupContext` is returned unchanged on the result.
+
+## German ([ADR 0012](adr/0012-german.md))
+`DefaultLookupEngine(compoundSupport: {'de': CompoundLookupSupport(isWord: ...)})` turns on steps 4 and 5. `isWord` answers for the single-word lemmas of the installed packs and the user dictionary; the SDK supplies it.
+- **Compounds** (`CompoundSplitter`): parts of at least 3 letters that are Words, with the linking elements s, es, n, en, e, er, ens between them. A non-initial part is tried capitalized ("Haustür" → Haus + Tür, "Arbeitszimmer" → Arbeit + s + Zimmer). The fewest parts win, then the longest last part, then frequency, then code point order. A Word is never split. `LookupResult.compound` holds the split.
+- **Separable verbs** (`resolveSeparableVerb`): a clause ends at punctuation or before a conjunction (`germanClauseOpeners`). A tapped particle at the end of its clause is joined with the verb forms before it; a tapped verb form is joined with the particle that ends its clause. Joins that are Words are returned ("rufe … an" → "anrufen"). A particle that does not end its clause ("Ich denke an dich") is a preposition and is left alone.
 
 ## Lookup_Session
 `LookupSession` is an immutable stack of `LookupEntry` with `push`, `back` and `isActive`.

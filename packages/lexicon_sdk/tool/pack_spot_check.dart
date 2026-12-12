@@ -10,6 +10,7 @@ import 'package:lexicon_sdk/lexicon_sdk.dart';
 const _words = [
   ('house', 'en'), ('run', 'en'), ('look up', 'en'), ('set', 'en'),
   ('nhà', 'vi'), ('xe đạp', 'vi'), ('người', 'vi'), ('chạy', 'vi'),
+  ('Haus', 'de'), ('anrufen', 'de'), ('Straßenbahn', 'de'),
 ];
 
 Future<List<String>> _describe(LexiconSdk sdk, String word, String lang) async {

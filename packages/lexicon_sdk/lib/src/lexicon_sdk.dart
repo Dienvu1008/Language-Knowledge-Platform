@@ -40,6 +40,7 @@ final class LexiconSdk {
     required List<PackInfo> packs,
     required UserDictionaryStore? userDictionaryStore,
     required Future<void> Function(LanguageCode)? onMultiwordChange,
+    TranslationsWithTarget? withTarget,
   })  : packs = List.unmodifiable(packs),
         userDictionary = SdkUserDictionary(userDictionaryStore, logger,
             onMultiwordChange: onMultiwordChange),
@@ -56,7 +57,7 @@ final class LexiconSdk {
         _consent = consent,
         _logger = logger,
         _closers = closers,
-        knowledge = SdkKnowledge(repositories, logger),
+        knowledge = SdkKnowledge(repositories, logger, withTarget: withTarget),
         learning = SdkLearning(learning, logger),
         _hasLearning = learning != null;
 
@@ -355,6 +356,7 @@ final class LexiconSdkBuilder {
   List<PackInfo> _packs = const [];
   UserDictionaryStore? _userStore;
   Future<void> Function(LanguageCode)? _refreshMultiword;
+  TranslationsWithTarget? _withTarget;
 
   NativeOsTtsProvider? _nativeTts;
   List<LocalAudioAssetProvider> _localAssets = const [];
@@ -567,10 +569,40 @@ final class LexiconSdkBuilder {
                 language, multiword[language], store);
           }
         }
+        _withTarget ??= set.translationsWithTarget;
+        // German compounds and separable verbs (german-language D4 to D6):
+        // Words are the single-word lemmas of the German packs and the
+        // German User_Entries; the latter are read again after a write.
+        final compound = <String, CompoundLookupSupport>{};
+        final german = LanguageCode('de');
+        if (_lookup == null && set.languages.contains(german)) {
+          final packWords = await set.singleWordLemmas(german, minLength: 3);
+          final userWords = <String>{};
+          Future<void> readUserWords() async {
+            if (store == null) return;
+            final entries = await store.listEntries(languageCode: german);
+            userWords
+              ..clear()
+              ..addAll([
+                for (final e in entries)
+                  if (!e.lemma.contains(' ')) e.lemma,
+              ]);
+          }
+
+          await readUserWords();
+          compound['de'] = CompoundLookupSupport(
+              isWord: (w) => packWords.contains(w) || userWords.contains(w));
+          final refresh = _refreshMultiword;
+          _refreshMultiword = (language) async {
+            if (refresh != null) await refresh(language);
+            if (language == german) await readUserWords();
+          };
+        }
         _lookup ??= DefaultLookupEngine(
           strategies: _strategies ??= _defaultStrategies(),
           lexemes: lexemes,
           senses: senses,
+          compoundSupport: compound,
         );
       }
       if (udb != null) {
@@ -616,7 +648,7 @@ final class LexiconSdkBuilder {
     bool wanted(String tag) =>
         legacy || set.languages.contains(LanguageCode(tag));
     final registry = LanguageStrategyRegistry();
-    for (final tag in ['en', 'vi']) {
+    for (final tag in ['en', 'vi', 'de']) {
       if (!wanted(tag)) continue;
       final language = LanguageCode(tag);
       Set<String>? headwords;
@@ -647,12 +679,14 @@ final class LexiconSdkBuilder {
       switch (language.tag) {
         'en' => EnglishStrategy(lookup: lookup),
         'vi' => VietnameseStrategy(lookup: lookup),
+        'de' => GermanStrategy(lookup: lookup),
         _ => null,
       };
 
   static int _maxWords(LanguageStrategy s) => switch (s) {
         final EnglishStrategy e => e.maxWords,
         final VietnameseStrategy v => v.maxWords,
+        final GermanStrategy g => g.maxWords,
         _ => 1,
       };
 
@@ -719,6 +753,7 @@ final class LexiconSdkBuilder {
       packs: _packs,
       userDictionaryStore: _userStore,
       onMultiwordChange: _refreshMultiword,
+      withTarget: _withTarget,
     );
   }
 }

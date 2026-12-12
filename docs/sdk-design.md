@@ -30,6 +30,13 @@ See [ADR 0011](adr/0011-user-dictionary.md).
 - User content has ids starting with `u-` (`UserContentIds`), and its attribution says "Added by you" with `ContentOrigin.userCreated`.
 - Deleting a saved user sense keeps the saved item, marked orphaned with its snapshot.
 
+## German and translations by language
+See [ADR 0012](adr/0012-german.md).
+- German packs get a German tokenizer (`GermanStrategy`) with multiword headwords.
+- Lookup of a German word with no entry returns the parts of the compound (`LookupMatchKind.compoundPart`, in word order) and `LookupResult.compound` (parts and linking elements). A word with its own entry is never split.
+- Lookup of a verb form or particle of a split verb ("Ich rufe dich an") returns the separable verb first (`LookupMatchKind.separableVerb`), then the stem's own entries.
+- `sdk.knowledge.getTranslationsByLanguage(lexemeId, senseId:, languages:, includeIndirect:)` returns `TranslationEntry` values grouped by language in the order of `languages` (an app's Display_Languages, e.g. `[vi, en]`). A requested language with no direct translation gets indirect ones through English when the English pack is installed: `isIndirect` is true, `viaSense` is the English sense and `viaTranslation` the English record that leads to the German word, each with its own source record for credit. Indirect translations are computed at read time and never stored.
+
 ## Semantic versioning policy
 The SDK follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PATCH`.
 

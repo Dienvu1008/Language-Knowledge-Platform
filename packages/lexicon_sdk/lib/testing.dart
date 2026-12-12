@@ -4,6 +4,12 @@
 library;
 
 export 'package:lexicon_data/pack_testing.dart'
-    show writeSampleRelease, writeRandomRelease, Sample, RandomRelease;
+    show
+        writeSampleRelease,
+        writeRandomRelease,
+        writeGermanSampleRelease,
+        Sample,
+        GermanSample,
+        RandomRelease;
 export 'package:lexicon_data/pack_tools.dart'
     show splitRelease, SplitConfig, SplitResult, SplitPack;

@@ -205,6 +205,31 @@ void main() {
         ['Word', 'café', 'zebra']);
   });
 
+  test('a deck with several headwords per cell is cleaned', () {
+    final f = File('${tmp.path}/dib.tsv')
+      ..writeAsStringSync([
+        'DIB1\tbye\t\tauf Wiedersehen!, tschüss! (inf.)\tx',
+        'DIB2\tstudent\t\tder Student, die Studentin\tich bin Student',
+        'DIB3\tmy name is\t\tich heiße ...\t',
+        'DIB4\tbe\t\tsein\t',
+      ].join('\n'));
+    final list = readCuratedList(SelectionSource(
+        'curated', [f.path], 'CC-BY-SA-4.0', 'Deutsch im Blick', {
+      'column': 3,
+      'listSeparator': ', ',
+      'stripPrefixes': ['der', 'die', 'das'],
+      'cleanup': true,
+    }));
+    expect(list, [
+      'auf Wiedersehen',
+      'tschüss',
+      'Student',
+      'Studentin',
+      'ich heiße',
+      'sein',
+    ]);
+  });
+
   test('licenses: NC and ND are rejected', () {
     expect(isAllowedLicense('CC-BY-SA-4.0'), isTrue);
     expect(isAllowedLicense('CC0-1.0'), isTrue);

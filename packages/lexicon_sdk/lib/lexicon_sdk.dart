@@ -38,7 +38,8 @@ export 'package:lexicon_data/lexicon_data.dart'
         PackPlan,
         PackManager,
         InstallReport,
-        OrphanResolution;
+        OrphanResolution,
+        TranslationEntry;
 export 'package:lexicon_interactive_text/lexicon_interactive_text.dart'
     show
         Token,
@@ -51,7 +52,8 @@ export 'package:lexicon_interactive_text/lexicon_interactive_text.dart'
         LookupEntry,
         LookupSession,
         LookupSessionController,
-        OpenFullPageIntent;
+        OpenFullPageIntent,
+        CompoundSplit;
 export 'package:lexicon_search/lexicon_search.dart'
     show SearchResult, SearchEntityType, MatchedField, MatchKind, SearchEngine;
 export 'package:speech_engine/speech_engine.dart'

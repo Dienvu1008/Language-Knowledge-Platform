@@ -416,6 +416,24 @@ Tasks 1 to 10 are done. Code in `97570fa`; [CI run #26](https://github.com/Dienv
 | 7.2 latency with 10,000 User_Entries | complete | [benchmark result](../packages/lexicon_sdk/benchmark/results/user_dictionary_10k.md): search p95 44.7 ms, autocomplete 20.4 ms, lookup 0.9 ms (targets 100, 100, 50 ms) |
 | 7.3 docs | complete | ADR 0011, `docs/sdk-design.md`, `docs/database-schema.md`, `docs/data-architecture.md`, `docs/security-and-privacy.md`, CHANGELOG |
 
+### German (`.kiro/specs/german-language/`, ADR 0012)
+
+Tasks 1 to 4 and 6 are done; the trial (task 5) is pending. Verified locally on 2026-12-12: analyze clean in `import_pipeline`, `lexicon_data`, `lexicon_interactive_text`, `lexicon_sdk` and `reference_client`; layering check passed; `lexicon_interactive_text` 74 tests, `lexicon_sdk` 32, `lexicon_data` 81 plus the new pivot tests, Reference_Client 13 widget tests.
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 1.1-1.4 two Wiktionaries, sense links, split lists, form-of | complete | `P/import_pipeline/test/german_wiktionary_test.dart`; merge by `mergeLexemes` (`lexeme_merge_test.dart`) |
+| 1.5 Tatoeba German | partial | Build config `docs/releases/2026.12.14.build.json`; confirmed by the trial |
+| 2.1-2.3 selection inputs, Deutsch im Blick deck | complete | `P/import_pipeline/test/selection_test.dart` ("a deck with several headwords per cell is cleaned"); licenses in `docs/data-sources-and-licensing.md` |
+| 3.1 German tokenizer | complete | `P/lexicon_sdk/test/german_test.dart` |
+| 3.2, 3.5 compound parts, deterministic, a Word is never split | complete | `P/lexicon_interactive_text/test/property_german_test.dart` (DE1), `P/lexicon_interactive_text/test/german_test.dart`, `P/lexicon_sdk/test/german_test.dart` |
+| 3.3 separable verb before the stem | complete | `property_german_test.dart` (DE2), `german_test.dart` in both packages |
+| 3.4 search ranking unchanged | complete | No change to `lexicon_search`; its tests pass unchanged |
+| 4.1-4.4 translations by language, indirect through English, at read time | complete | `P/lexicon_data/test/pivot_translations_test.dart` (DE3), `P/lexicon_sdk/test/german_test.dart` |
+| 4.5 Reference_Client groups and marks | complete | `P/reference_client/test/german_client_test.dart` |
+| 5.1-5.2, 6.2 packs, sizes, latency, en/vi comparison | blocked | Trial `C:\Users\Dienv\lkp-data\trial-2026.12.14.ps1` not run yet |
+| 6.1, 6.3 property tests, additive API, docs | complete | DE1 200 runs, DE2 200, DE3 150; ADR 0012, `docs/data-import-pipeline.md`, `docs/data-sources-and-licensing.md`, `docs/data-architecture.md`, `docs/sdk-design.md`, `docs/interactive-lookup.md`, CHANGELOG |
+
 ## Open gaps
 
 1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).

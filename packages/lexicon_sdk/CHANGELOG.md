@@ -7,6 +7,25 @@ lockstep with the SDK.
 ## Unreleased
 
 ### Added
+- German (ADR 0012):
+  - German packs get `GermanStrategy`. Lookup returns the parts of an unknown compound
+    (`LookupMatchKind.compoundPart`, `LookupResult.compound` with `CompoundSplit`) and the
+    separable verb of a split verb first (`LookupMatchKind.separableVerb`).
+  - `SdkKnowledge.getTranslationsByLanguage(lexemeId, senseId:, languages:, includeIndirect:)`
+    returns `TranslationEntry` values grouped by language, with indirect translations through
+    English (`isIndirect`, `viaSense`, `viaTranslation`) computed at read time.
+  - `lexicon_interactive_text`: `CompoundSplitter`, `resolveSeparableVerb`,
+    `germanSeparableParticles`, `germanClauseOpeners`, `CompoundLookupSupport` and
+    `DefaultLookupEngine(compoundSupport:)`; `registerBuiltInStrategies(germanLookup:)`.
+  - `lexicon_data`: `PivotTranslations`, `TranslationEntry`, `TranslationsWithTarget`;
+    `KnowledgePackSet.singleWordLemmas` and `translationsWithTarget` (also on
+    `KnowledgeRepositories`); `writeGermanSampleRelease` and `GermanSample` in
+    `pack_testing.dart` and `package:lexicon_sdk/testing.dart`.
+  - `import_pipeline`: Kaikki options `splitTranslationLists` and `linkBySenseIndex`;
+    `readCuratedList` options `listSeparator`, `stripPrefixes` and `cleanup`;
+    `tool/compare_packs.dart`.
+  - **Possibly breaking:** an exhaustive `switch` over `LookupMatchKind` needs cases for the
+    two new values.
 - Private user dictionary (ADR 0011):
   - `LexiconSdk.userDictionary` (`SdkUserDictionary`): create, edit and delete entries, senses,
     translations and examples; add a sense to a dataset Lexeme or a translation to a dataset

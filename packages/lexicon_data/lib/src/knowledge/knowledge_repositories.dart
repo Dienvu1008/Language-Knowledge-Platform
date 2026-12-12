@@ -133,6 +133,45 @@ final class KnowledgeRepositories {
         ]).get();
     return [for (final r in rows) r.read<String>('lemma')];
   }
+
+  /// Distinct single-word lemmas of [language] with at least [minLength]
+  /// characters, for the German compound splitter (german-language D4).
+  Future<List<String>> singleWordLemmas(LanguageCode language,
+      {int minLength = 1}) async {
+    final rows = await _db.customSelect(
+        'SELECT DISTINCT lemma FROM lexeme WHERE language_code = ? '
+        "AND instr(lemma, ' ') = 0 AND length(lemma) >= ?",
+        variables: [Variable(language.tag), Variable(minLength)]).get();
+    return [for (final r in rows) r.read<String>('lemma')];
+  }
+
+  /// Sense-level translations of [sourceLanguage] senses whose target text
+  /// is exactly [targetText] in [targetLanguage] ("house" → "Haus"), for
+  /// indirect translations (german-language D7). Candidates come from
+  /// `translation_fts`; at most [limit], ordered by stable id.
+  Future<List<Translation>> translationsWithTarget(
+      String targetText, LanguageCode targetLanguage,
+      {required LanguageCode sourceLanguage, int limit = 200}) async {
+    final phrase = targetText.trim();
+    if (!RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(phrase)) {
+      return const [];
+    }
+    final match = 'target_text:"${phrase.replaceAll('"', '""')}"';
+    final rows = await _query(
+        _db,
+        'SELECT t.stable_id, t.word_sense_id, t.lexeme_id, t.sense_unknown, '
+        't.target_text, t.target_language_code, t.source_record_id '
+        'FROM (SELECT stable_id FROM translation_fts '
+        'WHERE translation_fts MATCH ? LIMIT 5000) m '
+        'JOIN translation t ON t.stable_id = m.stable_id '
+        'JOIN word_sense ws ON ws.stable_id = t.word_sense_id '
+        'JOIN lexeme l ON l.stable_id = ws.lexeme_id '
+        'WHERE t.sense_unknown = 0 AND t.target_text = ? '
+        'AND t.target_language_code = ? AND l.language_code = ? '
+        'ORDER BY t.stable_id LIMIT ?',
+        [match, phrase, targetLanguage.tag, sourceLanguage.tag, limit]);
+    return rows.map(_TranslationRepositoryImpl._mapRow).toList();
+  }
 }
 
 /// An `example_sentence` row with the smallest lexeme linked to it in one
@@ -400,7 +439,9 @@ final class _TranslationRepositoryImpl implements TranslationRepository {
   static const _cols = 'stable_id, word_sense_id, lexeme_id, sense_unknown, '
       'target_text, target_language_code, source_record_id';
 
-  Translation _map(QueryRow r) => Translation(
+  Translation _map(QueryRow r) => _mapRow(r);
+
+  static Translation _mapRow(QueryRow r) => Translation(
         id: _id(r, 'stable_id'),
         wordSenseId: _idOrNull(r, 'word_sense_id'),
         // Sense-level rows may also carry a lexeme_id; the entity links to

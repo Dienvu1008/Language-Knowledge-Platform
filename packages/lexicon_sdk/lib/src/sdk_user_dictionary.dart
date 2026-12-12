@@ -31,10 +31,12 @@ final class SdkUserDictionary {
     return guardResult<T>(_logger, _cap, () => op(s));
   }
 
-  /// Lets tap-to-look-up see a multiword headword at once (D7).
+  /// Lets tap-to-look-up see a multiword headword at once (D7), and a German
+  /// single-word entry as a compound part (german-language D4).
   Future<void> _multiword(LanguageCode language, Iterable<String> lemmas) async {
     final hook = _onMultiwordChange;
-    if (hook != null && lemmas.any((l) => l.contains(' '))) {
+    if (hook != null &&
+        (language.language == 'de' || lemmas.any((l) => l.contains(' ')))) {
       await hook(language);
     }
   }

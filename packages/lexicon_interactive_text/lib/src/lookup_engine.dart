@@ -1,5 +1,6 @@
 import 'package:lexicon_core/lexicon_core.dart';
 
+import 'german.dart';
 import 'stop_words.dart';
 
 /// A lookup-able span of text (Requirement 6.1): surface text, character
@@ -72,7 +73,33 @@ final class LookupContext {
 }
 
 /// How a candidate was matched, in resolution order (Requirement 6.4, 6.6).
-enum LookupMatchKind { multiword, exactLemma, inflectedForm }
+///
+/// [separableVerb] and [compoundPart] are German only (german-language
+/// Requirement 3.2, 3.3).
+enum LookupMatchKind {
+  multiword,
+  exactLemma,
+  inflectedForm,
+  separableVerb,
+  compoundPart,
+}
+
+/// What a [DefaultLookupEngine] needs for compound splitting and separable
+/// verbs in one language (german-language D4 to D6). [isWord] answers for an
+/// exact single-word lemma of the installed packs and the user dictionary;
+/// [frequency] breaks ties between compound splits.
+final class CompoundLookupSupport {
+  CompoundLookupSupport({
+    required this.isWord,
+    this.frequency,
+    this.separableParticles = germanSeparableParticles,
+  }) : splitter = CompoundSplitter(isWord: isWord, frequency: frequency);
+
+  final bool Function(String word) isWord;
+  final double Function(String word)? frequency;
+  final Set<String> separableParticles;
+  final CompoundSplitter splitter;
+}
 
 /// One matching Lexeme with its senses ordered by relevance to the context.
 final class LookupCandidate {
@@ -99,10 +126,14 @@ final class LookupResult {
     required this.context,
     required List<LookupCandidate> candidates,
     required this.isAmbiguous,
+    this.compound,
   }) : candidates = List.unmodifiable(candidates);
 
   final Token token;
   final LookupContext context;
+
+  /// The split of [token] when the candidates are its compound parts.
+  final CompoundSplit? compound;
 
   /// Candidates ordered: multiword first, then by context relevance.
   final List<LookupCandidate> candidates;
@@ -130,12 +161,17 @@ final class DefaultLookupEngine implements LookupEngine {
     required LexemeRepository lexemes,
     required WordSenseRepository senses,
     Map<String, Set<String>> stopWords = defaultStopWords,
+    Map<String, CompoundLookupSupport> compoundSupport = const {},
   })  : _strategies = strategies,
         _lexemes = lexemes,
         _senses = senses,
-        _stopWords = {for (final s in stopWords.values) ...s};
+        _stopWords = {for (final s in stopWords.values) ...s},
+        _compound = compoundSupport;
 
   final LanguageStrategyRegistry _strategies;
+
+  /// Compound and separable-verb support by primary language subtag.
+  final Map<String, CompoundLookupSupport> _compound;
 
   /// Function words of every configured language, ignored when scoring
   /// senses against the surrounding text (glosses may be in a language other
@@ -223,13 +259,48 @@ final class DefaultLookupEngine implements LookupEngine {
       await add(forms, LookupMatchKind.inflectedForm);
     }
 
-    // Multiword entries stay first; the rest is ordered by relevance. When
+    // German only (german-language D5, D6): (4) the separable verb the token
+    // belongs to, (5) when nothing matched, the parts of a compound.
+    CompoundSplit? compound;
+    final support = _compound[sourceLanguage.language];
+    if (support != null) {
+      for (final verb in await _separableVerbs(
+          support, token, surroundingText, sourceLanguage)) {
+        await add(
+            await _lexemes.findByLemma(verb, languageCode: sourceLanguage),
+            LookupMatchKind.separableVerb);
+      }
+      if (found.isEmpty) {
+        final split = support.splitter.split(token.text);
+        if (split != null) {
+          for (final part in split.parts) {
+            await add(await byLemma(part), LookupMatchKind.compoundPart);
+          }
+          if (found.isNotEmpty) compound = split;
+        }
+      }
+    }
+
+    // Multiword entries stay first, then separable verbs (they come before
+    // the stem's own entry); the rest is ordered by relevance. When
     // the context does not decide, the lexeme with more senses comes first:
     // a word's common use usually has the most senses (the pronoun "tôi"
     // before the verb "tôi" "to temper"), while repository order is
     // effectively arbitrary. Remaining ties keep repository order.
+    // Compound parts keep the order of the word.
+    bool fixed(LookupCandidate c) =>
+        c.matchKind == LookupMatchKind.separableVerb ||
+        c.matchKind == LookupMatchKind.compoundPart;
     final indexed = [for (var i = 0; i < found.length; i++) (found[i], i)];
-    final tail = indexed.skip(multiwordCount).toList()
+    final separable = [
+      for (final c in found.skip(multiwordCount))
+        if (c.matchKind == LookupMatchKind.separableVerb) c,
+    ];
+    final parts = [
+      for (final c in found)
+        if (c.matchKind == LookupMatchKind.compoundPart) c,
+    ];
+    final tail = indexed.skip(multiwordCount).where((t) => !fixed(t.$1)).toList()
       ..sort((a, b) {
         if (b.$1.relevance != a.$1.relevance) {
           return b.$1.relevance.compareTo(a.$1.relevance);
@@ -237,7 +308,12 @@ final class DefaultLookupEngine implements LookupEngine {
         final bySenses = b.$1.senses.length.compareTo(a.$1.senses.length);
         return bySenses != 0 ? bySenses : a.$2.compareTo(b.$2);
       });
-    final ordered = [...found.take(multiwordCount), for (final t in tail) t.$1];
+    final ordered = [
+      ...found.take(multiwordCount),
+      ...separable,
+      for (final t in tail) t.$1,
+      ...parts,
+    ];
 
     final senseCount = ordered.fold<int>(0, (n, c) => n + c.senses.length);
     return LookupResult(
@@ -245,6 +321,66 @@ final class DefaultLookupEngine implements LookupEngine {
       context: context,
       candidates: ordered,
       isAmbiguous: ordered.length > 1 || senseCount > 1,
+      compound: compound,
+    );
+  }
+
+  /// Words around the token considered for a separable verb.
+  static const int _clauseWindow = 12;
+
+  /// Separable verbs the token belongs to in [surroundingText] (D6).
+  Future<List<String>> _separableVerbs(CompoundLookupSupport support,
+      Token token, String surroundingText, LanguageCode language) async {
+    final words = _wordRe.allMatches(surroundingText).toList();
+    var index = words.indexWhere(
+        (m) => m.start == token.start && m.group(0) == token.text);
+    if (index < 0) index = words.indexWhere((m) => m.group(0) == token.text);
+    if (index < 0) return const [];
+    final lo = index - _clauseWindow < 0 ? 0 : index - _clauseWindow;
+    final hi = index + _clauseWindow + 1 > words.length
+        ? words.length
+        : index + _clauseWindow + 1;
+    final window = words.sublist(lo, hi);
+    final tokens = [for (final m in window) m.group(0)!];
+    final breaks = <int>{
+      for (var i = 0; i < window.length - 1; i++)
+        if (surroundingText
+            .substring(window[i].end, window[i + 1].start)
+            .trim()
+            .isNotEmpty)
+          i,
+    };
+    final at = index - lo;
+    // Verb lemmas are needed for every word of the clause when the token is
+    // a particle, else only for the token itself.
+    final isParticle =
+        support.separableParticles.contains(tokens[at].toLowerCase());
+    final lemmas = <String, Set<String>>{};
+    for (var i = 0; i < tokens.length; i++) {
+      if (!isParticle && i != at) continue;
+      final w = tokens[i];
+      if (lemmas.containsKey(w)) continue;
+      final lower = w.toLowerCase();
+      final lexemes = [
+        ...await _lexemes.findByForm(w, languageCode: language),
+        ...await _lexemes.findByLemma(w, languageCode: language),
+        if (lower != w) ...[
+          ...await _lexemes.findByForm(lower, languageCode: language),
+          ...await _lexemes.findByLemma(lower, languageCode: language),
+        ],
+      ];
+      lemmas[w] = {
+        for (final lx in lexemes)
+          if (lx.partOfSpeech == 'verb') lx.lemma.toLowerCase(),
+      };
+    }
+    return resolveSeparableVerb(
+      tokens: tokens,
+      breaks: breaks,
+      index: at,
+      verbLemmas: (w) => lemmas[w] ?? const {},
+      isWord: support.isWord,
+      particles: support.separableParticles,
     );
   }
 
