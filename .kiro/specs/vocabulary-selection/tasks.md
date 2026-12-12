@@ -46,20 +46,25 @@ Implementation notes:
   - [x] 5.1 `MultiPackSearchEngine` languages, `openPacks` wiring, property test VS5
     - _Requirements: 6.1_
 
-- [ ] 6. Attribution storage decision
-  - [ ] 6.1 After task 8.2, apply D9: record "not needed" or implement format 4 with its own tests
+- [x] 6. Attribution storage decision
+  - [x] 6.1 After task 8.2, apply D9: record "not needed" or implement format 4 with its own tests
+    - Source records took 37.4% of en-core, so format 4 is implemented (`source_attribution`,
+      `pack_attribution_test.dart`, shared texts in the LP property fixtures).
     - _Requirements: 5.3, 5.4_
 
-- [ ] 7. Documentation
-  - [ ] 7.1 ADR 0010; import pipeline, sources and licensing, data architecture; CHANGELOG
+- [x] 7. Documentation
+  - [x] 7.1 ADR 0010; import pipeline, sources and licensing, data architecture; CHANGELOG
     - _Requirements: 1.3, 7.4_
 
 - [ ] 8. Trial
-  - [ ] 8.1 Download and record the inputs (wordfreq, NGSL lists) with their licenses
+  - [x] 8.1 Download and record the inputs (wordfreq, NGSL lists) with their licenses
     - _Requirements: 1.1, 1.3_
-  - [ ] 8.2 Rebuild as 2026.12.12; select en and vi; split; size report; split check; spot check and Vietnamese timing
+  - [x] 8.2 Rebuild as 2026.12.12; select en and vi; split; size report; split check; spot check and Vietnamese timing
+    - The first run led to the approved tuning (phrases, proper nouns, tie-break) and to
+      format 4; the second to "fewer parts first" and the `vulgar`/`offensive` demotion; one
+      run was mixed with a concurrent one and discarded; the 2026-12-12 run is the recorded one.
     - _Requirements: 6.2, 7.3_
-  - [ ] 8.3 Record evidence in `docs/implementation-status.md` with a CI run link
+  - [x] 8.3 Record evidence in `docs/implementation-status.md` with a CI run link
     - _Requirements: 7.3_
 
-- [ ] 9. Checkpoint: full suite passes locally and in CI
+- [x] 9. Checkpoint: full suite passes locally and in CI

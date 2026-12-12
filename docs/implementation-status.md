@@ -341,6 +341,64 @@ Trial on release 2026.12.10 (Windows, 2026-12-11, `C:\Users\Dienv\lkp-data\split
 - `import_pipeline/tool/split_check.dart`: every table has 0 missing and 0 extra rows. 179,690 source records of the full release are referenced by no row (41,576 `kaikki-enwiktionary`, 138,114 `kaikki-viwiktionary`) and are, by design, in no pack. Check time 908 s.
 - `lexicon_sdk/tool/pack_spot_check.dart`: search, entries, senses, translations, examples and sentence translations for 8 English and Vietnamese words are the same on the full file and on the two packs. Opening took 3.5 s (full) and 3.2 s (packs). Vietnamese lookups were up to 2.5 times slower over the packs (602 to 887 ms against 241 to 392 ms); to look at in the size-reduction step.
 
+### Vocabulary selection (`.kiro/specs/vocabulary-selection/`, ADR 0010)
+
+Tasks 1 to 8 are done. Code in `de8184e`, `de88293` and the commit that records this trial. [CI run #23](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48757687163) on `de88293`: `full-suite` and `phase-gate` succeeded.
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 1.1-1.3 inputs, licenses, NC/ND rejected, sources in manifests | complete | `P/import_pipeline/test/selection_test.dart`; `docs/data-sources-and-licensing.md` |
+| 2.1-2.7 scores, curated lists, tiers, determinism | complete | `selection_test.dart`, `P/import_pipeline/test/property_selection_test.dart` (VS1, VS2) |
+| 3.1-3.5 tier `none`, split against a selection | complete | `P/lexicon_data/test/property_pack_split_test.dart` (VS3), `selection_test.dart`; trial below |
+| 4.1-4.6 forms and form-of links | complete | `P/import_pipeline/test/forms_test.dart`, `property_forms_test.dart` (VS4) |
+| 5.1 unreferenced source records not written | complete | `deleteUnreferencedSourceRecords`; trial: 179,690 dropped at build, 0 left in 2026.12.12 |
+| 5.2 size report | complete | `P/import_pipeline/tool/size_report.dart`; trial below |
+| 5.3-5.4 attribution once per source (format 4), provenance complete | complete | `P/lexicon_data/test/pack_attribution_test.dart`, LP1 and LP4 with shared texts; trial below |
+| 6.1 search skips other languages | complete | `P/lexicon_search/test/property_multi_pack_search_test.dart` (VS5) |
+| 6.2 Vietnamese lookups over packs | complete | Trial below: 1.8 to 3.4 times faster than the full file |
+| 7.1-7.4 report, trial, docs | complete | ADR 0010, `docs/data-import-pipeline.md`, `docs/data-architecture.md`, CHANGELOG |
+
+Trial on release 2026.12.12 (Windows, 2026-12-12, `C:\Users\Dienv\lkp-data\trial-2026.12.12.ps1 -SkipBuild`, config [releases/2026.12.12.selection.json](releases/2026.12.12.selection.json)):
+
+- **Build** (earlier the same day): 48 min 36 s; 1,563,456 lexemes, 887,560 lexeme forms, 5,113,551 source records (179,690 unreferenced ones no longer written); SHA-256 `a8cbc257…6b7`.
+- **Selection** (4 min 35 s). Coverage is measured on odd-id Tatoeba sentences (D8):
+
+  | | Words | Core words / lexemes | Ext words / lexemes | Coverage core | Coverage core + ext |
+  |---|---|---|---|---|---|
+  | en | 1,414,217 | 20,000 / 33,404 | 80,000 / 98,924 | 90.39% | 95.98% |
+  | vi | 52,557 | 20,000 / 24,768 | 31,149 / 34,305 | 93.80% | 97.11% |
+
+  The last core Words in English are "cosy", "blacksmith", "recollection", "tranquil" (Score 3.38). The first run, before tuning, ended in Tatoeba phrases and place names (Brunswick, Omaha) with core Coverage 91.99%, partly from names such as "Tom". The Vietnamese core tail is a tie at 4.45 from the syllable signal (see ADR 0010).
+- **Packs** (split 3 min 45 s, format 4):
+
+  | | en-core | en-ext | vi-core | vi-ext |
+  |---|---|---|---|---|
+  | File size | 290,439,168 | 370,339,840 | 129,773,568 | 134,127,616 |
+  | gzip | 126,835,307 | 166,069,622 | 54,828,444 | 57,037,909 |
+  | Lexemes | 33,404 | 98,924 | 24,768 | 34,305 |
+  | Senses | 158,878 | 220,914 | 48,069 | 49,059 |
+  | Example sentences | 173,232 | 150,630 | 47,910 | 23,739 |
+  | Source records | 464,448 | 547,204 | 245,648 | 259,981 |
+  | `source_record` share | 22.1% | 20.2% | 26.5% | 26.6% |
+
+  In the first run (format 3, before tuning) en-core was 326 MiB with 37.4% in `source_record`, and vi-core 159 MiB with 43.0%. Format 4 makes the files 15 to 23% smaller; gzip sizes stay about the same, because gzip already compressed the repeated text.
+- **Lossless.** `split_check --selection`: every table 0 missing and 0 extra (8 min 13 s).
+- **Deterministic.** Two runs gave the same SHA-256 for all four packs (en-core `a5059c4a…`).
+- **Spot check** (`lexicon_sdk/tool/pack_spot_check.dart`, 8 words). Opening took 3.9 s (full file) and 0.8 s (4 packs). Entries, senses, translations, examples and sentence translations are the same over the packs for every word. Exact hits are the same, except one folded match for "set" whose lexeme is not selected. Prefix hits differ by design, since unselected Words are in no pack.
+
+  | Word | Full | Packs |
+  |---|---|---|
+  | house | 822 ms | 363 ms |
+  | run | 624 ms | 331 ms |
+  | look up | 68 ms | 136 ms |
+  | set | 530 ms | 272 ms |
+  | nhà | 606 ms | 288 ms |
+  | xe đạp | 124 ms | 36 ms |
+  | người | 485 ms | 266 ms |
+  | chạy | 270 ms | 107 ms |
+
+  "look up" was 42 to 61 ms over the packs in the two earlier runs, so the 136 ms is noise of a single measurement.
+
 ## Open gaps
 
 1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).
