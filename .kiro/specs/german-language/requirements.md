@@ -119,8 +119,11 @@ translation of a German word together.
 1. German SHALL be split into `de-core` and `de-ext` packs, format 4, lossless against the
    selected release.
 2. THE trial SHALL report sizes, gzip sizes, lookup latency and Coverage for German, and SHALL
-   confirm that English and Vietnamese packs are unchanged by content (only the release version
-   differs).
+   confirm that the dictionary records of the English and Vietnamese packs (lexemes, forms,
+   senses, translations, pronunciations) lose no row and gain only rows that involve German;
+   example sentences may be chosen again by the linker's ranking. (Revised with the user's
+   approval, 2026-12-14: indirect translations need the English translations into German in the
+   English packs.)
 
 ### Requirement 6: Quality and documentation
 

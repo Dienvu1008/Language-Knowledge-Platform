@@ -52,6 +52,7 @@ final class PivotTranslations {
     required TranslationRepository translations,
     LanguageCode? pivot,
     this.maxSenses = 5,
+    this.stopWords = const {},
   })  : _withTarget = withTarget,
         _lexemes = lexemes,
         _senses = senses,
@@ -64,6 +65,10 @@ final class PivotTranslations {
   final TranslationRepository _translations;
   final LanguageCode pivot;
   final int maxSenses;
+
+  /// Function words of the pivot language, left out when pivot senses are
+  /// ordered by the words they share with the lexeme's own definitions.
+  final Set<String> stopWords;
 
   /// Translations of [lexeme] (or of its sense [senseId]) grouped by
   /// language, in the order of [languages]; with no [languages], every
@@ -99,7 +104,12 @@ final class PivotTranslations {
           if (l != pivot && l != lexeme.languageCode && byLanguage[l] == null) l,
     ];
     if (missing.isNotEmpty) {
-      final via = await _pivotSenses(lexeme);
+      final via = await _pivotSenses(lexeme, [
+        for (final s in senses)
+          if ((senseId == null || s.id == senseId) &&
+              s.definitionLanguageCode == pivot)
+            s.definitionText,
+      ]);
       for (final l in missing) {
         final out = <TranslationEntry>[];
         final seen = <String>{};
@@ -129,7 +139,8 @@ final class PivotTranslations {
 
   /// Pivot senses of the same part of speech translating into the lemma of
   /// [lexeme], each with that translation, in translation id order.
-  Future<List<(WordSense, Translation)>> _pivotSenses(Lexeme lexeme) async {
+  Future<List<(WordSense, Translation)>> _pivotSenses(
+      Lexeme lexeme, List<String> context_) async {
     final links = await _withTarget(lexeme.lemma, lexeme.languageCode,
         sourceLanguage: pivot);
     final same = <(WordSense, Translation)>[];
@@ -151,6 +162,24 @@ final class PivotTranslations {
       if (owner.partOfSpeech != lexeme.partOfSpeech) continue;
       same.add((sense, t));
     }
-    return same;
+    // Closest meaning first: pivot senses sharing more content words with
+    // the lexeme's own definitions in the pivot language ("to call by
+    // telephone" for "anrufen" before "to call out"); ties keep
+    // translation id order.
+    final context = _words(context_);
+    if (context.isEmpty) return same;
+    final scored = [
+      for (final (i, p) in same.indexed)
+        (p, _words([p.$1.definitionText]).intersection(context).length, i),
+    ]..sort((a, b) => b.$2 != a.$2 ? b.$2.compareTo(a.$2) : a.$3.compareTo(b.$3));
+    return [for (final s in scored) s.$1];
   }
+
+  static final RegExp _word = RegExp(r'[\p{L}\p{N}]+', unicode: true);
+
+  Set<String> _words(Iterable<String> texts) => {
+        for (final t in texts)
+          for (final m in _word.allMatches(t.toLowerCase()))
+            if (!stopWords.contains(m.group(0))) m.group(0)!,
+      };
 }

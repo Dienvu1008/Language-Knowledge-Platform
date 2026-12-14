@@ -42,13 +42,15 @@ D1 to D10 in `design.md` approved by the user on 2026-12-12.
   - [x] 4.2 Reference_Client: grouped translations, Display_Languages, indirect marks; widget tests
     - _Requirements: 4.5_
 
-- [ ] 5. Trial
-  - [ ] 5.1 Download dumps and wordfreq `large_de`; build 2026.12.14; select; split into six packs
+- [x] 5. Trial
+  - [x] 5.1 Download dumps and wordfreq `large_de`; build 2026.12.14; select; split into six packs
+    - Two runs; the first one's findings were fixed (ADR 0012), results in
+      `docs/implementation-status.md`
     - _Requirements: 5.1_
-  - [ ] 5.2 Size report, split check, spot check, German latency, en/vi comparison with 2026.12.12
+  - [x] 5.2 Size report, split check, spot check, German latency, en/vi comparison with 2026.12.12
     - _Requirements: 5.2, 6.2_
 
 - [x] 6. Documentation: ADR 0012; pipeline, sources and licensing, architecture, SDK docs; CHANGELOG
   - _Requirements: 6.3_
 
-- [ ] 7. Checkpoint: full suite passes locally and in CI; evidence in `docs/implementation-status.md`
+- [x] 7. Checkpoint: full suite passes locally and in CI; evidence in `docs/implementation-status.md`

@@ -29,7 +29,8 @@ lockstep with the SDK.
     sentence and ranks sentences with more translation languages first (`LinkStats.keptTranslations`,
     `ExampleLinker(onStep:)`); `LemmaKeyFilter` skips lookups of n-grams that match nothing
     (same links, about 90% fewer queries); German stop words, applied per language;
-    indirect translations only through the same part of speech; publish step timings
+    indirect translations only through the same part of speech, closest English sense first
+    (`PivotTranslations(stopWords:)`); `tool/diff_rows.dart`; publish step timings
     (`StreamingImportPipeline(onPublishStep:)`, `tool/publish_probe.dart`).
   - **Possibly breaking:** an exhaustive `switch` over `LookupMatchKind` needs cases for the
     two new values.

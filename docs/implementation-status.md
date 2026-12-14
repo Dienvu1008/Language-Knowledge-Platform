@@ -418,12 +418,12 @@ Tasks 1 to 10 are done. Code in `97570fa`; [CI run #26](https://github.com/Dienv
 
 ### German (`.kiro/specs/german-language/`, ADR 0012)
 
-Tasks 1 to 4 and 6 are done; the trial (task 5) is pending. Verified locally on 2026-12-12: analyze clean in `import_pipeline`, `lexicon_data`, `lexicon_interactive_text`, `lexicon_sdk` and `reference_client`; layering check passed; `lexicon_interactive_text` 74 tests, `lexicon_sdk` 32, `lexicon_data` 81 plus the new pivot tests, Reference_Client 13 widget tests.
+Tasks 1 to 7 are done. Code in `691e37e` and `4ab2a04` ([CI run #29](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48925947101) and [#30](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/49192414498): `full-suite` and `phase-gate` succeeded), plus the commit that records this trial.
 
 | Criteria | Status | Evidence |
 |---|---|---|
 | 1.1-1.4 two Wiktionaries, sense links, split lists, form-of | complete | `P/import_pipeline/test/german_wiktionary_test.dart`; merge by `mergeLexemes` (`lexeme_merge_test.dart`) |
-| 1.5 Tatoeba German | partial | Build config `docs/releases/2026.12.14.build.json`; confirmed by the trial |
+| 1.5 Tatoeba German | complete | Build config `docs/releases/2026.12.14.build.json`; trial below (de-core 229,289 example sentences, 137,133 sentence translations) |
 | 2.1-2.3 selection inputs, Deutsch im Blick deck | complete | `P/import_pipeline/test/selection_test.dart` ("a deck with several headwords per cell is cleaned"); licenses in `docs/data-sources-and-licensing.md` |
 | 3.1 German tokenizer | complete | `P/lexicon_sdk/test/german_test.dart` |
 | 3.2, 3.5 compound parts, deterministic, a Word is never split | complete | `P/lexicon_interactive_text/test/property_german_test.dart` (DE1), `P/lexicon_interactive_text/test/german_test.dart`, `P/lexicon_sdk/test/german_test.dart` |
@@ -431,8 +431,26 @@ Tasks 1 to 4 and 6 are done; the trial (task 5) is pending. Verified locally on 
 | 3.4 search ranking unchanged | complete | No change to `lexicon_search`; its tests pass unchanged |
 | 4.1-4.4 translations by language, indirect through English, at read time | complete | `P/lexicon_data/test/pivot_translations_test.dart` (DE3), `P/lexicon_sdk/test/german_test.dart` |
 | 4.5 Reference_Client groups and marks | complete | `P/reference_client/test/german_client_test.dart` |
-| 5.1-5.2, 6.2 packs, sizes, latency, en/vi comparison | partial | First trial (2026-12-12, `C:\Users\Dienv\lkp-data\trial-2026.12.14.ps1`): build 5 h 37 min, six packs LOSSLESS, German lookup p95 26.2 ms, Coverage de 94.12% / 97.18%. Its en/vi comparison found changed translation ids and lost sentence translations; fixed (ADR 0012) and to be confirmed by the second trial |
+| 5.1-5.2, 6.2 packs, sizes, latency, en/vi comparison | complete | Second trial below; 5.2 as revised with the user (2026-12-14) |
 | 6.1, 6.3 property tests, additive API, docs | complete | DE1 200 runs, DE2 200, DE3 150; ADR 0012, `docs/data-import-pipeline.md`, `docs/data-sources-and-licensing.md`, `docs/data-architecture.md`, `docs/sdk-design.md`, `docs/interactive-lookup.md`, CHANGELOG |
+
+Trials of release 2026.12.14 (Windows, `C:\Users\Dienv\lkp-data\trial-2026.12.14.ps1`). The first (2026-12-12) found changed translation ids and lost sentence translations in the English and Vietnamese packs, the astrology sense of "Haus" first and a wrong indirect translation for the place name "Haus"; the fixes are in ADR 0012. The second (2026-12-14):
+
+- **Build** 4 h 19 min (first trial 5 h 37 min): 2,655,557 lexemes, 5,953,372 senses, 1,726,883 example sentences, 438,018 sentence translations; SHA-256 `75d2352f…fe1f`. Longest publish steps: VACUUM 28 min, linking 990,185 corpus sentences 27 min (with `LemmaKeyFilter`), unreferenced source records 27 min.
+- **Selection**: de 1,068,017 Words, core 20,000 / 23,412 lexemes, ext 80,000 / 85,478; Coverage 94.12% (core), 97.18% (core + ext). en and vi as in 2026.12.12.
+- **Packs** (split 28 min, `split_check` LOSSLESS):
+
+  | | de-core | de-ext | en-core | en-ext | vi-core | vi-ext |
+  |---|---|---|---|---|---|---|
+  | File size | 306,487,296 | 481,067,008 | 403,709,952 | 439,259,136 | 132,243,456 | 134,152,192 |
+  | gzip | 131,770,505 | 215,764,340 | 173,687,164 | 196,704,490 | 55,840,198 | 57,056,071 |
+  | Lexemes | 23,412 | 85,478 | 33,404 | 98,924 | 24,768 | 34,305 |
+  | Example sentences | 229,289 | 242,261 | 280,368 | 198,886 | 51,030 | 23,757 |
+  | Sentence translations | 137,133 | 50,151 | 148,974 | 61,635 | 16,278 | 2,514 |
+
+  en-core grew from 290 MB (2026.12.12) with about 110,000 English sentences paired with German or kept as translations; the user accepted the size.
+- **en/vi against 2026.12.12** (`tool/compare_packs.dart`): lexemes, forms, senses, translations and pronunciations lose no row; the English packs gain 55,900 and 54,308 translations into German. Example sentences were chosen again: en-core 2,726 removed and 109,862 added, vi-core 229 and 3,349; vi-core has 16,278 sentence translations (2026.12.12: about 10,700). The "removed" source records differ only in `dataset_version` (`tatoeba-2026-12-05` → `tatoeba-2026-12-12`; `tool/diff_rows.dart`).
+- **German spot check** (`lexicon_sdk/tool/german_spot_check.dart`): "Straßenbahnhaltestelle" → Straßenbahn + Haltestelle; "rufe" and "an" in "Ich rufe dich morgen an" → anrufen first; "fängt … an" → anfangen; "an" in "Ich denke an dich" stays a preposition; "Haus" in "Das Haus ist alt." → "house, building" first, the place name "Haus" gets no indirect translation; indirect Vietnamese for Arbeitszimmer (văn phòng), Straßenbahn (tàu điện), Haltestelle (trạm xe buýt). Lookup p95 33.2 ms over 160 lookups (budget 50 ms); translations by language p95 49.0 ms.
 
 ## Open gaps
 

@@ -1,6 +1,8 @@
 import 'package:lexicon_core/lexicon_core.dart';
 import 'package:lexicon_data/lexicon_data.dart'
     show PivotTranslations, TranslationEntry, TranslationsWithTarget;
+import 'package:lexicon_interactive_text/lexicon_interactive_text.dart'
+    show defaultStopWords;
 
 import 'capability.dart';
 
@@ -123,6 +125,7 @@ final class SdkKnowledge {
         lexemes: r.lexemes,
         senses: r.wordSenses,
         translations: r.translations,
+        stopWords: defaultStopWords['en'] ?? const {},
       );
       return Success<List<TranslationEntry>, LkpError>(
           await pivot.translationsOf(lexeme,

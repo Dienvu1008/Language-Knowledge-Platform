@@ -188,6 +188,59 @@ void main() {
       expect(r.first.viaTranslation, same(link));
     });
 
+    test('the English sense closest to the German definitions comes first',
+        () async {
+      final v = World();
+      final call = v.lexeme('call', en, 'verb');
+      final shout = v.sense(call); // "sense of call"; replaced below
+      final phone = v.sense(call);
+      v.senses
+        ..remove(shout)
+        ..remove(phone)
+        ..addAll([
+          WordSense(
+              id: shout.id,
+              lexemeId: call.id,
+              definitionText: 'To shout out loudly.',
+              definitionLanguageCode: en,
+              senseOrder: 0,
+              sourceRecordId: src),
+          WordSense(
+              id: phone.id,
+              lexemeId: call.id,
+              definitionText: 'To contact by telephone.',
+              definitionLanguageCode: en,
+              senseOrder: 1,
+              sourceRecordId: src),
+        ]);
+      v.translate(shout, 'anrufen', de);
+      v.translate(shout, 'kêu', vi);
+      v.translate(phone, 'anrufen', de);
+      v.translate(phone, 'gọi điện', vi);
+      final anrufen = v.lexeme('anrufen', de, 'verb');
+      v.senses.add(WordSense(
+          id: StableId('s-anrufen'),
+          lexemeId: anrufen.id,
+          definitionText: 'to call, to ring (by telephone)',
+          definitionLanguageCode: en,
+          senseOrder: 0,
+          sourceRecordId: src));
+      final p = PivotTranslations(
+          withTarget: v.withTarget,
+          lexemes: _Lexemes(v),
+          senses: _Senses(v),
+          translations: _Translations(v),
+          stopWords: const {'to', 'by'});
+      final r = await p.translationsOf(anrufen, languages: [vi]);
+      expect([for (final e in r) e.translation.targetText], ['gọi điện', 'kêu']);
+      // Without shared words, translation id order.
+      final plain = await v.pivot().translationsOf(
+          v.lexeme('anrufen', de, 'verb'),
+          languages: [vi]);
+      expect([for (final e in plain) e.translation.targetText],
+          ['kêu', 'gọi điện']);
+    });
+
     test('a sense of a single-sense lexeme gets them too, none without '
         'languages or when turned off', () async {
       expect(
