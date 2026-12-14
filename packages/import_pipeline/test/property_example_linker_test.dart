@@ -96,10 +96,21 @@ void main() {
         sentenceCap: cap);
     final db = openRelease(r.published);
     try {
-      final perLexeme = db.select(
-          'SELECT lexeme_id, count(*) FROM example_link GROUP BY lexeme_id');
+      final perLexeme = db.select('SELECT lexeme_id, count(*) FROM '
+          'example_link WHERE rank <= ? GROUP BY lexeme_id', [cap]);
       for (final row in perLexeme) {
         expect(row.columnAt(1) as int, lessThanOrEqualTo(cap));
+      }
+      // Links above the cap keep a translation of a capped sentence: one
+      // link per such sentence (german-language task 5).
+      final above = db.select('SELECT l.example_id, (SELECT count(*) FROM '
+          'example_link o WHERE o.example_id = l.example_id), EXISTS (SELECT '
+          '1 FROM example_translation t JOIN example_link k ON k.example_id = '
+          't.translation_example_id AND k.rank <= ? WHERE t.example_id = '
+          'l.example_id) FROM example_link l WHERE l.rank > ?', [cap, cap]);
+      for (final row in above) {
+        expect(row.columnAt(1), 1, reason: '${row.columnAt(0)}');
+        expect(row.columnAt(2), 1, reason: '${row.columnAt(0)}');
       }
       // The kept "house" sentences are the best ranked by the rule.
       final english = [
@@ -118,7 +129,8 @@ void main() {
           .select("SELECT e.sentence_text FROM example_link l "
               "JOIN example_sentence e ON e.stable_id = l.example_id "
               "JOIN lexeme x ON x.stable_id = l.lexeme_id "
-              "WHERE x.lemma = 'house' AND x.language_code = 'en'")
+              "WHERE x.lemma = 'house' AND x.language_code = 'en' "
+              'AND l.rank <= $cap')
           .map((r) => r.columnAt(0) as String)
           .toSet();
       final byId = {for (final s in rows) 's/${s.$1}': s.$3};

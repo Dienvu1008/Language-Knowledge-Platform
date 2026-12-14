@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:lexicon_core/lexicon_core.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
@@ -9,6 +11,7 @@ final class LinkStats {
     required this.droppedSentences,
     required this.links,
     required this.translations,
+    this.keptTranslations = 0,
   });
 
   final int corpusSentences;
@@ -16,6 +19,10 @@ final class LinkStats {
   final int droppedSentences;
   final int links;
   final int translations;
+
+  /// Sentences linked above the cap because they translate a linked
+  /// sentence.
+  final int keptTranslations;
 }
 
 /// One match found in a sentence: [length] tokens starting at [start],
@@ -86,6 +93,7 @@ final class ExampleLinker {
     this.sentenceCap = 5,
     this.maxNgram = 6,
     this.tokenizer = const DefaultUnicodeStrategy(),
+    this.onStep,
   }) {
     if (sentenceCap < 1) {
       throw ArgumentError.value(sentenceCap, 'sentenceCap', 'must be at least 1');
@@ -98,6 +106,9 @@ final class ExampleLinker {
   final int sentenceCap;
   final int maxNgram;
   final LanguageStrategy tokenizer;
+
+  /// Called at the end of each step with its name (build diagnostics).
+  final void Function(String step)? onStep;
 
   /// Creates the empty `temp.corpus` table that publishers fill.
   static void createCorpusTable(sqlite.Database db) {
@@ -149,6 +160,38 @@ final class ExampleLinker {
     }
     db.execute('CREATE INDEX temp.idx_lexeme_ci ON lexeme_ci '
         '(language_code, lemma_lc, stable_id)');
+    onStep?.call('linker: lowercased lemmas');
+    // Every text a lookup can find: lemmas, lowercased lemmas and forms.
+    // Lookups of other texts return nothing without a query, which leaves
+    // the links unchanged and saves most of the linking time.
+    final keys = LemmaKeyFilter();
+    final scanKeys = db.prepare('SELECT lemma FROM main.lexeme '
+        'WHERE language_code = ?');
+    // Forms are added for every corpus language: a sequential scan instead
+    // of a join per form; a form of another language only costs a query.
+    final scanForms = db.prepare('SELECT form_text FROM main.lexeme_form');
+    try {
+      for (final lang in languages) {
+        final c = scanKeys.selectCursor([lang]);
+        while (c.moveNext()) {
+          final lemma = c.current.columnAt(0) as String;
+          keys.add(lang, lemma);
+          keys.add(lang, lemma.toLowerCase());
+        }
+      }
+      final f = scanForms.selectCursor();
+      while (f.moveNext()) {
+        final form = f.current.columnAt(0) as String;
+        for (final lang in languages) {
+          keys.add(lang, form);
+        }
+      }
+    } finally {
+      scanKeys.dispose();
+      scanForms.dispose();
+    }
+    keys.seal();
+    onStep?.call('linker: lookup filter (${keys.length} keys)');
 
     db.execute('CREATE TEMP TABLE candidate (lexeme_id TEXT NOT NULL, '
         'example_id TEXT NOT NULL, source_name TEXT NOT NULL, '
@@ -187,6 +230,8 @@ final class ExampleLinker {
           for (final t in tokenizer.tokenize(row.columnAt(1) as String)) t.text,
         ];
         List<String> lookup(String text, {required bool exact}) {
+          // Most n-grams match nothing; skip their queries.
+          if (!keys.mayContain(lang, text)) return const [];
           final hits = [
             for (final r in (exact ? exactStmt : ciStmt).select([lang, text]))
               r.columnAt(0) as String,
@@ -221,14 +266,58 @@ final class ExampleLinker {
       ciStmt.dispose();
       insCand.dispose();
     }
+    onStep?.call('linker: matching ${corpus.length} sentences');
 
+    // Translation languages per sentence: among sentences of the preferred
+    // length, those translated into more languages rank first, so that a
+    // new language does not push out sentences with translations into the
+    // others (german-language task 5).
+    db.execute('CREATE TEMP TABLE tr_langs (example_id TEXT NOT NULL '
+        'PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID');
+    db.execute('INSERT INTO temp.tr_langs SELECT t.example_id, '
+        'count(DISTINCT e.language_code) FROM main.example_translation t '
+        'JOIN main.example_sentence e ON e.stable_id = t.translation_example_id '
+        'WHERE t.example_id IN (SELECT example_id FROM temp.corpus) '
+        'GROUP BY t.example_id');
     db.execute('INSERT INTO main.example_link (example_id, lexeme_id, rank) '
-        'SELECT example_id, lexeme_id, rn FROM (SELECT example_id, lexeme_id, '
-        'row_number() OVER (PARTITION BY lexeme_id, source_name ORDER BY '
-        '(tokens BETWEEN 4 AND 20) DESC, tokens, corpus_order, example_id) '
-        'AS rn FROM temp.candidate) WHERE rn <= ? '
+        'SELECT example_id, lexeme_id, rn FROM (SELECT c.example_id, '
+        'c.lexeme_id, row_number() OVER (PARTITION BY c.lexeme_id, '
+        'c.source_name ORDER BY (c.tokens BETWEEN 4 AND 20) DESC, '
+        'coalesce(t.n, 0) DESC, c.tokens, c.corpus_order, c.example_id) '
+        'AS rn FROM temp.candidate c LEFT JOIN temp.tr_langs t '
+        'ON t.example_id = c.example_id) WHERE rn <= ? '
         'ORDER BY lexeme_id, example_id',
         [sentenceCap]);
+
+    // A sentence that translates a linked sentence is kept, so that the
+    // linked one keeps its translation: it gets one link, after the capped
+    // ones, to its candidate lexeme with the fewest links (german-language
+    // task 5). Such a lexeme already has [sentenceCap] links in that
+    // source, or the sentence would have one, so the rank is above the cap.
+    db.execute('CREATE INDEX temp.idx_candidate_example ON candidate '
+        '(example_id, lexeme_id)');
+    db.execute('CREATE TEMP TABLE rescue AS SELECT example_id, lexeme_id, '
+        'load + row_number() OVER (PARTITION BY lexeme_id ORDER BY '
+        'example_id) AS rank FROM (SELECT c.example_id, c.lexeme_id, '
+        '(SELECT count(*) FROM main.example_link l WHERE l.lexeme_id = '
+        'c.lexeme_id) AS load, row_number() OVER (PARTITION BY c.example_id '
+        'ORDER BY (SELECT count(*) FROM main.example_link l WHERE '
+        'l.lexeme_id = c.lexeme_id), c.lexeme_id) AS pick '
+        'FROM temp.candidate c WHERE NOT EXISTS (SELECT 1 FROM '
+        'main.example_link l WHERE l.example_id = c.example_id) AND '
+        'c.example_id IN (SELECT t.translation_example_id FROM '
+        'main.example_translation t JOIN main.example_link l ON l.example_id '
+        '= t.example_id UNION SELECT t.example_id FROM '
+        'main.example_translation t JOIN main.example_link l ON l.example_id '
+        '= t.translation_example_id)) WHERE pick = 1');
+    final rescued =
+        db.select('SELECT count(*) FROM temp.rescue').first.columnAt(0) as int;
+    db.execute('INSERT INTO main.example_link (example_id, lexeme_id, rank) '
+        'SELECT example_id, lexeme_id, rank FROM temp.rescue '
+        'ORDER BY lexeme_id, example_id');
+    db.execute('DROP TABLE temp.rescue');
+    db.execute('DROP TABLE temp.tr_langs');
+    onStep?.call('linker: ranking and links');
 
     const unlinked = 'SELECT c.example_id FROM temp.corpus c WHERE NOT EXISTS '
         '(SELECT 1 FROM main.example_link l WHERE l.example_id = c.example_id)';
@@ -243,6 +332,7 @@ final class ExampleLinker {
         '(SELECT stable_id FROM main.example_sentence) OR '
         'translation_example_id NOT IN (SELECT stable_id FROM '
         'main.example_sentence)');
+    onStep?.call('linker: dropping unlinked sentences');
 
     int count(String sql) => db.select(sql).first.columnAt(0) as int;
     final stats = LinkStats(
@@ -251,10 +341,73 @@ final class ExampleLinker {
       droppedSentences: dropped,
       links: count('SELECT count(*) FROM main.example_link'),
       translations: count('SELECT count(*) FROM main.example_translation'),
+      keptTranslations: rescued,
     );
     db.execute('DROP TABLE temp.candidate');
     db.execute('DROP TABLE temp.lexeme_ci');
     return stats;
+  }
+}
+
+/// A set of 64-bit hashes of (language, text) keys: [mayContain] is false
+/// only for a key that was never added (a hash collision just costs a
+/// query).
+final class LemmaKeyFilter {
+  Int64List _hashes = Int64List(1 << 16);
+  int _n = 0;
+
+  int get length => _n;
+
+  static int _hash(String lang, String text) {
+    // FNV-1a over the code units of "lang\u0000text" (64-bit, wrapping).
+    var h = 0xcbf29ce484222325;
+    void mix(int unit) {
+      h ^= unit;
+      h *= 0x100000001b3;
+    }
+
+    for (var i = 0; i < lang.length; i++) {
+      mix(lang.codeUnitAt(i));
+    }
+    mix(0);
+    for (var i = 0; i < text.length; i++) {
+      mix(text.codeUnitAt(i));
+    }
+    return h;
+  }
+
+  void add(String lang, String text) {
+    if (_n == _hashes.length) {
+      _hashes = Int64List(_n * 2)..setRange(0, _n, _hashes);
+    }
+    _hashes[_n++] = _hash(lang, text);
+  }
+
+  /// Sorts and removes duplicates; call once before [mayContain].
+  void seal() {
+    final sorted = Int64List.sublistView(_hashes, 0, _n)..sort();
+    var w = 0;
+    for (var i = 0; i < sorted.length; i++) {
+      if (w == 0 || sorted[i] != sorted[w - 1]) sorted[w++] = sorted[i];
+    }
+    _hashes = Int64List.fromList(Int64List.sublistView(sorted, 0, w));
+    _n = w;
+  }
+
+  bool mayContain(String lang, String text) {
+    final h = _hash(lang, text);
+    var lo = 0, hi = _n - 1;
+    while (lo <= hi) {
+      final mid = (lo + hi) >> 1;
+      final v = _hashes[mid];
+      if (v == h) return true;
+      if (v < h) {
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return false;
   }
 }
 

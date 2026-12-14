@@ -431,7 +431,7 @@ Tasks 1 to 4 and 6 are done; the trial (task 5) is pending. Verified locally on 
 | 3.4 search ranking unchanged | complete | No change to `lexicon_search`; its tests pass unchanged |
 | 4.1-4.4 translations by language, indirect through English, at read time | complete | `P/lexicon_data/test/pivot_translations_test.dart` (DE3), `P/lexicon_sdk/test/german_test.dart` |
 | 4.5 Reference_Client groups and marks | complete | `P/reference_client/test/german_client_test.dart` |
-| 5.1-5.2, 6.2 packs, sizes, latency, en/vi comparison | blocked | Trial `C:\Users\Dienv\lkp-data\trial-2026.12.14.ps1` not run yet |
+| 5.1-5.2, 6.2 packs, sizes, latency, en/vi comparison | partial | First trial (2026-12-12, `C:\Users\Dienv\lkp-data\trial-2026.12.14.ps1`): build 5 h 37 min, six packs LOSSLESS, German lookup p95 26.2 ms, Coverage de 94.12% / 97.18%. Its en/vi comparison found changed translation ids and lost sentence translations; fixed (ADR 0012) and to be confirmed by the second trial |
 | 6.1, 6.3 property tests, additive API, docs | complete | DE1 200 runs, DE2 200, DE3 150; ADR 0012, `docs/data-import-pipeline.md`, `docs/data-sources-and-licensing.md`, `docs/data-architecture.md`, `docs/sdk-design.md`, `docs/interactive-lookup.md`, CHANGELOG |
 
 ## Open gaps

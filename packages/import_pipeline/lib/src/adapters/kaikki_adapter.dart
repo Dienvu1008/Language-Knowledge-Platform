@@ -55,6 +55,7 @@ class KaikkiAdapter implements ImportAdapter {
     this.excludeHanLemmas = true,
     this.splitTranslationLists = false,
     this.linkBySenseIndex = false,
+    this.translationIndexLanguages,
   });
 
   /// Builds an adapter from the `options` object of a build config source:
@@ -81,6 +82,7 @@ class KaikkiAdapter implements ImportAdapter {
       splitTranslationLists:
           options['splitTranslationLists'] as bool? ?? false,
       linkBySenseIndex: options['linkBySenseIndex'] as bool? ?? false,
+      translationIndexLanguages: codes('translationIndexLanguages', null),
     );
   }
 
@@ -102,6 +104,15 @@ class KaikkiAdapter implements ImportAdapter {
   /// translation is attached to the numbered sense instead of the lexeme.
   /// Off by default so the other editions keep their records unchanged.
   final bool linkBySenseIndex;
+
+  /// Keeps translation Stable_Identifiers when target languages are added
+  /// (german-language task 5). Translation keys are `<lexeme>#t<n>`, with
+  /// `n` counting the entry's kept translations. With this set, only
+  /// translations into these languages are counted that way, so their keys
+  /// stay what they were before; any other language gets its own counter
+  /// (`<lexeme>#tde0`, `#tde1`, ...). Null: one counter for all (the
+  /// original scheme).
+  final Set<String>? translationIndexLanguages;
 
   static final RegExp _han = RegExp(r'\p{Script=Han}', unicode: true);
 
@@ -249,7 +260,7 @@ class KaikkiAdapter implements ImportAdapter {
 
     // Senses and their examples / translations.
     var order = 0;
-    var tIndex = 0;
+    final keys = _TranslationKeys(lexemeKey, translationIndexLanguages);
     var hanSenses = 0;
     final glossToSenseKey = <String, String>{};
     // The German Wiktionary numbers senses ("1", "2a") and points entry-level
@@ -302,10 +313,7 @@ class KaikkiAdapter implements ImportAdapter {
         e++;
       }
       for (final t in _list(s['translations'])) {
-        for (final r in _translations(t, lexemeKey, senseKey, lang, tIndex)) {
-          out.add(r);
-          tIndex++;
-        }
+        out.addAll(_translations(t, lexemeKey, senseKey, lang, keys));
       }
       order++;
     }
@@ -325,10 +333,7 @@ class KaikkiAdapter implements ImportAdapter {
             null => null,
           } ??
           (label == null ? null : glossToSenseKey[label]);
-      for (final r in _translations(t, lexemeKey, senseKey, lang, tIndex)) {
-        out.add(r);
-        tIndex++;
-      }
+      out.addAll(_translations(t, lexemeKey, senseKey, lang, keys));
     }
     return out;
   }
@@ -353,7 +358,7 @@ class KaikkiAdapter implements ImportAdapter {
   }
 
   List<RawRecord> _translations(Map<String, Object?> t, String lexemeKey,
-      String? senseKey, LanguageCode lang, int index) {
+      String? senseKey, LanguageCode lang, _TranslationKeys keys) {
     final target = _str(t['word']);
     final code = _str(t['lang_code']);
     if (target == null || code == null || _lang(code) == null) return const [];
@@ -366,7 +371,7 @@ class KaikkiAdapter implements ImportAdapter {
         if (seen.add(text))
           RawRecord(
             entityType: EntityTypes.translation,
-            sourceRecordKey: '$lexemeKey#t${index + seen.length - 1}',
+            sourceRecordKey: keys.next(code),
             languageCode: lang,
             fields: {
               // The model requires exactly one of the two links.
@@ -487,5 +492,24 @@ class KaikkiAdapter implements ImportAdapter {
       if (region != null) return region;
     }
     return null;
+  }
+}
+
+/// Translation keys of one entry (see
+/// [KaikkiAdapter.translationIndexLanguages]).
+final class _TranslationKeys {
+  _TranslationKeys(this.lexemeKey, this.shared);
+
+  final String lexemeKey;
+  final Set<String>? shared;
+  var _next = 0;
+  final _perLanguage = <String, int>{};
+
+  String next(String languageCode) {
+    final s = shared;
+    if (s == null || s.contains(languageCode)) return '$lexemeKey#t${_next++}';
+    final n = _perLanguage[languageCode] ?? 0;
+    _perLanguage[languageCode] = n + 1;
+    return '$lexemeKey#t$languageCode$n';
   }
 }

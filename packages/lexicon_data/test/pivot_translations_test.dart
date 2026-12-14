@@ -262,6 +262,11 @@ void main() {
       expect(e.viaTranslation!.targetLanguageCode, de);
       expect(e.viaTranslation!.wordSenseId, e.viaSense!.id);
       expect(w.ownerLanguage(e.viaSense!.id), en);
+      expect(
+          w.lexemes
+              .firstWhere((l) => l.id == e.viaSense!.lexemeId)
+              .partOfSpeech,
+          x.partOfSpeech);
       expect(e.translation.wordSenseId, e.viaSense!.id);
     }
     final via = {
@@ -273,6 +278,8 @@ void main() {
         !scope.any((t) => t.targetLanguageCode == vi) &&
         w.senses.any((s) =>
             w.ownerLanguage(s.id) == en &&
+            w.lexemes.firstWhere((l) => l.id == s.lexemeId).partOfSpeech ==
+                x.partOfSpeech &&
             w.translations.any((t) =>
                 t.wordSenseId == s.id &&
                 t.targetText == x.lemma &&

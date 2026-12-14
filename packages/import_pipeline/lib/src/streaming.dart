@@ -76,6 +76,7 @@ final class StreamingImportPipeline {
     this.stagingDirectory,
     this.mergeLexemes = false,
     this.onProgress,
+    this.onPublishStep,
   }) : assert(batchSize > 0);
 
   final SourceLicenseManifest licenseManifest;
@@ -92,6 +93,9 @@ final class StreamingImportPipeline {
   /// and within sources (see [StreamingPublisher.mergeLexemes]).
   final bool mergeLexemes;
   final void Function(StreamingProgress)? onProgress;
+
+  /// Called after each step of publishing with the step's duration.
+  final void Function(String step, Duration elapsed)? onPublishStep;
 
   Future<StreamingRunResult> run({
     required List<ImportAdapter> adapters,
@@ -141,7 +145,9 @@ final class StreamingImportPipeline {
     }
 
     final publisher = StreamingPublisher(publishConfig,
-        stagingDirectory: stagingDirectory, mergeLexemes: mergeLexemes);
+        stagingDirectory: stagingDirectory,
+        mergeLexemes: mergeLexemes,
+        onStep: onPublishStep);
     await publisher.open();
     final state = ValidationState();
     final enrich = enrichStage(policy: policy, previous: previous);
@@ -224,10 +230,13 @@ String _canon(String raw) => switch (LanguageCode.parse(raw)) {
 /// while sorting: the first occurrence is kept and the others are reported.
 final class StreamingPublisher {
   StreamingPublisher(this.config,
-      {Directory? stagingDirectory, this.mergeLexemes = false})
+      {Directory? stagingDirectory, this.mergeLexemes = false, this.onStep})
       : stagingDirectory = stagingDirectory ?? Directory.systemTemp;
 
   final PublishConfig config;
+
+  /// Called after each publish step with its duration (build diagnostics).
+  final void Function(String step, Duration elapsed)? onStep;
 
   /// Most corpus sentences linked to one lexeme per source (PM-1).
   int get sentenceCap => config.sentenceCap;
@@ -599,10 +608,17 @@ final class StreamingPublisher {
         insLang.execute([c, c]);
       }
       insLang.dispose();
-      _copyRecords(db);
+      final watch = Stopwatch()..start();
+      void step(String name) {
+        onStep?.call(name, watch.elapsed);
+        watch.reset();
+      }
+
+      _copyRecords(db, step);
       // Vocabulary selection: forms of the final lexemes, before linking so
       // that corpus sentences can link through forms.
       final formStats = const FormLinker().run(db);
+      step('form links');
       // PM-1: link corpus sentences to the final (merged) lexemes, drop the
       // unlinked ones, then check the new tables' integrity.
       ExampleLinker.createCorpusTable(db);
@@ -613,10 +629,15 @@ final class StreamingPublisher {
           'translation_example_id) SELECT example_id, translation_example_id '
           'FROM staging.s_example_translation '
           'ORDER BY example_id, translation_example_id');
-      final link = ExampleLinker(sentenceCap: sentenceCap).run(db);
+      step('corpus tables');
+      final link =
+          ExampleLinker(sentenceCap: sentenceCap, onStep: step).run(db);
       checkReleaseIntegrity(db);
+      step('integrity check');
       final droppedSources = deleteUnreferencedSourceRecords(db);
+      step('unreferenced source records');
       writeReleaseMetadata(db, metadataBuild.path);
+      step('release metadata');
       // Rows were inserted in Stable_Identifier order, so rowid order is
       // Stable_Identifier order.
       db.execute('INSERT INTO lexeme_fts (stable_id, lemma, folded_lemma) '
@@ -631,6 +652,7 @@ final class StreamingPublisher {
       db.execute('INSERT INTO definition_fts (stable_id, definition_text) '
           'SELECT stable_id, definition_text FROM main.word_sense '
           'ORDER BY rowid');
+      step('FTS tables');
       db.execute(
           'INSERT INTO dataset_release (version, checksum, published_at) '
           'VALUES (?,?,?)',
@@ -662,6 +684,7 @@ final class StreamingPublisher {
       counts['formOfUnresolved'] = formStats.formOfUnresolved;
       counts['sourceRecordsUnreferencedDropped'] = droppedSources;
       db.execute('COMMIT');
+      step('counts and commit');
       db.execute('DETACH DATABASE staging');
       for (final fts in [
         'lexeme_fts',
@@ -671,8 +694,10 @@ final class StreamingPublisher {
       ]) {
         db.execute("INSERT INTO $fts($fts) VALUES ('optimize')");
       }
+      step('FTS optimize');
       db.execute('PRAGMA journal_mode = DELETE');
       db.execute('VACUUM');
+      step('VACUUM');
     } finally {
       db.dispose();
     }
@@ -736,7 +761,7 @@ final class StreamingPublisher {
   /// Stable_Identifier order, applying the lexeme map (identity unless
   /// [mergeLexemes]). `INSERT OR IGNORE` keeps the first occurrence of a
   /// duplicate identifier.
-  void _copyRecords(sqlite.Database db) {
+  void _copyRecords(sqlite.Database db, void Function(String) step) {
     db.execute('CREATE TEMP TABLE lexmap (old_id TEXT NOT NULL PRIMARY KEY, '
         'new_id TEXT NOT NULL, rank INTEGER NOT NULL) WITHOUT ROWID');
     db.execute('INSERT OR IGNORE INTO temp.lexmap '
@@ -746,15 +771,18 @@ final class StreamingPublisher {
 
     db.execute('INSERT OR IGNORE INTO main.source_record '
         'SELECT * FROM staging.s_source_record ORDER BY id, rowid');
+    step('copy source_record');
     db.execute('INSERT OR IGNORE INTO main.lexeme (stable_id, lemma, '
         'folded_lemma, language_code, part_of_speech, source_record_id) '
         'SELECT m.new_id, l.lemma, l.folded_lemma, l.language_code, '
         'l.part_of_speech, l.source_record_id FROM staging.s_lexeme l '
         'JOIN temp.lexmap m ON m.old_id = l.stable_id '
         'ORDER BY m.new_id, m.rank, l.stable_id, l.rowid');
+    step('copy lexeme');
     db.execute('INSERT OR IGNORE INTO main.lexeme_form '
         'SELECT f.stable_id, ${mapped('f.lexeme_id')}, f.form_text, f.kind '
         'FROM staging.s_lexeme_form f ORDER BY f.stable_id, f.rowid');
+    step('copy lexeme_form');
     if (mergeLexemes) {
       db.execute('INSERT OR IGNORE INTO main.word_sense '
           'SELECT stable_id, lexeme_id, definition_text, '
@@ -800,10 +828,12 @@ final class StreamingPublisher {
       db.execute('INSERT OR IGNORE INTO main.pronunciation '
           'SELECT * FROM staging.s_pronunciation ORDER BY stable_id, rowid');
     }
+    step('copy word_sense, translation, pronunciation');
     db.execute('INSERT OR IGNORE INTO main.example_sentence '
         'SELECT e.stable_id, e.word_sense_id, ${mapped('e.lexeme_id')}, '
         'e.sentence_text, e.language_code, e.source_record_id '
         'FROM staging.s_example_sentence e ORDER BY e.stable_id, e.rowid');
+    step('copy example_sentence');
     db.execute('INSERT OR IGNORE INTO main.word_relation '
         'SELECT r.stable_id, ${mapped('r.from_lexeme_id')}, '
         '${mapped('r.to_lexeme_id')}, r.relation_type, r.source_record_id '
@@ -818,6 +848,7 @@ final class StreamingPublisher {
         '${mapped('lexeme_id')}, form_of_only, proper_noun, tags '
         'FROM staging.s_lexeme_meta ORDER BY rowid');
     db.execute('DROP TABLE temp.lexmap');
+    step('copy relations, forms and metadata');
   }
 
   /// Closes and deletes the staging database. Safe to call more than once.

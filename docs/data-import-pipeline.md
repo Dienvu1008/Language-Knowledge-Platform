@@ -63,7 +63,7 @@ See [ADR 0008](adr/0008-tatoeba-example-sentences.md) and `.kiro/specs/pm-1-tato
 - **Record types.** `corpusSentence` is a sentence with no headword (`text`, `languageCode`, `corpusOrder`). `sentenceTranslation` (`fromSentenceKey`, `toSentenceKey`) pairs two of them. Streaming batches also end before a `corpusSentence`.
 - **Link step.** After records are copied and lexemes merged, `ExampleLinker` does the following:
   - It tokenizes each corpus sentence (`DefaultUnicodeStrategy`) and takes greedy longest matches of up to 6 tokens against the release's lemmas, exact first and then lowercased.
-  - It writes `example_link` rows, at most `"sentenceCap"` (default 5) per lexeme and source. Sentences of 4 to 20 tokens come first, then fewer tokens, then lower corpus order.
+  - It writes `example_link` rows, at most `"sentenceCap"` (default 5) per lexeme and source. Sentences of 4 to 20 tokens come first, then those translated into more languages, then fewer tokens, then lower corpus order. A sentence that translates a linked sentence gets one more link above the cap (german-language, ADR 0012).
   - It deletes corpus sentences that received no link, together with their source records and translations.
 - **Integrity.** `checkReleaseIntegrity` then fails the build on dangling links or translations, or on an example attached to nothing.
 - **Manifest.** It adds `formatVersion`, plus the counts `exampleLink`, `exampleTranslation` and `corpusSentencesDropped`.
@@ -101,4 +101,6 @@ See [ADR 0012](adr/0012-german.md) and `.kiro/specs/german-language/`. Build con
 - **Only configured translation languages.** `targetLanguages` limits imported translations (vi, en, de); the German Wiktionary has about 150 languages for "Haus".
 - **Tatoeba German.** `deu` sentences linked to English and Vietnamese ones (`deu-eng_links.tsv`, `deu-vie_links.tsv`).
 - **Selection.** German uses wordfreq `large_de`, the Deutsch im Blick deck (`column` 3, with `listSeparator`, `stripPrefixes` der/die/das and `cleanup` for cells such as "der Student, die Studentin"), Tatoeba counts and a translation bonus from English. `capitalizedPenalty` is 0, since German nouns are capitalized.
-- **Checks.** `tool/compare_packs.dart <old> <new>` counts removed and added rows per table between two packs, with the languages of added translations and sentences.
+- **Stable translation ids when a language is added.** `translationIndexLanguages` (Kaikki option) keeps the old numbering for the listed languages; other languages get their own counter (`<lexeme>#tde0`).
+- **Sentence ranking and kept translations.** The linker ranks a Word's sentences by preferred length, then by the number of languages they are translated into, then by length and corpus order. After the capped links, a sentence that translates a linked sentence gets one link to its least linked candidate Word, so linked sentences keep their translations (`keptTranslations` in `LinkStats`).
+- **Checks.** `tool/compare_packs.dart <old> <new>` counts removed and added rows per table between two packs, with the languages of added translations and sentences. `tool/publish_probe.dart <release>` times the publish step's queries on a finished release, and the import CLI prints the duration of each publish step.

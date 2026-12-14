@@ -26,7 +26,11 @@
                                                                 "vi",
                                                                 "en",
                                                                 "de"
-                                                            ]
+                                                            ],
+                                        "translationIndexLanguages":  [
+                                                                          "vi",
+                                                                          "en"
+                                                                      ]
                                     },
                         "license":  {
                                         "attributionText":  "Wiktionary contributors, via Kaikki.org (Wiktextract by Tatu Ylonen). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",

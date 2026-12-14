@@ -134,6 +134,47 @@ void main() {
     expect(lexeme.fields['formOfOnly'], isTrue);
   });
 
+  test('adding a target language keeps the keys of the others', () {
+    final entry = {
+      'word': 'house',
+      'pos': 'noun',
+      'lang_code': 'en',
+      'senses': [
+        {
+          'glosses': ['a building'],
+          'translations': [
+            {'word': 'nhà', 'lang_code': 'vi'},
+            {'word': 'Haus', 'lang_code': 'de'},
+            {'word': 'Gebäude', 'lang_code': 'de'},
+            {'word': 'ngôi nhà', 'lang_code': 'vi'},
+          ],
+        },
+      ],
+    };
+    Map<String, String> keys(Map<String, Object?> options) => {
+          for (final r in KaikkiAdapter.fromOptions({
+            'sourceName': 'kaikki-enwiktionary',
+            ...options,
+          }).mapEntry(entry))
+            if (r.entityType == EntityTypes.translation)
+              r.fields['targetText'] as String: r.sourceRecordKey,
+        };
+    final before = keys({'targetLanguages': ['vi', 'en']});
+    final after = keys({
+      'targetLanguages': ['vi', 'en', 'de'],
+      'translationIndexLanguages': ['vi', 'en'],
+    });
+    expect(before, {'nhà': 'en/house/noun#t0', 'ngôi nhà': 'en/house/noun#t1'});
+    expect(after, {
+      ...before,
+      'Haus': 'en/house/noun#tde0',
+      'Gebäude': 'en/house/noun#tde1',
+    });
+    // Without the option the keys shift (the original scheme).
+    expect(keys({'targetLanguages': ['vi', 'en', 'de']})['ngôi nhà'],
+        'en/house/noun#t3');
+  });
+
   test('multiword forms of a single word are not forms', () {
     final lexeme = _german()
         .mapEntry(_anrufen())

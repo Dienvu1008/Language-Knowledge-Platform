@@ -24,6 +24,13 @@ lockstep with the SDK.
   - `import_pipeline`: Kaikki options `splitTranslationLists` and `linkBySenseIndex`;
     `readCuratedList` options `listSeparator`, `stripPrefixes` and `cleanup`;
     `tool/compare_packs.dart`.
+  - After the first German trial: Kaikki option `translationIndexLanguages` (stable translation
+    ids when a language is added); the example linker keeps sentences that translate a linked
+    sentence and ranks sentences with more translation languages first (`LinkStats.keptTranslations`,
+    `ExampleLinker(onStep:)`); `LemmaKeyFilter` skips lookups of n-grams that match nothing
+    (same links, about 90% fewer queries); German stop words, applied per language;
+    indirect translations only through the same part of speech; publish step timings
+    (`StreamingImportPipeline(onPublishStep:)`, `tool/publish_probe.dart`).
   - **Possibly breaking:** an exhaustive `switch` over `LookupMatchKind` needs cases for the
     two new values.
 - Private user dictionary (ADR 0011):

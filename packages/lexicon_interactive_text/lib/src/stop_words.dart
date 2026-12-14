@@ -173,4 +173,22 @@ const Map<String, Set<String>> defaultStopWords = {
     'sự',
     'cái',
   },
+  // German (german-language task 5): articles, pronouns, auxiliaries,
+  // prepositions and conjunctions that German definitions are full of.
+  'de': {
+    'der', 'die', 'das', 'des', 'dem', 'den', 'ein', 'eine', 'einer',
+    'eines', 'einem', 'einen', 'und', 'oder', 'aber', 'sondern', 'denn',
+    'dass', 'ob', 'wenn', 'als', 'wie', 'weil', 'nicht', 'kein', 'keine',
+    'ist', 'sind', 'war', 'waren', 'sein', 'hat', 'haben', 'hatte', 'wird',
+    'werden', 'wurde', 'kann', 'können', 'soll', 'muss', 'ich', 'du', 'er',
+    'sie', 'es', 'wir', 'ihr', 'man', 'sich', 'mich', 'dich', 'mir', 'dir',
+    'ihm', 'ihn', 'ihnen', 'uns', 'euch', 'mein', 'dein', 'ihre',
+    'unser', 'in', 'im', 'an', 'am', 'auf', 'aus', 'bei', 'mit', 'nach',
+    'von', 'vom', 'zu', 'zum', 'zur', 'für', 'über', 'unter', 'vor',
+    'durch', 'gegen', 'ohne', 'um', 'bis', 'seit', 'zwischen', 'so',
+    'auch', 'nur', 'noch', 'schon', 'sehr', 'etwa', 'etwas', 'jemand',
+    'jemanden', 'jemandem', 'dieser', 'diese', 'dieses', 'diesem',
+    'diesen', 'welche', 'welcher', 'welches', 'was', 'wer', 'wo', 'bzw',
+    'usw', 'meist', 'besonders', 'bestimmt', 'bestimmte', 'bestimmten',
+  },
 };

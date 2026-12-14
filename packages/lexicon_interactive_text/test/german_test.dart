@@ -180,6 +180,39 @@ void main() {
       expect(r.compound, isNull);
     });
 
+    test('German function words do not pick the sense', () async {
+      WordSense deSense(String id, String def, int order) => WordSense(
+          id: StableId(id),
+          lexemeId: StableId('Haus2'),
+          definitionText: def,
+          definitionLanguageCode: de,
+          senseOrder: order,
+          sourceRecordId: src);
+      final e = DefaultLookupEngine(
+        strategies: strategies,
+        lexemes: FakeLexemes([lex('Haus2', 'Haus', 'noun')], {}),
+        senses: FakeSenses([
+          deSense('d1', 'zum Wohnen dienendes Gebäude', 0),
+          deSense('d2',
+              'einer der zwölf Abschnitte, in die der Tierkreis eingeteilt ist',
+              1),
+        ]),
+      );
+      const text = 'Das Haus ist alt.';
+      final token = Token(text: 'Haus', start: 4, end: 8, language: de);
+      final r = await e.lookupToken(
+          token,
+          text,
+          de,
+          LookupContext(
+              token: token,
+              surroundingText: text,
+              sourceLanguage: de,
+              kind: LookupContextKind.example));
+      expect(r.candidates.single.senses.first.id.value, 'd1');
+      expect(r.candidates.single.relevance, 0);
+    });
+
     test('a language without support is unchanged', () async {
       final en = LanguageCode('en');
       const text = 'Haustür';

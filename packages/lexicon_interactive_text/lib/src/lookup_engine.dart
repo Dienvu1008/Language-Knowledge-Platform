@@ -165,7 +165,7 @@ final class DefaultLookupEngine implements LookupEngine {
   })  : _strategies = strategies,
         _lexemes = lexemes,
         _senses = senses,
-        _stopWords = {for (final s in stopWords.values) ...s},
+        _stopWords = stopWords,
         _compound = compoundSupport;
 
   final LanguageStrategyRegistry _strategies;
@@ -173,10 +173,14 @@ final class DefaultLookupEngine implements LookupEngine {
   /// Compound and separable-verb support by primary language subtag.
   final Map<String, CompoundLookupSupport> _compound;
 
-  /// Function words of every configured language, ignored when scoring
-  /// senses against the surrounding text (glosses may be in a language other
-  /// than the text's). See [defaultStopWords].
-  final Set<String> _stopWords;
+  /// Function words by language, ignored when scoring senses against the
+  /// surrounding text: those of the text's language and those of the
+  /// sense's definition language. Per language, since a function word of
+  /// one language can be a content word of another (German "die", English
+  /// "die"). See [defaultStopWords].
+  final Map<String, Set<String>> _stopWords;
+
+  Set<String> _stopsOf(LanguageCode l) => _stopWords[l.language] ?? const {};
   final LexemeRepository _lexemes;
   final WordSenseRepository _senses;
 
@@ -205,7 +209,7 @@ final class DefaultLookupEngine implements LookupEngine {
 
     final contextWords = _words(strategy, surroundingText)
       ..removeAll(_words(strategy, token.text))
-      ..removeAll(_stopWords);
+      ..removeAll(_stopsOf(sourceLanguage));
 
     Future<void> add(List<Lexeme> lexemes, LookupMatchKind kind) async {
       for (final lx in lexemes) {
@@ -392,7 +396,8 @@ final class DefaultLookupEngine implements LookupEngine {
   int _score(
       LanguageStrategy strategy, WordSense sense, Set<String> contextWords) {
     if (contextWords.isEmpty) return 0;
-    return _words(strategy, sense.definitionText)
+    return (_words(strategy, sense.definitionText)
+          ..removeAll(_stopsOf(sense.definitionLanguageCode)))
         .intersection(contextWords)
         .length;
   }

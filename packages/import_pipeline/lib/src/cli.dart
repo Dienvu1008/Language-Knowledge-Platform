@@ -166,6 +166,8 @@ Future<int> runImportCli(
         onProgress: (p) => stderrSink.writeln('[${p.sourceName}] read '
             '${p.recordsRead} records, published ${p.recordsPublished}, '
             'excluded ${p.excluded}'),
+        onPublishStep: (step, elapsed) => stderrSink.writeln(
+            '[publish] $step: ${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)} s'),
       ).run(adapters: used, configs: configs);
     } finally {
       previousDb?.close();

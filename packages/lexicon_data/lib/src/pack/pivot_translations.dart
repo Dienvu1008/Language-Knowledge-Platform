@@ -40,7 +40,7 @@ final class TranslationEntry {
 ///
 /// For a Lexeme X with lemma L and a requested language T with no direct
 /// translation of X into T: the pivot senses S that translate into L in X's
-/// language (same part of speech preferred), at most [maxSenses] of them
+/// language and have X's part of speech, at most [maxSenses] of them
 /// that have translations into T, give their translations into T.
 /// Indirect translations belong to the Lexeme; for a sense they are given
 /// only when the Lexeme has that one sense.
@@ -127,14 +127,12 @@ final class PivotTranslations {
     ];
   }
 
-  /// Pivot senses translating into the lemma of [lexeme], each with that
-  /// translation: senses of the same part of speech first, then in
-  /// translation id order.
+  /// Pivot senses of the same part of speech translating into the lemma of
+  /// [lexeme], each with that translation, in translation id order.
   Future<List<(WordSense, Translation)>> _pivotSenses(Lexeme lexeme) async {
     final links = await _withTarget(lexeme.lemma, lexeme.languageCode,
         sourceLanguage: pivot);
     final same = <(WordSense, Translation)>[];
-    final other = <(WordSense, Translation)>[];
     final seen = <StableId>{};
     for (final t in links) {
       final id = t.wordSenseId;
@@ -148,9 +146,11 @@ final class PivotTranslations {
       if (sense == null) continue;
       final owner = await _lexemes.getById(sense.lexemeId);
       if (owner == null || owner.languageCode != pivot) continue;
-      (owner.partOfSpeech == lexeme.partOfSpeech ? same : other)
-          .add((sense, t));
+      // Only through the same part of speech: the place name "Haus" must
+      // not get the translations of the noun "house".
+      if (owner.partOfSpeech != lexeme.partOfSpeech) continue;
+      same.add((sense, t));
     }
-    return [...same, ...other];
+    return same;
   }
 }

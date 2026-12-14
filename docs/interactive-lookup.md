@@ -28,7 +28,7 @@ abstract class LookupEngine {
 5. German only, when nothing matched: the parts of a compound.
 6. Not-found result containing the token and context.
 
-Multiple candidates are returned ordered by relevance to the `LookupContext` and marked `isAmbiguous`. Multiword candidates come first, then separable verbs; compound parts keep the order of the word. The supplied `LookupContext` is returned unchanged on the result.
+Relevance counts the content words a sense's definition shares with the surrounding text; the function words of the text's language and of the definition's language (`defaultStopWords`: en, vi, de) are left out. Multiple candidates are returned ordered by relevance to the `LookupContext` and marked `isAmbiguous`. Multiword candidates come first, then separable verbs; compound parts keep the order of the word. The supplied `LookupContext` is returned unchanged on the result.
 
 ## German ([ADR 0012](adr/0012-german.md))
 `DefaultLookupEngine(compoundSupport: {'de': CompoundLookupSupport(isWord: ...)})` turns on steps 4 and 5. `isWord` answers for the single-word lemmas of the installed packs and the user dictionary; the SDK supplies it.
