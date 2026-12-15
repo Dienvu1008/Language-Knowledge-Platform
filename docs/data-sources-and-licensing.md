@@ -38,6 +38,21 @@ Selection inputs for German, used only to choose Words:
 - The COERLL page states "License: CC-BY"; the deck's repository states CC BY-SA 4.0 as a derivative. Checked on 2026-12-12.
 - Rejected: the Goethe-Institut word lists (copyrighted) and IDS DeReWo/DeReKo frequency lists (CC BY-NC).
 
+## Chinese (step 4)
+Added for Dataset_Release 2026.12.16 ([ADR 0013](adr/0013-chinese.md)). Only sources without NC or ND terms are used.
+- **CC-CEDICT** (MDBG export `cedict_1_0_ts_utf-8_mdbg.txt.gz`, downloaded 2026-12-14): CC BY-SA 4.0. Credit: "CC-CEDICT (https://www.mdbg.net/chinese/dictionary?page=cc-cedict). Licensed under CC BY-SA 4.0." Gives Traditional and Simplified spellings, pinyin and English glosses.
+- **Chinese Wiktionary** via Kaikki (`kaikki-zhwiktionary`, raw Wiktextract data, dump of 2026-12-01): CC BY-SA 4.0, same credit as the English edition. Gives Chinese definitions and translations.
+- **English Wiktionary's Chinese entries** via Kaikki (`kaikki.org-dictionary-Chinese.jsonl`, part of `kaikki-enwiktionary`): CC BY-SA 4.0. Gives English glosses; the English entries' translations into Mandarin carry the indirect translations.
+- **Tatoeba Mandarin sentences** (`cmn`), with links to English, Vietnamese and German sentences: CC BY 2.0 FR, CC0 where listed, credited per sentence as above.
+
+Selection input for Chinese, also used for segmentation (its Zipf values are copied into the `word_frequency` table of the Chinese packs):
+
+| Input | License | Attribution |
+|---|---|---|
+| wordfreq `large_zh` (Robyn Speer) | CC BY-SA 4.0 | "wordfreq by Robyn Speer (https://github.com/rspeer/wordfreq)" |
+
+- No HSK list is used: none with a license that allows commercial use was found (decided 2026-12-14).
+
 ## Vocabulary selection inputs
 Used only to choose which Words go into the core and ext packs ([ADR 0010](adr/0010-vocabulary-selection.md)). None of their content is copied into a pack. The product is commercial, so `select_vocabulary` rejects any input whose license contains NC or ND, and only accepts CC0, CC BY, CC BY-SA, MIT, Apache 2.0, BSD and ODbL.
 

@@ -8,8 +8,12 @@ export 'package:lexicon_data/pack_testing.dart'
         writeSampleRelease,
         writeRandomRelease,
         writeGermanSampleRelease,
+        writeChineseSampleRelease,
+        writeRandomChineseRelease,
+        ChineseWord,
         Sample,
         GermanSample,
+        ChineseSample,
         RandomRelease;
 export 'package:lexicon_data/pack_tools.dart'
     show splitRelease, SplitConfig, SplitResult, SplitPack;

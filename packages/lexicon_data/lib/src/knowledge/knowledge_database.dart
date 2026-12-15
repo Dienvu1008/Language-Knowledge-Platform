@@ -43,8 +43,11 @@ class KnowledgeDatabase extends _$KnowledgeDatabase {
   /// `source_attribution`: an attribution text shared by every source record
   /// of a source, version, license and language is stored there once, and
   /// those records hold an empty `attribution_text`
-  /// (vocabulary-selection D9). Releases stay at [formatVersion].
-  static const int packFormatVersion = 4;
+  /// (vocabulary-selection D9). 5 adds `word_frequency`: the Zipf value of
+  /// each Word and Traditional spelling of a segmented language, for the
+  /// Chinese segmenter at read time (chinese-language D5); only packs of a
+  /// language with frequencies have it. Releases stay at [formatVersion].
+  static const int packFormatVersion = 5;
 
   /// Whether the opened file contains [table] (for example a format 2
   /// table in a format 1 release).

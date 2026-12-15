@@ -145,6 +145,19 @@ final class KnowledgeRepositories {
     return [for (final r in rows) r.read<String>('lemma')];
   }
 
+  /// Words and Traditional spellings of [language] in `word_frequency`
+  /// (pack format 5, chinese-language D5) with their Zipf values, null for
+  /// a Word without one. Empty for a file without the table.
+  Future<Map<String, double?>> wordFrequencies(LanguageCode language) async {
+    if (!await _db.hasTable('word_frequency')) return const {};
+    final rows = await _db.customSelect(
+        'SELECT word, zipf FROM word_frequency WHERE language_code = ?',
+        variables: [Variable(language.tag)]).get();
+    return {
+      for (final r in rows) r.read<String>('word'): r.read<double?>('zipf'),
+    };
+  }
+
   /// Sense-level translations of [sourceLanguage] senses whose target text
   /// is exactly [targetText] in [targetLanguage] ("house" → "Haus"), for
   /// indirect translations (german-language D7). Candidates come from

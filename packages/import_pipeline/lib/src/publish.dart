@@ -26,6 +26,7 @@ final class PublishConfig {
     required this.publishedAt,
     Map<String, String> idRemap = const {},
     this.sentenceCap = 5,
+    this.segmentation = const {},
   }) : idRemap = Map.unmodifiable(idRemap) {
     if (sentenceCap < 1) {
       throw ArgumentError.value(sentenceCap, 'sentenceCap', 'must be at least 1');
@@ -35,6 +36,11 @@ final class PublishConfig {
   /// Most corpus sentences linked to one lexeme per source (PM-1
   /// Requirement 3.5).
   final int sentenceCap;
+
+  /// Zipf values by Word for languages written without spaces, used to
+  /// segment their corpus sentences (chinese-language D7; build config
+  /// `"segmentation": {"zh": "<wordfreq file>"}`).
+  final Map<String, Map<String, double>> segmentation;
 
   final Directory outputDirectory;
 
@@ -436,7 +442,10 @@ Map<String, int> _populate(
     // them. PM-1: link corpus sentences, drop the unlinked ones, check
     // integrity.
     final formStats = const FormLinker().run(db);
-    final link = ExampleLinker(sentenceCap: config.sentenceCap).run(db);
+    final link = ExampleLinker(
+            sentenceCap: config.sentenceCap,
+            segmentation: config.segmentation)
+        .run(db);
     checkReleaseIntegrity(db);
     counts['lexemeForm'] = formStats.forms;
     counts['formOfUnresolved'] = formStats.formOfUnresolved;

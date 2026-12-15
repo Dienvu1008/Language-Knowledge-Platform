@@ -47,6 +47,8 @@ final class FormLinker {
     'inflection',
     'alternativeSpelling',
     'regionalVariant',
+    'traditional',
+    'romanization',
   ];
 
   /// Creates the empty input tables.

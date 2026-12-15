@@ -37,6 +37,13 @@ See [ADR 0012](adr/0012-german.md).
 - Lookup of a verb form or particle of a split verb ("Ich rufe dich an") returns the separable verb first (`LookupMatchKind.separableVerb`), then the stem's own entries.
 - `sdk.knowledge.getTranslationsByLanguage(lexemeId, senseId:, languages:, includeIndirect:)` returns `TranslationEntry` values grouped by language in the order of `languages` (an app's Display_Languages, e.g. `[vi, en]`). A requested language with no direct translation gets indirect ones through English senses of the same part of speech, closest meaning first, when the English pack is installed: `isIndirect` is true, `viaSense` is the English sense and `viaTranslation` the English record that leads to the German word, each with its own source record for credit. Indirect translations are computed at read time and never stored.
 
+## Chinese
+See [ADR 0013](adr/0013-chinese.md).
+- Chinese packs get `ChineseStrategy`: `sdk.tokenize` segments Han text into Words with the packs' `word_frequency` values (pack format 5) and the Chinese User_Entries, which count right after they are written.
+- A Chinese Lexeme's lemma is its Simplified spelling. `sdk.knowledge.getForms` returns the Traditional spelling (`LexemeFormKind.traditional`) and the pinyin with tone marks (`LexemeFormKind.romanization`).
+- Lookup finds a Word by either spelling, then lists its characters that are Words (`LookupMatchKind.characterPart`). Search matches Traditional spellings, exact and prefix.
+- Translations into Vietnamese are mostly indirect through English (`getTranslationsByLanguage`, as for German).
+
 ## Semantic versioning policy
 The SDK follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PATCH`.
 

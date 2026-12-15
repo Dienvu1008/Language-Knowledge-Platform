@@ -405,4 +405,26 @@ void main() {
       expect(e.value, (missing: 0, extra: 0), reason: e.key);
     }
   });
+
+  test('Chinese: the matcher counts segmented Words, Traditional forms too',
+      () {
+    const lemmas = ['研究', '研究生', '生命', '起源', '学习'];
+    final forms = {
+      '學習': {'学习'},
+    };
+    const zipf = {'研究': 5.0, '研究生': 4.0, '生命': 4.8, '起源': 4.0, '学习': 5.2};
+    final known = {...lemmas, ...forms.keys};
+    final matcher = WordMatcher(lemmas, forms,
+        tokenizer: ChineseStrategy(ChineseSegmenter(
+            isWord: known.contains,
+            zipf: (w) => zipf[w] ?? zipf[forms[w]?.first])));
+    final seen = <String>[];
+    final (tokens, matched) =
+        matcher.scan('研究生命起源', (w, _) => seen.addAll(w));
+    expect(seen, ['研究', '生命', '起源']);
+    expect((tokens, matched), (3, 3));
+    seen.clear();
+    expect(matcher.scan('學習。', (w, _) => seen.addAll(w)), (1, 1));
+    expect(seen, ['学习']);
+  });
 }

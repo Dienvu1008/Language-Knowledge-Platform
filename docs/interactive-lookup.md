@@ -26,7 +26,8 @@ abstract class LookupEngine {
 3. Inflected-form match, resolved to its lemma through `LexemeForm`.
 4. German only: the separable verb the token belongs to.
 5. German only, when nothing matched: the parts of a compound.
-6. Not-found result containing the token and context.
+6. Chinese only: each character of a Word of two or more characters that is itself a Word.
+7. Not-found result containing the token and context.
 
 Relevance counts the content words a sense's definition shares with the surrounding text; the function words of the text's language and of the definition's language (`defaultStopWords`: en, vi, de) are left out. Multiple candidates are returned ordered by relevance to the `LookupContext` and marked `isAmbiguous`. Multiword candidates come first, then separable verbs; compound parts keep the order of the word. The supplied `LookupContext` is returned unchanged on the result.
 
@@ -34,6 +35,11 @@ Relevance counts the content words a sense's definition shares with the surround
 `DefaultLookupEngine(compoundSupport: {'de': CompoundLookupSupport(isWord: ...)})` turns on steps 4 and 5. `isWord` answers for the single-word lemmas of the installed packs and the user dictionary; the SDK supplies it.
 - **Compounds** (`CompoundSplitter`): parts of at least 3 letters that are Words, with the linking elements s, es, n, en, e, er, ens between them. A non-initial part is tried capitalized ("Haustür" → Haus + Tür, "Arbeitszimmer" → Arbeit + s + Zimmer). The fewest parts win, then the longest last part, then frequency, then code point order. A Word is never split. `LookupResult.compound` holds the split.
 - **Separable verbs** (`resolveSeparableVerb`): a clause ends at punctuation or before a conjunction (`germanClauseOpeners`). A tapped particle at the end of its clause is joined with the verb forms before it; a tapped verb form is joined with the particle that ends its clause. Joins that are Words are returned ("rufe … an" → "anrufen"). A particle that does not end its clause ("Ich denke an dich") is a preposition and is left alone.
+
+## Chinese ([ADR 0013](adr/0013-chinese.md))
+- **Segmentation** (`ChineseStrategy`, `ChineseSegmenter` in `lexicon_core`): runs of Han characters are split by the most probable path over the installed Words; a Word scores its Zipf value minus 9 (from the packs' `word_frequency`, 3 for a User_Entry or a Word without a value), a character that is no Word −12. Ties go to fewer tokens, then to the longer first token. "研究生命起源" → 研究 | 生命 | 起源. Latin words and digits in Chinese text stay whole.
+- **Traditional spelling.** A token in Traditional script resolves through its `traditional` LexemeForm (step 3). For Chinese, forms are read even after an exact lemma match, since a Traditional spelling can be another Word's lemma (乾).
+- **Character parts** (step 6): `LookupMatchKind.characterPart`, after the Word, in the order of the characters, by lemma or Traditional form. They do not make the result ambiguous.
 
 ## Lookup_Session
 `LookupSession` is an immutable stack of `LookupEntry` with `push`, `back` and `isActive`.

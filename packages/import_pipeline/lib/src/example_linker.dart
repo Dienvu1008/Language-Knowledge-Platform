@@ -94,6 +94,7 @@ final class ExampleLinker {
     this.maxNgram = 6,
     this.tokenizer = const DefaultUnicodeStrategy(),
     this.onStep,
+    this.segmentation = const {},
   }) {
     if (sentenceCap < 1) {
       throw ArgumentError.value(sentenceCap, 'sentenceCap', 'must be at least 1');
@@ -109,6 +110,10 @@ final class ExampleLinker {
 
   /// Called at the end of each step with its name (build diagnostics).
   final void Function(String step)? onStep;
+
+  /// Zipf values by Word for languages written without spaces (`zh`):
+  /// their sentences are tokenized by [ChineseStrategy] (D7).
+  final Map<String, Map<String, double>> segmentation;
 
   /// Creates the empty `temp.corpus` table that publishers fill.
   static void createCorpusTable(sqlite.Database db) {
@@ -193,6 +198,34 @@ final class ExampleLinker {
     keys.seal();
     onStep?.call('linker: lookup filter (${keys.length} keys)');
 
+    // Languages written without spaces (chinese-language D7): sentences are
+    // segmented into the release's Words (lemmas and Traditional forms),
+    // weighted by the build's frequencies.
+    final strategies = <String, LanguageStrategy>{};
+    for (final MapEntry(key: lang, value: freq) in segmentation.entries) {
+      if (!languages.contains(lang)) continue;
+      final words = <String>{};
+      final lemmaOf = <String, String>{};
+      for (final r in db.select(
+          'SELECT lemma FROM main.lexeme WHERE language_code = ?', [lang])) {
+        words.add(r.columnAt(0) as String);
+      }
+      for (final r in db.select(
+          'SELECT f.form_text, x.lemma FROM main.lexeme_form f JOIN '
+          'main.lexeme x ON x.stable_id = f.lexeme_id WHERE '
+          "x.language_code = ? AND f.kind = 'traditional'",
+          [lang])) {
+        final form = r.columnAt(0) as String;
+        words.add(form);
+        lemmaOf.putIfAbsent(form, () => r.columnAt(1) as String);
+      }
+      strategies[lang] = ChineseStrategy(ChineseSegmenter(
+        isWord: words.contains,
+        zipf: (w) => freq[w] ?? freq[lemmaOf[w]],
+      ));
+      onStep?.call('linker: $lang segmenter (${words.length} words)');
+    }
+
     db.execute('CREATE TEMP TABLE candidate (lexeme_id TEXT NOT NULL, '
         'example_id TEXT NOT NULL, source_name TEXT NOT NULL, '
         'tokens INTEGER NOT NULL, corpus_order INTEGER NOT NULL, '
@@ -227,7 +260,9 @@ final class ExampleLinker {
         final exampleId = row.columnAt(0) as String;
         final lang = row.columnAt(2) as String;
         final tokens = [
-          for (final t in tokenizer.tokenize(row.columnAt(1) as String)) t.text,
+          for (final t in (strategies[lang] ?? tokenizer)
+              .tokenize(row.columnAt(1) as String))
+            t.text,
         ];
         List<String> lookup(String text, {required bool exact}) {
           // Most n-grams match nothing; skip their queries.

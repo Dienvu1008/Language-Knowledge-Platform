@@ -10,6 +10,7 @@ import 'package:lexicon_data/src/knowledge/knowledge_database.dart'
     show KnowledgeDatabase;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
+import 'adapters/cedict_adapter.dart' show unknownPartOfSpeech;
 import 'example_linker.dart';
 import 'form_linker.dart';
 import 'identifiers.dart';
@@ -324,7 +325,11 @@ final class StreamingPublisher {
         'kind TEXT)');
     db.execute('CREATE TABLE s_lexeme_meta (lexeme_id TEXT, form_of_only '
         'INTEGER, proper_noun INTEGER, tags TEXT)');
+    // Chinese lexemes and whether their source gave pinyin (D2).
+    db.execute('CREATE TABLE s_zh (old_id TEXT, lemma TEXT, has_pinyin '
+        'INTEGER)');
     _stmts
+      ..['zh'] = db.prepare('INSERT INTO s_zh VALUES (?,?,?)')
       ..['lexmap'] = db
           .prepare('INSERT INTO s_lexmap (old_id, new_id, rank) VALUES (?,?,?)')
       ..['meta'] = db.prepare('INSERT INTO s_meta (stable_id, entity_type, '
@@ -423,11 +428,19 @@ final class StreamingPublisher {
             final lang = lc(null);
             final pos = _optStr(r, 'partOfSpeech');
             stmt.execute([id, lemma, _str(r, 'foldedLemma'), lang, pos, src]);
+            final pinyin = _optStr(r, 'pinyin');
             _stmts['lexmap']!.execute([
               id,
-              mergeLexemes ? mergedLexemeId(lang, pos ?? '', lemma).value : id,
+              !mergeLexemes
+                  ? id
+                  : lang == 'zh'
+                      ? mergedChineseLexemeId(lemma, pinyin).value
+                      : mergedLexemeId(lang, pos ?? '', lemma).value,
               sourceRank,
             ]);
+            if (mergeLexemes && lang == 'zh') {
+              _stmts['zh']!.execute([id, lemma, pinyin == null ? 0 : 1]);
+            }
             addLexemeExtras(r.fields, id,
                 form: _stmts['formSrc']!.execute,
                 formOf: _stmts['formOf']!.execute,
@@ -631,7 +644,11 @@ final class StreamingPublisher {
           'ORDER BY example_id, translation_example_id');
       step('corpus tables');
       final link =
-          ExampleLinker(sentenceCap: sentenceCap, onStep: step).run(db);
+          ExampleLinker(
+                  sentenceCap: sentenceCap,
+                  onStep: step,
+                  segmentation: config.segmentation)
+              .run(db);
       checkReleaseIntegrity(db);
       step('integrity check');
       final droppedSources = deleteUnreferencedSourceRecords(db);
@@ -766,6 +783,30 @@ final class StreamingPublisher {
         'new_id TEXT NOT NULL, rank INTEGER NOT NULL) WITHOUT ROWID');
     db.execute('INSERT OR IGNORE INTO temp.lexmap '
         'SELECT old_id, new_id, rank FROM staging.s_lexmap ORDER BY rowid');
+    // Chinese D2: an entry without pinyin joins the only Word with its
+    // lemma; with none or several it stays a Word of its own.
+    db.execute('CREATE TEMP TABLE zh_src (old_id TEXT NOT NULL PRIMARY KEY, '
+        'lemma TEXT NOT NULL, has_pinyin INTEGER NOT NULL, senses INTEGER '
+        'NOT NULL DEFAULT 0) WITHOUT ROWID');
+    db.execute('INSERT OR IGNORE INTO temp.zh_src (old_id, lemma, has_pinyin) '
+        'SELECT old_id, lemma, has_pinyin FROM staging.s_zh ORDER BY rowid');
+    db.execute('CREATE TEMP TABLE zh_senses AS SELECT w.lexeme_id AS id, '
+        'count(*) AS n FROM staging.s_word_sense w JOIN temp.zh_src z '
+        'ON z.old_id = w.lexeme_id GROUP BY w.lexeme_id');
+    db.execute('UPDATE temp.zh_src SET senses = coalesce((SELECT s.n FROM '
+        'temp.zh_senses s WHERE s.id = zh_src.old_id), 0)');
+    db.execute('DROP TABLE temp.zh_senses');
+    db.execute('CREATE TEMP TABLE zh_words AS SELECT z.lemma AS lemma, '
+        'm.new_id AS new_id FROM temp.zh_src z JOIN temp.lexmap m '
+        'ON m.old_id = z.old_id WHERE z.has_pinyin = 1 '
+        'GROUP BY z.lemma, m.new_id');
+    db.execute('CREATE INDEX temp.idx_zh_words ON zh_words (lemma, new_id)');
+    db.execute('UPDATE temp.lexmap SET new_id = (SELECT w.new_id FROM '
+        'temp.zh_words w WHERE w.lemma = (SELECT z.lemma FROM temp.zh_src z '
+        'WHERE z.old_id = lexmap.old_id)) WHERE old_id IN (SELECT z.old_id '
+        'FROM temp.zh_src z WHERE z.has_pinyin = 0 AND (SELECT count(*) FROM '
+        'temp.zh_words w WHERE w.lemma = z.lemma) = 1)');
+    db.execute('DROP TABLE temp.zh_words');
     String mapped(String column) => 'coalesce((SELECT m.new_id FROM '
         'temp.lexmap m WHERE m.old_id = $column), $column)';
 
@@ -777,7 +818,15 @@ final class StreamingPublisher {
         'SELECT m.new_id, l.lemma, l.folded_lemma, l.language_code, '
         'l.part_of_speech, l.source_record_id FROM staging.s_lexeme l '
         'JOIN temp.lexmap m ON m.old_id = l.stable_id '
-        'ORDER BY m.new_id, m.rank, l.stable_id, l.rowid');
+        'LEFT JOIN temp.zh_src z ON z.old_id = l.stable_id '
+        // Chinese (D2): the row comes from a contributor with a part of
+        // speech (CC-CEDICT has none), with pinyin, with the most senses
+        // (学习 "to study" before its rare noun sense). Other languages have
+        // no zh_src row and keep their order.
+        "ORDER BY m.new_id, l.part_of_speech = '$unknownPartOfSpeech', "
+        'coalesce(z.has_pinyin, 1) DESC, coalesce(z.senses, 0) DESC, '
+        'm.rank, l.stable_id, l.rowid');
+    db.execute('DROP TABLE temp.zh_src');
     step('copy lexeme');
     db.execute('INSERT OR IGNORE INTO main.lexeme_form '
         'SELECT f.stable_id, ${mapped('f.lexeme_id')}, f.form_text, f.kind '
@@ -875,6 +924,13 @@ final class StreamingPublisher {
 /// Stable_Identifier of a merged lexeme (see [StreamingPublisher.mergeLexemes]).
 /// Derived from content only, so it does not change when a source is added
 /// or removed.
+StableId mergedChineseLexemeId(String lemma, String? pinyin) => stableIdFor(
+    'merged', EntityTypes.lexeme, 'zh/pinyin:${pinyinKey(pinyin ?? '')}/$lemma');
+
+/// Stable_Identifier of a merged lexeme (see [StreamingPublisher.mergeLexemes]).
+/// Chinese uses [mergedChineseLexemeId] instead: the same Simplified lemma
+/// and pinyin (without tones) are one Word, whatever the part of speech
+/// (chinese-language D2).
 StableId mergedLexemeId(
         String languageCode, String partOfSpeech, String lemma) =>
     stableIdFor(

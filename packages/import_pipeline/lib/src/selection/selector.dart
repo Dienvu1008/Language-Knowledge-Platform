@@ -285,7 +285,13 @@ final class LanguageConfig {
     required this.corpus,
     this.bonusFrom,
     this.bonus = 0,
+    this.segmentation = false,
   });
+
+  /// Corpus sentences are segmented into Words by [ChineseStrategy] with
+  /// the first frequency table (chinese-language task 3.3); for languages
+  /// written without spaces.
+  final bool segmentation;
 
   final String language;
   final SelectionRules rules;
@@ -340,6 +346,7 @@ final class LanguageConfig {
       },
       bonusFrom: tb?['from'] as String?,
       bonus: (tb?['bonus'] as num?)?.toDouble() ?? 0,
+      segmentation: m['segmentation'] as bool? ?? false,
     );
   }
 }
@@ -351,13 +358,18 @@ final class LanguageConfig {
 /// Result for one language.
 final class LanguageSelection {
   LanguageSelection(this.language, this.words, this.tiers, this.scores,
-      this.report);
+      this.report, {this.wordFrequencies = const {}});
 
   final String language;
   final Map<String, WordInfo> words;
   final Map<String, Tier> tiers;
   final Map<String, Scored> scores;
   final Map<String, Object?> report;
+
+  /// For a segmented language, the Zipf value the segmenter used for each
+  /// Word and form that has one (chinese-language D5); written to
+  /// `word_frequencies.tsv` for `split_release`.
+  final Map<String, double> wordFrequencies;
 }
 
 /// Reads Curated_List words: one word per line, or column [column] of a
@@ -453,7 +465,9 @@ final class WordMatcher {
   /// [formOfOnly] Words ("ran") give way to the Words they are forms of
   /// ("run"), as in the example linker.
   WordMatcher(Iterable<String> lemmas, Map<String, Set<String>> forms,
-      {Set<String> formOfOnly = const {}}) {
+      {Set<String> formOfOnly = const {},
+      LanguageStrategy tokenizer = const DefaultUnicodeStrategy()})
+      : _tokenizer = tokenizer {
     for (final l in lemmas) {
       _exact.add(l);
       _lower.putIfAbsent(l.toLowerCase(), () => <String>{}).add(l);
@@ -466,7 +480,7 @@ final class WordMatcher {
   final _exact = <String>{};
   final _lower = <String, Set<String>>{};
   final _forms = <String, Set<String>>{};
-  static const _tokenizer = DefaultUnicodeStrategy();
+  final LanguageStrategy _tokenizer;
   static final _letter = RegExp(r'\p{L}', unicode: true);
 
   /// Calls [onWords] with the Words of each match, and returns the number
@@ -605,10 +619,42 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
       if (v != null) signals[w]![f.kind] = v;
     }
   }
-  final matcher = WordMatcher(words.keys, forms, formOfOnly: {
-    for (final w in words.values)
-      if (w.formOfOnly) w.word,
-  });
+  LanguageStrategy tokenizer = const DefaultUnicodeStrategy();
+  final wordFrequencies = <String, double>{};
+  if (config.segmentation && config.frequency.isNotEmpty) {
+    // Chinese: segment with the Words and their forms (Traditional
+    // spellings), weighted by the first frequency table; a form takes its
+    // Word's value.
+    final table = <String, double>{};
+    for (final path in config.frequency.first.files) {
+      table.addAll(readCbpack(File(path)));
+    }
+    final known = {...words.keys, ...forms.keys};
+    double? zipf(String w) {
+      final z = table[w];
+      if (z != null) return z;
+      final ls = forms[w];
+      if (ls == null) return null;
+      double? best;
+      for (final l in ls) {
+        final v = table[l];
+        if (v != null && (best == null || v > best)) best = v;
+      }
+      return best;
+    }
+
+    tokenizer =
+        ChineseStrategy(ChineseSegmenter(isWord: known.contains, zipf: zipf));
+    for (final w in known) {
+      if (zipf(w) case final z?) wordFrequencies[w] = z;
+    }
+  }
+  final matcher = WordMatcher(words.keys, forms,
+      formOfOnly: {
+        for (final w in words.values)
+          if (w.formOfOnly) w.word,
+      },
+      tokenizer: tokenizer);
   var coverage = <String, Object?>{};
   final corpusSource = config.corpus;
   List<(int, String)> corpus = const [];
@@ -805,7 +851,8 @@ LanguageSelection selectLanguage(sqlite.Database db, LanguageConfig config,
     'coverage': coverage,
     'sources': [for (final s in config.sources) s.toJson()],
   };
-  return LanguageSelection(lang, words, tiers, scores, report);
+  return LanguageSelection(lang, words, tiers, scores, report,
+      wordFrequencies: wordFrequencies);
 }
 
 /// Runs the selection of every language in [configPath] over [release]
@@ -868,6 +915,18 @@ Map<String, LanguageSelection> runSelection({
   lines.sort(compareCodePoints);
   File('${out.path}${sep}tiers.tsv').writeAsStringSync(
       lines.isEmpty ? '' : '${lines.join('\n')}\n');
+  // Zipf values of segmented languages for split_release (D5).
+  final frequencyLines = <String>[
+    for (final r in results.values)
+      for (final e in r.wordFrequencies.entries)
+        '${r.language}\t${e.key}\t${e.value.toStringAsFixed(2)}',
+  ]..sort(compareCodePoints);
+  final frequencyFile = File('${out.path}${sep}word_frequencies.tsv');
+  if (frequencyLines.isNotEmpty) {
+    frequencyFile.writeAsStringSync('${frequencyLines.join('\n')}\n');
+  } else if (frequencyFile.existsSync()) {
+    frequencyFile.deleteSync();
+  }
   File('${out.path}${sep}selection_sources.json').writeAsStringSync(
       '${json.convert({
             for (final lc in parsed)

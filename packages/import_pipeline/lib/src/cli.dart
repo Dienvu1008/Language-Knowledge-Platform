@@ -6,6 +6,7 @@ import 'package:lexicon_core/lexicon_core.dart';
 import 'license_gate.dart';
 import 'model.dart';
 import 'publish.dart';
+import 'selection/cbpack.dart';
 import 'stages.dart';
 import 'streaming.dart';
 
@@ -154,6 +155,11 @@ Future<int> runImportCli(
           publishedAt: DateTime.parse(config['publishedAt'] as String).toUtc(),
           idRemap: remap,
           sentenceCap: config['sentenceCap'] as int? ?? 5,
+          segmentation: {
+            for (final MapEntry(:key, :value)
+                in ((config['segmentation'] as Map?) ?? const {}).entries)
+              key as String: readCbpack(File(value as String)),
+          },
         ),
         previous: previous,
         batchSize: batchSize,

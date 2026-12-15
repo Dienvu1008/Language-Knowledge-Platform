@@ -10,6 +10,8 @@ final Map<String, AdapterFactory> adapters = {
   'kaikki': KaikkiAdapter.fromOptions,
   // Tatoeba sentence pairs (PM-1); use [tatoebaLicenseEntry] as its license.
   'tatoeba': TatoebaAdapter.fromOptions,
+  // CC-CEDICT (chinese-language); use [cedictLicenseEntry] as its license.
+  'cedict': CedictAdapter.fromOptions,
 };
 
 Future<void> main(List<String> args) async {

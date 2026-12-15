@@ -72,6 +72,14 @@ enum LexemeFormKind {
   superlative,
   alternativeSpelling,
   regionalVariant,
+
+  /// The Traditional Chinese spelling of a Lexeme whose lemma is
+  /// Simplified (chinese-language D1).
+  traditional,
+
+  /// A romanization of the lemma, e.g. pinyin with tone marks
+  /// (chinese-language D3).
+  romanization,
 }
 
 /// A surface form of a [Lexeme].

@@ -122,8 +122,11 @@ final class KnowledgeSearchEngine implements SearchEngine {
     if (q.isEmpty || limit <= 0) return const [];
     final folded = foldDiacritics(q);
 
-    final headwords =
-        await _headwords(q, folded, sourceLanguage, targetLanguage, limit);
+    final headwords = [
+      ...await _headwords(q, folded, sourceLanguage, targetLanguage, limit),
+      if (q.runes.any(isHanRune))
+        ...await _traditional(q, sourceLanguage, targetLanguage, limit),
+    ];
     final hasExactHeadword = headwords.any((r) =>
         r.matchKind == MatchKind.exact || r.matchKind == MatchKind.exactFolded);
     final candidates = <SearchResult>[
@@ -237,6 +240,42 @@ final class KnowledgeSearchEngine implements SearchEngine {
             languageCode: LanguageCode(r.read<String>('language_code')),
           );
         }(),
+    ];
+  }
+
+  /// Exact and prefix matches of a Chinese query against Traditional
+  /// spellings (`lexeme_form` of kind `traditional`, chinese-language D9),
+  /// returned as headword matches of their Lexeme.
+  Future<List<SearchResult>> _traditional(String q, LanguageCode? source,
+      LanguageCode? target, int limit) async {
+    final vars = <Object>[q, '$q\uffff'];
+    final where = StringBuffer("f.form_text >= ? AND f.form_text < ? "
+        "AND f.kind = 'traditional'");
+    _addFilters(where, vars, source, target);
+    vars.addAll([q, limit]);
+    final rows = await _select(
+        'SELECT l.stable_id, l.lemma, l.language_code, f.form_text, '
+        '(SELECT ws.definition_text FROM word_sense ws '
+        'WHERE ws.lexeme_id = l.stable_id ORDER BY ws.sense_order LIMIT 1) '
+        'AS gloss '
+        'FROM lexeme_form f JOIN lexeme l ON l.stable_id = f.lexeme_id '
+        'WHERE $where ORDER BY f.form_text <> ?, length(f.form_text), '
+        'f.form_text, l.stable_id LIMIT ?',
+        vars);
+    return [
+      for (final r in rows)
+        SearchResult(
+          entityType: SearchEntityType.lexeme,
+          matchedField: MatchedField.headword,
+          matchKind: r.read<String>('form_text') == q
+              ? MatchKind.exact
+              : MatchKind.prefix,
+          stableId: StableId(r.read<String>('stable_id')),
+          lexemeId: StableId(r.read<String>('stable_id')),
+          headword: r.read<String>('lemma'),
+          gloss: _short(r.readNullable<String>('gloss')),
+          languageCode: LanguageCode(r.read<String>('language_code')),
+        ),
     ];
   }
 

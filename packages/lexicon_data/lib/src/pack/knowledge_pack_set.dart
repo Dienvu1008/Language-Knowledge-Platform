@@ -169,6 +169,25 @@ final class KnowledgePackSet {
     return out;
   }
 
+  /// Words of [language] with their Zipf values over the packs of that
+  /// language (see [KnowledgeRepositories.wordFrequencies]). A word in
+  /// several packs takes its highest value.
+  Future<Map<String, double?>> wordFrequencies(LanguageCode language) async {
+    final out = <String, double?>{};
+    for (final (i, p) in packs.indexed) {
+      if (!p.languages.contains(language)) continue;
+      for (final e
+          in (await packRepositories[i].wordFrequencies(language)).entries) {
+        final old = out[e.key];
+        final v = e.value;
+        if (!out.containsKey(e.key) || (v != null && (old == null || v > old))) {
+          out[e.key] = v;
+        }
+      }
+    }
+    return out;
+  }
+
   /// Sense-level translations of [sourceLanguage] senses into [targetText]
   /// over the packs of that language, ordered by stable id (see
   /// [KnowledgeRepositories.translationsWithTarget]). Empty when no pack of

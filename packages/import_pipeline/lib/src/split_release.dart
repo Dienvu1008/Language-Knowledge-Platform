@@ -9,6 +9,7 @@ const String splitUsage = '''
 Usage: dart run import_pipeline:split_release --release <full.sqlite>
          --out <dir> --version <packVersion> [--tiers <tiers.tsv>]
          [--default-tier core|ext|none] [--sources <selection_sources.json>]
+         [--frequencies <word_frequencies.tsv>]
 
   --release <file>    Full release Knowledge_Database. Required.
   --out <dir>         Output directory for packs and catalog.json. Required.
@@ -21,6 +22,8 @@ Usage: dart run import_pipeline:split_release --release <full.sqlite>
                       the tiers.tsv of select_vocabulary.
   --sources <file>    selection_sources.json of select_vocabulary; its
                       sources and licenses are listed in the catalog.
+  --frequencies <f>   word_frequencies.tsv of select_vocabulary: packs of
+                      its languages (Chinese) get a word_frequency table.
 
 Exit codes: 0 ok, 64 usage, 65 invalid input or a Hard_Reference that does
 not resolve (no catalog written), 66 file error.
@@ -80,6 +83,10 @@ Future<int> runSplitCli(List<String> args,
         },
         defaultTier: defaultTier,
         sources: sources,
+        wordFrequencies: switch (opt('--frequencies')) {
+          final String f => File(f),
+          null => null,
+        },
       ),
       log: e.writeln,
     );

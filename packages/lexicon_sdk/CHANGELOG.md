@@ -7,6 +7,29 @@ lockstep with the SDK.
 ## Unreleased
 
 ### Added
+- Chinese (ADR 0013):
+  - Chinese packs get `ChineseStrategy` (`lexicon_core`): Han text is segmented into Words by
+    the most probable path (`ChineseSegmenter`), with the Zipf values of the packs and the
+    Chinese User_Entries. Lookup of a Word also returns each of its characters that is a Word
+    (`LookupMatchKind.characterPart`, not counted for `isAmbiguous`) and, for Chinese, Words
+    whose Traditional spelling is the token even when the token is also a lemma.
+  - `LexemeFormKind.traditional` and `LexemeFormKind.romanization` (pinyin with tone marks);
+    the lemma of a Chinese Lexeme is its Simplified spelling.
+  - Search matches Chinese queries against Traditional spellings (exact and prefix).
+  - Pack format 5: the `word_frequency` table in Chinese packs;
+    `KnowledgePackSet.wordFrequencies` and `KnowledgeRepositories.wordFrequencies`. Format 4
+    packs open unchanged (the segmenter then uses the lemmas with the default value).
+  - `lexicon_core`: `pinyinWithToneMarks`, `pinyinWithoutTones`, `pinyinKey`, `isHanRune`.
+  - `lexicon_data`: `SplitConfig.wordFrequencies`; `writeChineseSampleRelease`,
+    `writeRandomChineseRelease`, `ChineseSample` and `ChineseWord` in `pack_testing.dart` and
+    `package:lexicon_sdk/testing.dart`; random releases may include Chinese.
+  - `import_pipeline`: `CedictAdapter` (`cedict` in build configs); Chinese entries of Kaikki
+    (Simplified lemma, Traditional and pinyin forms, Mandarin only); the Chinese merge key
+    (Simplified lemma and toneless pinyin); build config `segmentation` for the example
+    linker; selection option `segmentation` and `word_frequencies.tsv`;
+    `split_release --frequencies`; `tool/chinese_spot_check.dart` in `lexicon_sdk`.
+  - **Possibly breaking:** an exhaustive `switch` over `LexemeFormKind` or `LookupMatchKind`
+    needs cases for the new values.
 - German (ADR 0012):
   - German packs get `GermanStrategy`. Lookup returns the parts of an unknown compound
     (`LookupMatchKind.compoundPart`, `LookupResult.compound` with `CompoundSplit`) and the

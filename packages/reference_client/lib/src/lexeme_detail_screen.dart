@@ -29,9 +29,14 @@ class _ExampleData {
 
 class _LexemeData {
   _LexemeData(this.lexeme, this.pronunciations, this.lexemeTranslations,
-      this.senses, this.attribution, this.examples);
+      this.senses, this.attribution, this.examples,
+      {this.forms = const []});
   final Lexeme lexeme;
   final List<Pronunciation> pronunciations;
+
+  /// Traditional spellings and romanizations (pinyin) shown under the
+  /// headword (chinese-language D1, D3).
+  final List<LexemeForm> forms;
 
   /// Lexeme-level translations and the indirect ones that belong to the
   /// lexeme (german-language D8).
@@ -171,6 +176,13 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
       data,
       (await widget.sdk.attributionForLexeme(lx)).valueOrNull,
       examples,
+      forms: [
+        for (final f in (await k.getForms(lx.id)).valueOrNull ??
+            const <LexemeForm>[])
+          if (f.kind == LexemeFormKind.traditional ||
+              f.kind == LexemeFormKind.romanization)
+            f,
+      ],
     ));
   }
 
@@ -370,6 +382,23 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
     );
   }
 
+  /// Pinyin and the Traditional spelling under a Chinese headword.
+  List<Widget> _spellings(List<LexemeForm> forms, TextTheme textTheme) {
+    String join(LexemeFormKind kind) => {
+          for (final f in forms)
+            if (f.kind == kind) f.formText,
+        }.join(', ');
+    final pinyin = join(LexemeFormKind.romanization);
+    final traditional = join(LexemeFormKind.traditional);
+    return [
+      if (pinyin.isNotEmpty)
+        Text(pinyin,
+            key: const Key('romanization'), style: textTheme.titleMedium),
+      if (traditional.isNotEmpty)
+        Text('Traditional: $traditional', key: const Key('traditional')),
+    ];
+  }
+
   Widget _buildEntry(_LexemeData d) {
     final lx = d.lexeme;
     final textTheme = Theme.of(context).textTheme;
@@ -379,8 +408,13 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
         Row(
           children: [
             Expanded(
-              child: Text('${lx.lemma} (${lx.partOfSpeech})',
-                  key: const Key('headword'), style: textTheme.headlineSmall),
+              // CC-CEDICT gives no part of speech ('unknown').
+              child: Text(
+                  lx.partOfSpeech == 'unknown'
+                      ? lx.lemma
+                      : '${lx.lemma} (${lx.partOfSpeech})',
+                  key: const Key('headword'),
+                  style: textTheme.headlineSmall),
             ),
             if (_isUser(lx.id))
               const Chip(key: Key('user-entry-badge'), label: Text('My entry')),
@@ -392,6 +426,7 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
             ),
           ],
         ),
+        ..._spellings(d.forms, textTheme),
         for (final p in d.pronunciations)
           Text('/${p.ipa}/${p.region == null ? '' : ' (${p.region})'}',
               key: Key('pronunciation-${p.id.value}')),

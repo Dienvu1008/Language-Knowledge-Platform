@@ -559,14 +559,23 @@ final class LexiconSdkBuilder {
               ], preferred: udb == null ? null : packEngines.length);
         if (_strategies == null && _lookup == null) {
           final multiword = <LanguageCode, Set<String>>{};
+          final userWords = <LanguageCode, Future<void> Function()>{};
           _strategies = await _strategiesFor(set,
               withHeadwords: loadMultiwordHeadwords,
               user: store,
-              packMultiword: multiword);
+              packMultiword: multiword,
+              userWordRefresh: userWords);
           final registry = _strategies!;
           if (store != null && loadMultiwordHeadwords) {
             _refreshMultiword = (language) => _registerBuiltIn(registry,
                 language, multiword[language], store);
+          }
+          if (store != null && userWords.isNotEmpty) {
+            final refresh = _refreshMultiword;
+            _refreshMultiword = (language) async {
+              if (refresh != null) await refresh(language);
+              await userWords[language]?.call();
+            };
           }
         }
         _withTarget ??= set.translationsWithTarget;
@@ -643,11 +652,42 @@ final class LexiconSdkBuilder {
   static Future<LanguageStrategyRegistry> _strategiesFor(KnowledgePackSet set,
       {required bool withHeadwords,
       UserDictionaryStore? user,
-      Map<LanguageCode, Set<String>>? packMultiword}) async {
+      Map<LanguageCode, Set<String>>? packMultiword,
+      Map<LanguageCode, Future<void> Function()>? userWordRefresh}) async {
     final legacy = set.packs.length == 1 && set.packs.single.isLegacy;
     bool wanted(String tag) =>
         legacy || set.languages.contains(LanguageCode(tag));
     final registry = LanguageStrategyRegistry();
+    // Chinese (chinese-language D5, D6): Words and Zipf values from the
+    // packs' word_frequency tables (the lemmas, without values, for an
+    // older pack), plus the User_Entries at the default Zipf value.
+    final chinese = LanguageCode('zh');
+    if (set.languages.contains(chinese)) {
+      var packWords = await set.wordFrequencies(chinese);
+      if (packWords.isEmpty) {
+        packWords = {
+          for (final l in await set.singleWordLemmas(chinese)) l: null,
+        };
+      }
+      final userWords = <String>{};
+      Future<void> readUserWords() async {
+        if (user == null) return;
+        userWords
+          ..clear()
+          ..addAll([
+            for (final e in await user.listEntries(languageCode: chinese))
+              e.lemma.trim(),
+          ]);
+      }
+
+      await readUserWords();
+      userWordRefresh?[chinese] = readUserWords;
+      registry.register(
+          chinese,
+          ChineseStrategy(ChineseSegmenter(
+              isWord: (w) => packWords.containsKey(w) || userWords.contains(w),
+              zipf: (w) => packWords[w])));
+    }
     for (final tag in ['en', 'vi', 'de']) {
       if (!wanted(tag)) continue;
       final language = LanguageCode(tag);

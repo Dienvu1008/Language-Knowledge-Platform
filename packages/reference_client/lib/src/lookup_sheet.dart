@@ -35,6 +35,12 @@ class LookupSheet extends StatelessWidget {
         ],
       ].join(' + ');
 
+  /// "house (noun)"; the lemma alone when the source gave no part of
+  /// speech (CC-CEDICT's 'unknown').
+  static String _label(Lexeme lexeme) => lexeme.partOfSpeech == 'unknown'
+      ? lexeme.lemma
+      : '${lexeme.lemma} (${lexeme.partOfSpeech})';
+
   @override
   Widget build(BuildContext context) {
     final entry = session.top;
@@ -93,6 +99,10 @@ class LookupSheet extends StatelessWidget {
                       Text('Separable verb',
                           key: const Key('lookup-separable'),
                           style: Theme.of(context).textTheme.labelSmall),
+                    if (selected.matchKind == LookupMatchKind.characterPart)
+                      Text('Character of ${entry.context.token.text}',
+                          key: const Key('lookup-character'),
+                          style: Theme.of(context).textTheme.labelSmall),
                     if (entry.candidates.length > 1)
                       Wrap(
                         spacing: 8,
@@ -100,17 +110,13 @@ class LookupSheet extends StatelessWidget {
                           for (var i = 0; i < entry.candidates.length; i++)
                             ChoiceChip(
                               key: Key('candidate-$i'),
-                              label: Text(
-                                  '${entry.candidates[i].lexeme.lemma} '
-                                  '(${entry.candidates[i].lexeme.partOfSpeech})'),
+                              label: Text(_label(entry.candidates[i].lexeme)),
                               selected: i == entry.selectedCandidateIndex,
                               onSelected: (_) => onSelectCandidate(i),
                             ),
                         ],
                       ),
-                    Text(
-                        '${selected.lexeme.lemma} '
-                        '(${selected.lexeme.partOfSpeech})',
+                    Text(_label(selected.lexeme),
                         key: const Key('lookup-lemma'),
                         style: Theme.of(context).textTheme.titleSmall),
                     for (final s in selected.senses)

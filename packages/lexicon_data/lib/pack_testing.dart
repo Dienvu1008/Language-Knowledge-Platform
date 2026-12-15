@@ -30,6 +30,10 @@ const _lemmaPool = [
   'ho chi', 'xe đạp', 'Haus', 'haus', 'look up', 'US', 'us',
 ];
 
+/// Chinese lemmas (Simplified) and their Traditional spellings.
+const _zhPool = ['学习', '学', '习', '中国', '研究', '研究生', '生命', '行'];
+const _traditional = {'学习': '學習', '学': '學', '习': '習', '中国': '中國'};
+
 const _fold = {
   'á': 'a', 'à': 'a', 'ạ': 'a', 'ó': 'o', 'đ': 'd',
 };
@@ -197,8 +201,177 @@ Future<void> writeGermanSampleRelease(File file) async {
   }
 }
 
+/// Identifiers of the records written by [writeChineseSampleRelease].
+abstract final class ChineseSample {
+  static const xuexiLexeme = 'l_xuexi';
+  static const xingLexeme = 'l_xing';
+  static const hangLexeme = 'l_hang';
+  static const ganLexeme = 'l_gan';
+  static const qianLexeme = 'l_qian';
+}
+
+/// Writes a small Chinese release (chinese-language tasks 5): 研究, 研究生,
+/// 生命, 起源, 学习 (Traditional 學習), 学 (學), 习 (習), 中国 (中國), 行
+/// twice (xíng "to walk", háng "row"), 干 (Traditional 乾, "dry") and 乾
+/// (qián, "heaven"), each with pinyin forms and one English sense, and the
+/// pack format 5 `word_frequency` table with their Zipf values. With
+/// [frequencies] false the table is left out (an older pack).
+Future<void> writeChineseSampleRelease(File file,
+    {bool frequencies = true}) async {
+  for (final suffix in ['', '-journal']) {
+    final f = File('${file.path}$suffix');
+    if (f.existsSync()) f.deleteSync();
+  }
+  final kdb = KnowledgeDatabase(NativeDatabase(file));
+  await kdb.customSelect('SELECT 1').get();
+  await kdb.close();
+  const words = [
+    // id, lemma, Traditional, pinyin, gloss, zipf
+    ('l_yanjiu', '研究', null, 'yánjiū', 'to research', 5.0),
+    ('l_yanjiusheng', '研究生', null, 'yánjiūshēng', 'graduate student', 4.0),
+    ('l_shengming', '生命', null, 'shēngmìng', 'life', 4.8),
+    ('l_qiyuan', '起源', null, 'qǐyuán', 'origin', 4.0),
+    (ChineseSample.xuexiLexeme, '学习', '學習', 'xuéxí', 'to study', 5.2),
+    ('l_xue', '学', '學', 'xué', 'to learn', 5.5),
+    ('l_xi', '习', '習', 'xí', 'to practice', 4.5),
+    ('l_zhongguo', '中国', '中國', 'Zhōngguó', 'China', 6.0),
+    (ChineseSample.xingLexeme, '行', null, 'xíng', 'to walk', 5.6),
+    (ChineseSample.hangLexeme, '行', null, 'háng', 'row', 5.6),
+    (ChineseSample.ganLexeme, '干', '乾', 'gān', 'dry', 5.0),
+    (ChineseSample.qianLexeme, '乾', null, 'qián', 'heaven', 5.0),
+  ];
+  final db = sqlite.sqlite3.open(file.path);
+  try {
+    db.execute('BEGIN');
+    db.execute("INSERT INTO language VALUES ('en','English'),('zh','Chinese')");
+    db.execute('INSERT INTO source_record (id, source_name, license_id, '
+        'attribution_text, language_code, import_timestamp, '
+        'dataset_version, verification_status, content_origin) VALUES '
+        "('src','CC-CEDICT','CC-BY-SA-4.0','CC-CEDICT contributors','zh',"
+        "1,'1','unverified','imported')");
+    if (frequencies) {
+      db.execute('CREATE TABLE word_frequency (language_code TEXT NOT NULL, '
+          'word TEXT NOT NULL, zipf REAL, PRIMARY KEY (language_code, word)) '
+          'WITHOUT ROWID');
+    }
+    for (final (id, lemma, traditional, pinyin, gloss, zipf) in words) {
+      db.execute("INSERT INTO lexeme VALUES (?, ?, ?, 'zh', ?, 'src')", [
+        id, lemma, lemma, id == ChineseSample.qianLexeme ? 'noun' : 'unknown'
+      ]);
+      db.execute('INSERT INTO lexeme_fts VALUES (?, ?, ?)', [id, lemma, lemma]);
+      db.execute('INSERT INTO lemma_trigram VALUES (?, ?)', [id, lemma]);
+      if (traditional != null) {
+        db.execute("INSERT INTO lexeme_form VALUES (?, ?, ?, 'traditional')",
+            ['${id}_t', id, traditional]);
+      }
+      db.execute("INSERT INTO lexeme_form VALUES (?, ?, ?, 'romanization')",
+          ['${id}_p', id, pinyin]);
+      db.execute("INSERT INTO word_sense VALUES (?, ?, ?, 'en', 0, 'src')",
+          ['${id}_s', id, gloss]);
+      db.execute('INSERT INTO definition_fts VALUES (?, ?)', ['${id}_s', gloss]);
+      if (frequencies) {
+        for (final w in [lemma, if (traditional != null) traditional]) {
+          db.execute('INSERT OR REPLACE INTO word_frequency VALUES '
+              "('zh', ?, ?)", [w, zipf]);
+        }
+      }
+    }
+    db.execute('COMMIT');
+  } finally {
+    db.dispose();
+  }
+}
+
+/// Simplified and Traditional characters that differ, none of whose
+/// Traditional forms is also a Simplified character of the list.
+const _scriptPairs = {
+  '学': '學', '习': '習', '国': '國', '语': '語', '汉': '漢', '书': '書',
+  '车': '車', '门': '門', '东': '東', '马': '馬', '鱼': '魚', '鸟': '鳥',
+};
+
+/// A Word of [writeRandomChineseRelease]: its lexeme ids (homographs share
+/// the lemma) and both spellings.
+typedef ChineseWord = ({
+  List<String> lexemeIds,
+  String simplified,
+  String traditional,
+});
+
+/// Writes a random Chinese release (chinese-language Property ZH4): Words
+/// of one to three characters of a fixed list whose Traditional spelling
+/// differs, some with two lexemes (two readings), each lexeme with its
+/// Traditional and pinyin forms, one sense and a `word_frequency` row.
+Future<List<ChineseWord>> writeRandomChineseRelease(File file, int seed) async {
+  final rnd = Random(seed);
+  for (final suffix in ['', '-journal']) {
+    final f = File('${file.path}$suffix');
+    if (f.existsSync()) f.deleteSync();
+  }
+  final kdb = KnowledgeDatabase(NativeDatabase(file,
+      setup: (raw) => raw.execute('PRAGMA synchronous = OFF')));
+  await kdb.customSelect('SELECT 1').get();
+  await kdb.close();
+  final chars = _scriptPairs.keys.toList();
+  final byLemma = <String, ChineseWord>{};
+  for (var i = 0, count = 1 + rnd.nextInt(10); i < count; i++) {
+    final s = [
+      for (var c = 0, len = 1 + rnd.nextInt(3); c < len; c++)
+        chars[rnd.nextInt(chars.length)],
+    ];
+    final lemma = s.join();
+    final w = byLemma.putIfAbsent(
+        lemma,
+        () => (
+              lexemeIds: <String>[],
+              simplified: lemma,
+              traditional: s.map((c) => _scriptPairs[c]!).join(),
+            ));
+    if (w.lexemeIds.length < 2) w.lexemeIds.add('l_$i');
+  }
+  final db = sqlite.sqlite3.open(file.path);
+  try {
+    db.execute('PRAGMA synchronous = OFF');
+    db.execute('BEGIN');
+    db.execute("INSERT INTO language VALUES ('zh','Chinese')");
+    db.execute('INSERT INTO source_record (id, source_name, license_id, '
+        'attribution_text, language_code, import_timestamp, '
+        'dataset_version, verification_status, content_origin) VALUES '
+        "('src','CC-CEDICT','CC-BY-SA-4.0','CC-CEDICT contributors','zh',"
+        "1,'1','unverified','imported')");
+    db.execute('CREATE TABLE word_frequency (language_code TEXT NOT NULL, '
+        'word TEXT NOT NULL, zipf REAL, PRIMARY KEY (language_code, word)) '
+        'WITHOUT ROWID');
+    for (final w in byLemma.values) {
+      final zipf = rnd.nextBool() ? null : (100 + rnd.nextInt(600)) / 100;
+      for (final t in [w.simplified, w.traditional]) {
+        db.execute("INSERT INTO word_frequency VALUES ('zh', ?, ?)", [t, zipf]);
+      }
+      for (final (k, id) in w.lexemeIds.indexed) {
+        db.execute("INSERT INTO lexeme VALUES (?, ?, ?, 'zh', 'unknown', "
+            "'src')", [id, w.simplified, w.simplified]);
+        db.execute('INSERT INTO lexeme_fts VALUES (?, ?, ?)',
+            [id, w.simplified, w.simplified]);
+        db.execute('INSERT INTO lemma_trigram VALUES (?, ?)', [id, w.simplified]);
+        db.execute("INSERT INTO lexeme_form VALUES (?, ?, ?, 'traditional')",
+            ['${id}_t', id, w.traditional]);
+        db.execute("INSERT INTO lexeme_form VALUES (?, ?, ?, 'romanization')",
+            ['${id}_p', id, 'pinyin$k']);
+        db.execute("INSERT INTO word_sense VALUES (?, ?, ?, 'en', 0, 'src')",
+            ['${id}_s', id, 'sense $k']);
+        db.execute('INSERT INTO definition_fts VALUES (?, ?)',
+            ['${id}_s', 'sense $k']);
+      }
+    }
+    db.execute('COMMIT');
+  } finally {
+    db.dispose();
+  }
+  return [...byLemma.values];
+}
+
 /// Writes a random full release (format 3 schema, empty `pack_info`) to
-/// [file], with lexemes in up to three languages, senses, forms,
+/// [file], with lexemes in up to four languages (Chinese with Traditional
+/// and pinyin forms), senses, forms,
 /// translations at sense and lexeme level, pronunciations, own examples,
 /// corpus sentences linked to several lexemes, sentence translations across
 /// languages, relations across languages, media, grammar links, source
@@ -221,7 +394,8 @@ Future<RandomRelease> writeRandomRelease(File file, int seed,
   try {
     db.execute('PRAGMA synchronous = OFF');
     db.execute('BEGIN');
-    final langs = (['en', 'vi', 'de']..shuffle(rnd)).sublist(0, 1 + rnd.nextInt(3))
+    final langs = (['en', 'vi', 'de', 'zh']..shuffle(rnd))
+        .sublist(0, 1 + rnd.nextInt(4))
       ..sort();
     for (final l in {...langs, 'fr'}.toList()..sort()) {
       db.execute('INSERT INTO language VALUES (?, ?)', [l, l]);
@@ -263,7 +437,7 @@ Future<RandomRelease> writeRandomRelease(File file, int seed,
       final ids = lexemes[lang] = [];
       for (var i = 0, count = 1 + rnd.nextInt(8); i < count; i++) {
         final lex = id('lex');
-        final lemma = pick(_lemmaPool);
+        final lemma = pick(lang == 'zh' ? _zhPool : _lemmaPool);
         ids.add(lex);
         allLexemes.add(lex);
         db.execute('INSERT INTO lexeme VALUES (?, ?, ?, ?, ?, ?)', [
@@ -284,8 +458,16 @@ Future<RandomRelease> writeRandomRelease(File file, int seed,
         for (var f = 0, c = rnd.nextInt(3); f < c; f++) {
           final form = id('form');
           forms.add(form);
+          // Chinese: the Traditional spelling and pinyin (chinese-language
+          // D1, D3).
+          final traditional = _traditional[lemma];
+          final (text, kind) = lang != 'zh'
+              ? ('${lemma}s$f', pick(['inflection', 'variant']))
+              : f == 0 && traditional != null
+                  ? (traditional, 'traditional')
+                  : ('pinyin$f', 'romanization');
           db.execute('INSERT INTO lexeme_form VALUES (?, ?, ?, ?)',
-              [form, lex, '${lemma}s$f', pick(['inflection', 'variant'])]);
+              [form, lex, text, kind]);
         }
         for (var p = 0, c = rnd.nextInt(3); p < c; p++) {
           final onForm = forms.isNotEmpty && rnd.nextBool();
@@ -419,5 +601,5 @@ Future<RandomRelease> writeRandomRelease(File file, int seed,
     tierFile = File('${file.path}.tiers.tsv')
       ..writeAsStringSync('${tierLines.join('\n')}\n');
   }
-  return RandomRelease(file, tierFile, _lemmaPool);
+  return RandomRelease(file, tierFile, const [..._lemmaPool, ..._zhPool]);
 }

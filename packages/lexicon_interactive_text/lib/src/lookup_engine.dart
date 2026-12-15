@@ -75,13 +75,17 @@ final class LookupContext {
 /// How a candidate was matched, in resolution order (Requirement 6.4, 6.6).
 ///
 /// [separableVerb] and [compoundPart] are German only (german-language
-/// Requirement 3.2, 3.3).
+/// Requirement 3.2, 3.3); [characterPart] is for segmented languages
+/// (Chinese, chinese-language D8).
 enum LookupMatchKind {
   multiword,
   exactLemma,
   inflectedForm,
   separableVerb,
   compoundPart,
+
+  /// One character of a Word of two or more characters, itself a Word.
+  characterPart,
 }
 
 /// What a [DefaultLookupEngine] needs for compound splitting and separable
@@ -251,7 +255,10 @@ final class DefaultLookupEngine implements LookupEngine {
     // (2) exact lemma, else (3) inflected form resolved to its lemma.
     final exact = await byLemma(token.text);
     await add(exact, LookupMatchKind.exactLemma);
-    if (found.length == multiwordCount) {
+    // Chinese: a Traditional spelling may also be another Word's
+    // Simplified lemma (乾), so forms are read even after an exact match.
+    final segmented = strategy is ChineseStrategy;
+    if (found.length == multiwordCount || segmented) {
       final norm = strategy.normalize(token.text);
       final forms = [
         ...await _lexemes.findByForm(token.text, languageCode: sourceLanguage)
@@ -285,6 +292,21 @@ final class DefaultLookupEngine implements LookupEngine {
       }
     }
 
+    // Chinese (chinese-language D8): (6) each character of a Word of two or
+    // more characters that is itself a Word, by lemma or Traditional form.
+    if (segmented && token.text.runes.length > 1) {
+      for (final rune in token.text.runes) {
+        final c = String.fromCharCode(rune);
+        if (!isHanRune(rune)) continue;
+        final byChar = await byLemma(c);
+        await add(
+            byChar.isNotEmpty
+                ? byChar
+                : await _lexemes.findByForm(c, languageCode: sourceLanguage),
+            LookupMatchKind.characterPart);
+      }
+    }
+
     // Multiword entries stay first, then separable verbs (they come before
     // the stem's own entry); the rest is ordered by relevance. When
     // the context does not decide, the lexeme with more senses comes first:
@@ -294,7 +316,8 @@ final class DefaultLookupEngine implements LookupEngine {
     // Compound parts keep the order of the word.
     bool fixed(LookupCandidate c) =>
         c.matchKind == LookupMatchKind.separableVerb ||
-        c.matchKind == LookupMatchKind.compoundPart;
+        c.matchKind == LookupMatchKind.compoundPart ||
+        c.matchKind == LookupMatchKind.characterPart;
     final indexed = [for (var i = 0; i < found.length; i++) (found[i], i)];
     final separable = [
       for (final c in found.skip(multiwordCount))
@@ -302,7 +325,9 @@ final class DefaultLookupEngine implements LookupEngine {
     ];
     final parts = [
       for (final c in found)
-        if (c.matchKind == LookupMatchKind.compoundPart) c,
+        if (c.matchKind == LookupMatchKind.compoundPart ||
+            c.matchKind == LookupMatchKind.characterPart)
+          c,
     ];
     final tail = indexed.skip(multiwordCount).where((t) => !fixed(t.$1)).toList()
       ..sort((a, b) {
@@ -319,12 +344,18 @@ final class DefaultLookupEngine implements LookupEngine {
       ...parts,
     ];
 
-    final senseCount = ordered.fold<int>(0, (n, c) => n + c.senses.length);
+    // Character parts are extra reading, not alternatives to the Word.
+    final words = [
+      for (final c in ordered)
+        if (c.matchKind != LookupMatchKind.characterPart) c,
+    ];
+    final main = words.isEmpty ? ordered : words;
+    final senseCount = main.fold<int>(0, (n, c) => n + c.senses.length);
     return LookupResult(
       token: token,
       context: context,
       candidates: ordered,
-      isAmbiguous: ordered.length > 1 || senseCount > 1,
+      isAmbiguous: main.length > 1 || senseCount > 1,
       compound: compound,
     );
   }

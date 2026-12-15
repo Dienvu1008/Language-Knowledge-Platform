@@ -116,7 +116,69 @@ class KaikkiAdapter implements ImportAdapter {
 
   static final RegExp _han = RegExp(r'\p{Script=Han}', unicode: true);
 
-  bool _isHan(String text) => excludeHanLemmas && _han.hasMatch(text);
+  /// Languages written in Han characters, which [excludeHanLemmas] never
+  /// filters (chinese-language): their headwords, glosses and translations
+  /// into them are kept.
+  static const hanLanguages = {'zh'};
+
+  /// Language of the entry being mapped (set by [mapEntry]).
+  String _entryLanguage = '';
+
+  bool _isHan(String text) =>
+      excludeHanLemmas &&
+      !hanLanguages.contains(_entryLanguage) &&
+      _han.hasMatch(text);
+
+  bool _isHanTarget(String languageCode, String text) =>
+      excludeHanLemmas &&
+      !hanLanguages.contains(languageCode) &&
+      _han.hasMatch(text);
+
+  /// The `forms` item tagged Simplified-Chinese, if any.
+  static String? _simplifiedForm(Object? raw) {
+    for (final f in _list(raw)) {
+      final tags = f['tags'];
+      if (tags is List && tags.contains('Simplified-Chinese')) {
+        return _str(f['form']);
+      }
+    }
+    return null;
+  }
+
+  /// Standard Mandarin pinyin of an entry ("xuéxí"), from its first sound
+  /// tagged Mandarin and Pinyin, Standard first ("xíng (xing²)" → "xíng").
+  static String? _mandarinPinyin(Object? raw) {
+    String? any;
+    for (final s in _list(raw)) {
+      final p = _str(s['zh_pron']);
+      final tags = s['tags'];
+      if (p == null || tags is! List) continue;
+      if (!tags.contains('Mandarin') || !tags.contains('Pinyin')) continue;
+      final text = p.split(' (').first.trim();
+      if (text.isEmpty) continue;
+      if (tags.contains('Standard') || tags.contains('Standard-Chinese')) {
+        return text;
+      }
+      // Without "Standard": only an untagged Mandarin reading, not a
+      // dialect one (Chengdu, Xi'an, Dungan).
+      if (any == null &&
+          tags.every((t) => t == 'Mandarin' || t == 'Pinyin')) {
+        any = text;
+      }
+    }
+    return any;
+  }
+
+  /// Translations into Chinese: only Mandarin in Simplified characters
+  /// (the tables also list Cantonese, Hokkien, Dungan and the Traditional
+  /// spelling of each Mandarin word).
+  static bool _isMandarinSimplified(Map<String, Object?> t) {
+    final lang = _str(t['lang']) ?? '';
+    if (!lang.contains('Mandarin')) return false;
+    final tags = t['tags'];
+    return !(tags is List &&
+        (tags.contains('Traditional-Chinese') || tags.contains('Dungan')));
+  }
 
   /// Reads [SourceConfig.inputPath], or every file in `options.inputPaths`
   /// (a list) in order. Several files of one Wiktionary edition, e.g. its
@@ -173,9 +235,25 @@ class KaikkiAdapter implements ImportAdapter {
     if (allowedEntries != null && !allowedEntries.contains(langRaw)) {
       return const [];
     }
+    _entryLanguage = langRaw;
     if (_isHan(word)) return const [];
     final lang = _lang(langRaw);
     if (lang == null) return const [];
+    // Chinese (chinese-language D1, D3): the Wiktionaries file a word under
+    // its Traditional spelling and redirect from the Simplified one.
+    final isChinese = langRaw == 'zh';
+    if (isChinese && pos == 'soft-redirect') return const [];
+    var lemma = word;
+    String? traditional;
+    String? pinyin;
+    if (isChinese) {
+      final simplified = _simplifiedForm(entry['forms']);
+      if (simplified != null && simplified != word) {
+        lemma = simplified;
+        traditional = word;
+      }
+      pinyin = _mandarinPinyin(entry['sounds']);
+    }
 
     final etym = entry['etymology_number'];
     var lexemeKey = '$langRaw/$word/$pos${etym is int ? '/$etym' : ''}';
@@ -190,7 +268,12 @@ class KaikkiAdapter implements ImportAdapter {
     // Pipeline-only lexeme fields (vocabulary-selection Requirement 4, D2):
     // the entry's inflection table, its form-of targets, its sense tags and
     // flags. They feed release_metadata.sqlite and lexeme_form only.
-    final forms = _forms(entry['forms'], word);
+    final forms = [
+      for (final f in _forms(entry['forms'], word))
+        if (f.first != lemma) f,
+      if (traditional != null) [traditional, 'traditional'],
+      if (pinyin != null) [pinyin, 'romanization'],
+    ];
     final formOf = <String, List<String>>{};
     // Tags per sense, so that a rule can ask whether every sense has one.
     final tags = <List<String>>[];
@@ -224,8 +307,9 @@ class KaikkiAdapter implements ImportAdapter {
         sourceRecordKey: lexemeKey,
         languageCode: lang,
         fields: {
-          'lemma': word,
+          'lemma': lemma,
           'partOfSpeech': pos,
+          if (pinyin != null) 'pinyin': pinyin,
           if (forms.isNotEmpty) 'forms': forms,
           if (formOf.isNotEmpty)
             'formOf': [
@@ -244,6 +328,11 @@ class KaikkiAdapter implements ImportAdapter {
     final seenIpa = <String>{};
     for (final s in _list(entry['sounds'])) {
       final ipa = _str(s['ipa']);
+      // Chinese entries list IPA for many Chinese languages; keep Mandarin.
+      if (isChinese &&
+          !(s['tags'] is List && (s['tags'] as List).contains('Mandarin'))) {
+        continue;
+      }
       if (ipa == null || !seenIpa.add(ipa)) continue;
       final region = _region(s['tags']);
       out.add(RawRecord(
@@ -362,7 +451,8 @@ class KaikkiAdapter implements ImportAdapter {
     final target = _str(t['word']);
     final code = _str(t['lang_code']);
     if (target == null || code == null || _lang(code) == null) return const [];
-    if (_isHan(target)) return const [];
+    if (_isHanTarget(code, target)) return const [];
+    if (code == 'zh' && !_isMandarinSimplified(t)) return const [];
     final allowed = targetLanguages;
     if (allowed != null && !allowed.contains(code)) return const [];
     final seen = <String>{};

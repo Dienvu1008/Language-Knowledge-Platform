@@ -32,6 +32,7 @@ final class SplitConfig {
     this.tierAssignment,
     this.defaultTier = PackTier.ext,
     this.sources = const {},
+    this.wordFrequencies,
   }) {
     if (defaultTier != null &&
         defaultTier != PackTier.core &&
@@ -62,6 +63,61 @@ final class SplitConfig {
 
   /// Tier of unlisted lexemes; null means `none`.
   final PackTier? defaultTier;
+
+  /// `<language>\t<word>\t<zipf>` lines (chinese-language D5), written by
+  /// the selection for segmented languages. Each pack of a listed language
+  /// gets a `word_frequency` table with every lemma and Traditional
+  /// spelling of its lexemes, the Zipf value taken from this file (NULL
+  /// when the file has none).
+  final File? wordFrequencies;
+}
+
+/// Reads [file] (see [SplitConfig.wordFrequencies]) into the temp table
+/// `wf` of [db]; returns the languages it lists.
+Future<Set<String>> _loadWordFrequencies(sqlite.Database db, File file) async {
+  db.execute('CREATE TEMP TABLE wf (language_code TEXT NOT NULL, '
+      'word TEXT NOT NULL, zipf REAL NOT NULL, '
+      'PRIMARY KEY (language_code, word)) WITHOUT ROWID');
+  final languages = <String>{};
+  final ins = db.prepare('INSERT OR REPLACE INTO temp.wf VALUES (?, ?, ?)');
+  try {
+    db.execute('BEGIN');
+    var lineNo = 0;
+    await for (final line in file
+        .openRead()
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())) {
+      lineNo++;
+      if (line.isEmpty || line.startsWith('#')) continue;
+      final parts = line.split('\t');
+      final zipf = parts.length == 3 ? double.tryParse(parts[2]) : null;
+      if (zipf == null || parts[0].isEmpty || parts[1].isEmpty) {
+        throw FormatException(
+            'Word frequencies line $lineNo: expected '
+            '"<language>\\t<word>\\t<zipf>"',
+            line);
+      }
+      languages.add(parts[0]);
+      ins.execute([parts[0], parts[1], zipf]);
+    }
+    db.execute('COMMIT');
+  } finally {
+    ins.dispose();
+  }
+  return languages;
+}
+
+/// Writes `p.word_frequency` for [lang] (pack format 5): the pack's lemmas
+/// and Traditional spellings with their Zipf values from `temp.wf`.
+void _writeWordFrequencies(sqlite.Database db, String lang) {
+  db.execute('CREATE TABLE p.word_frequency (language_code TEXT NOT NULL, '
+      'word TEXT NOT NULL, zipf REAL, PRIMARY KEY (language_code, word)) '
+      'WITHOUT ROWID');
+  db.execute('INSERT INTO p.word_frequency SELECT ?, w.word, '
+      '(SELECT f.zipf FROM temp.wf f WHERE f.language_code = ? '
+      'AND f.word = w.word) FROM (SELECT lemma AS word FROM p.lexeme '
+      "UNION SELECT form_text FROM p.lexeme_form WHERE kind = 'traditional') w "
+      'ORDER BY w.word', [lang, lang]);
 }
 
 /// A Hard_Reference that does not resolve within its pack and dependencies.
@@ -318,6 +374,10 @@ Future<SplitResult> splitRelease(SplitConfig config,
             '(SELECT 1 FROM src.lexeme l WHERE l.stable_id = t.id)')
         .first
         .columnAt(0) as int;
+    final frequencyLanguages = switch (config.wordFrequencies) {
+      final f? => await _loadWordFrequencies(db, f),
+      null => const <String>{},
+    };
 
     // Languages of the release by index skip-scan.
     final languages = [
@@ -425,6 +485,10 @@ Future<SplitResult> splitRelease(SplitConfig config,
                 'ORDER BY ${_orderBy[table] ?? 'stable_id'}');
           }
           compactAttributions(db, schema: 'p');
+          if (frequencyLanguages.contains(lang)) {
+            log?.call('$packId: word frequencies (${sw.elapsed.inSeconds} s)');
+            _writeWordFrequencies(db, lang);
+          }
           db.execute('INSERT INTO p.pack_info (pack_id, pack_version, '
               'language_code, tier, depends_on, source_release, '
               'format_version) VALUES (?, ?, ?, ?, ?, ?, ?)', [
@@ -545,9 +609,13 @@ Future<Map<String, Object?>> _finishPack(File file, PackInfo info,
     db.execute('PRAGMA journal_mode = DELETE');
     db.execute('PRAGMA synchronous = OFF');
     db.execute('VACUUM');
+    final hasFrequencies = db.select("SELECT 1 FROM sqlite_master WHERE "
+        "type = 'table' AND name = 'word_frequency'").isNotEmpty;
     counts = {
-      for (final e in (_countKeys.entries.toList()
-        ..sort((a, b) => a.value.compareTo(b.value))))
+      for (final e in ([
+        ..._countKeys.entries,
+        if (hasFrequencies) const MapEntry('word_frequency', 'wordFrequency'),
+      ]..sort((a, b) => a.value.compareTo(b.value))))
         e.value:
             db.select('SELECT count(*) FROM ${e.key}').first.columnAt(0) as int,
     };

@@ -79,7 +79,7 @@ void main() {
     expect(split.ok, isTrue);
     var emptied = 0;
     for (final p in split.packs) {
-      expect(p.info.formatVersion, 4);
+      expect(p.info.formatVersion, KnowledgeDatabase.packFormatVersion);
       final db =
           sqlite.sqlite3.open(p.file.path, mode: sqlite.OpenMode.readOnly);
       final ids = [
