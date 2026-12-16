@@ -30,6 +30,13 @@ lockstep with the SDK.
     `split_release --frequencies`; `tool/chinese_spot_check.dart` in `lexicon_sdk`.
   - **Possibly breaking:** an exhaustive `switch` over `LexemeFormKind` or `LookupMatchKind`
     needs cases for the new values.
+  - After the first Chinese trial: English Wiktionary translations into Mandarin are read
+    from `cmn` items too and keep the Simplified part of "詞典 /词典"
+    (`KaikkiAdapter.mandarinSimplified`); zhwiktionary redirect stubs are skipped
+    (`KaikkiAdapter.isRedirectGloss`); Chinese senses follow each source's dump order;
+    indirect translations of a Chinese Word treat noun and name as one, and a lexeme with part
+    of speech `unknown` goes through any English sense; the Chinese merge step no longer scans
+    a table per lexeme.
 - German (ADR 0012):
   - German packs get `GermanStrategy`. Lookup returns the parts of an unknown compound
     (`LookupMatchKind.compoundPart`, `LookupResult.compound` with `CompoundSplit`) and the

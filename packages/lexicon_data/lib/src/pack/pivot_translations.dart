@@ -1,5 +1,19 @@
 import 'package:lexicon_core/lexicon_core.dart';
 
+/// Whether an English sense of part of speech [pivotPos] may carry indirect
+/// translations of [lexeme]. Chinese Words join the noun and proper-noun
+/// entries of their sources (chinese-language D2), so for Chinese "noun"
+/// and "name" count as one (中国 → "China"). A lexeme without a part of
+/// speech (CC-CEDICT's 'unknown') takes any.
+bool _samePartOfSpeech(Lexeme lexeme, String pivotPos) {
+  final pos = lexeme.partOfSpeech;
+  if (pos == 'unknown' || pos == pivotPos) return true;
+  const nominal = {'noun', 'name'};
+  return lexeme.languageCode.language == 'zh' &&
+      nominal.contains(pos) &&
+      nominal.contains(pivotPos);
+}
+
 /// Sense-level translations of [sourceLanguage] senses whose target text is
 /// exactly [targetText] in [targetLanguage] (see
 /// `KnowledgePackSet.translationsWithTarget`).
@@ -158,8 +172,9 @@ final class PivotTranslations {
       final owner = await _lexemes.getById(sense.lexemeId);
       if (owner == null || owner.languageCode != pivot) continue;
       // Only through the same part of speech: the place name "Haus" must
-      // not get the translations of the noun "house".
-      if (owner.partOfSpeech != lexeme.partOfSpeech) continue;
+      // not get the translations of the noun "house". A lexeme whose
+      // source gives none (CC-CEDICT's 'unknown') takes any.
+      if (!_samePartOfSpeech(lexeme, owner.partOfSpeech)) continue;
       same.add((sense, t));
     }
     // Closest meaning first: pivot senses sharing more content words with

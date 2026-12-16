@@ -122,6 +122,61 @@ void main() {
     ], ['学习', '念书', 'học']);
   });
 
+  test('Mandarin as "cmn" and "Traditional /Simplified" texts (trial 1)', () {
+    final a = KaikkiAdapter.fromOptions({
+      'sourceName': 'kaikki-enwiktionary',
+      'entryLanguages': ['en'],
+      'targetLanguages': ['zh'],
+    });
+    final rs = a.mapEntry({
+      'word': 'dictionary',
+      'pos': 'noun',
+      'lang_code': 'en',
+      'senses': [
+        {
+          'glosses': ['reference work'],
+          'translations': [
+            {'lang': 'Chinese Mandarin', 'lang_code': 'zh', 'word': '詞典 /词典'},
+            {'lang': 'Chinese Mandarin', 'lang_code': 'cmn', 'word': '字典'},
+            {'lang': 'Chinese', 'lang_code': 'cmn', 'word': '辭典 /辞典'},
+            {'lang': 'Chinese Cantonese', 'lang_code': 'yue', 'word': '詞典 /词典'},
+            {'lang': 'Chinese', 'lang_code': 'zh', 'word': '詞典 /词典',
+              'tags': ['Hokkien']},
+          ],
+        },
+      ],
+    });
+    final targets = [
+      for (final r in rs)
+        if (r.entityType == EntityTypes.translation)
+          (r.fields['targetText'], r.fields['targetLanguageCode']),
+    ];
+    expect(targets, [('词典', 'zh'), ('字典', 'zh'), ('辞典', 'zh')]);
+    expect(KaikkiAdapter.mandarinSimplified('中國 /中国'), '中国');
+    expect(KaikkiAdapter.mandarinSimplified('中国'), '中国');
+  });
+
+  test('zhwiktionary redirect stubs are not senses (trial 1)', () {
+    final rs = KaikkiAdapter.fromOptions({
+      'sourceName': 'kaikki-zhwiktionary',
+      'entryLanguages': ['zh'],
+      'definitionLanguageCode': 'zh',
+    }).mapEntry({
+      'word': '习',
+      'pos': 'character',
+      'lang_code': 'zh',
+      'senses': [
+        {'glosses': ['__NOTITLECONVERT__\n關於「习」的發音和釋義，請見「習」。']},
+        {'glosses': ['關於「习」的發音和釋義，請見「習」。（此字是「習」的簡化字。）']},
+        {'glosses': ['練習']},
+      ],
+    });
+    expect([
+      for (final r in rs)
+        if (r.entityType == EntityTypes.wordSense) r.fields['definitionText'],
+    ], ['練習']);
+  });
+
   test('other languages still drop Han headwords and glosses', () {
     final a = KaikkiAdapter.fromOptions({
       'sourceName': 'kaikki-viwiktionary',

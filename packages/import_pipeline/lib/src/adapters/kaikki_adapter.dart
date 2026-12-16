@@ -134,6 +134,21 @@ class KaikkiAdapter implements ImportAdapter {
       !hanLanguages.contains(languageCode) &&
       _han.hasMatch(text);
 
+  /// The Simplified spelling of a Mandarin translation: "詞典 /词典" →
+  /// "词典"; a text without " /" is the same in both scripts.
+  static String mandarinSimplified(String text) {
+    final i = text.lastIndexOf(' /');
+    return (i < 0 ? text : text.substring(i + 2)).trim();
+  }
+
+  /// Whether [gloss] is a redirect stub instead of a definition: a MediaWiki
+  /// magic word such as `__NOTITLECONVERT__`, or zhwiktionary's "see the
+  /// Traditional character" note.
+  static bool isRedirectGloss(String gloss) =>
+      _magicWord.hasMatch(gloss) || _seeCharacter.hasMatch(gloss);
+  static final RegExp _magicWord = RegExp(r'__[A-Z]+__');
+  static final RegExp _seeCharacter = RegExp(r'^\s*關於「[^」]+」的發音和釋義，請見「[^」]+」');
+
   /// The `forms` item tagged Simplified-Chinese, if any.
   static String? _simplifiedForm(Object? raw) {
     for (final f in _list(raw)) {
@@ -172,9 +187,10 @@ class KaikkiAdapter implements ImportAdapter {
   /// Translations into Chinese: only Mandarin in Simplified characters
   /// (the tables also list Cantonese, Hokkien, Dungan and the Traditional
   /// spelling of each Mandarin word).
-  static bool _isMandarinSimplified(Map<String, Object?> t) {
+  static bool _isMandarinSimplified(Map<String, Object?> t,
+      {bool mandarin = false}) {
     final lang = _str(t['lang']) ?? '';
-    if (!lang.contains('Mandarin')) return false;
+    if (!mandarin && !lang.contains('Mandarin')) return false;
     final tags = t['tags'];
     return !(tags is List &&
         (tags.contains('Traditional-Chinese') || tags.contains('Dungan')));
@@ -361,6 +377,9 @@ class KaikkiAdapter implements ImportAdapter {
           if (g is String && g.trim().isNotEmpty) g,
       ];
       if (glosses.isEmpty) continue;
+      // zhwiktionary: a Simplified character's page only points to the
+      // Traditional one ("__NOTITLECONVERT__ 關於「习」的發音和釋義，請見「習」。").
+      if (glosses.any(isRedirectGloss)) continue;
       if (glosses.any(_isHan)) {
         hanSenses++;
         continue;
@@ -448,11 +467,20 @@ class KaikkiAdapter implements ImportAdapter {
 
   List<RawRecord> _translations(Map<String, Object?> t, String lexemeKey,
       String? senseKey, LanguageCode lang, _TranslationKeys keys) {
-    final target = _str(t['word']);
-    final code = _str(t['lang_code']);
+    var target = _str(t['word']);
+    var code = _str(t['lang_code']);
+    // The English Wiktionary writes Mandarin mostly as "cmn" (about 25
+    // times as often as "zh" in the 2026 dump).
+    final cmn = code == 'cmn';
+    if (cmn) code = 'zh';
     if (target == null || code == null || _lang(code) == null) return const [];
     if (_isHanTarget(code, target)) return const [];
-    if (code == 'zh' && !_isMandarinSimplified(t)) return const [];
+    if (code == 'zh') {
+      if (!_isMandarinSimplified(t, mandarin: cmn)) return const [];
+      // "詞典 /词典": the Traditional spelling, then the Simplified one.
+      target = mandarinSimplified(target);
+      if (target.isEmpty) return const [];
+    }
     final allowed = targetLanguages;
     if (allowed != null && !allowed.contains(code)) return const [];
     final seen = <String>{};

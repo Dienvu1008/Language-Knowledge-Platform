@@ -790,9 +790,13 @@ final class StreamingPublisher {
         'NOT NULL DEFAULT 0) WITHOUT ROWID');
     db.execute('INSERT OR IGNORE INTO temp.zh_src (old_id, lemma, has_pinyin) '
         'SELECT old_id, lemma, has_pinyin FROM staging.s_zh ORDER BY rowid');
-    db.execute('CREATE TEMP TABLE zh_senses AS SELECT w.lexeme_id AS id, '
-        'count(*) AS n FROM staging.s_word_sense w JOIN temp.zh_src z '
-        'ON z.old_id = w.lexeme_id GROUP BY w.lexeme_id');
+    // Keyed, so the UPDATE below looks each lexeme up instead of scanning
+    // (without the key it took 8.6 h in the 2026.12.16 build).
+    db.execute('CREATE TEMP TABLE zh_senses (id TEXT NOT NULL PRIMARY KEY, '
+        'n INTEGER NOT NULL) WITHOUT ROWID');
+    db.execute('INSERT INTO temp.zh_senses SELECT w.lexeme_id, count(*) '
+        'FROM staging.s_word_sense w WHERE w.lexeme_id IN '
+        '(SELECT old_id FROM temp.zh_src) GROUP BY w.lexeme_id');
     db.execute('UPDATE temp.zh_src SET senses = coalesce((SELECT s.n FROM '
         'temp.zh_senses s WHERE s.id = zh_src.old_id), 0)');
     db.execute('DROP TABLE temp.zh_senses');
@@ -826,7 +830,6 @@ final class StreamingPublisher {
         "ORDER BY m.new_id, l.part_of_speech = '$unknownPartOfSpeech', "
         'coalesce(z.has_pinyin, 1) DESC, coalesce(z.senses, 0) DESC, '
         'm.rank, l.stable_id, l.rowid');
-    db.execute('DROP TABLE temp.zh_src');
     step('copy lexeme');
     db.execute('INSERT OR IGNORE INTO main.lexeme_form '
         'SELECT f.stable_id, ${mapped('f.lexeme_id')}, f.form_text, f.kind '
@@ -838,11 +841,17 @@ final class StreamingPublisher {
           'definition_language_code, sense_order, source_record_id FROM ('
           'SELECT w.stable_id, coalesce(m.new_id, w.lexeme_id) AS lexeme_id, '
           'w.definition_text, w.definition_language_code, '
+          // Chinese: entries of one source in dump order (the page's
+          // order), not by staging id, so 中国 "China" is not preceded by
+          // the Chūgoku region of a later entry. Other languages unchanged.
           'row_number() OVER (PARTITION BY coalesce(m.new_id, w.lexeme_id) '
-          'ORDER BY coalesce(m.rank, 0), w.lexeme_id, w.sense_order, '
+          'ORDER BY coalesce(m.rank, 0), '
+          'CASE WHEN z.old_id IS NULL THEN 0 ELSE w.rowid END, '
+          'w.lexeme_id, w.sense_order, '
           'w.stable_id) - 1 AS sense_order, w.source_record_id '
           'FROM staging.s_word_sense w '
           'LEFT JOIN temp.lexmap m ON m.old_id = w.lexeme_id '
+          'LEFT JOIN temp.zh_src z ON z.old_id = w.lexeme_id '
           'WHERE w.rowid IN (SELECT min(rowid) FROM staging.s_word_sense '
           'GROUP BY stable_id)) ORDER BY stable_id');
       db.execute('INSERT OR IGNORE INTO main.translation '
@@ -877,6 +886,7 @@ final class StreamingPublisher {
       db.execute('INSERT OR IGNORE INTO main.pronunciation '
           'SELECT * FROM staging.s_pronunciation ORDER BY stable_id, rowid');
     }
+    db.execute('DROP TABLE temp.zh_src');
     step('copy word_sense, translation, pronunciation');
     db.execute('INSERT OR IGNORE INTO main.example_sentence '
         'SELECT e.stable_id, e.word_sense_id, ${mapped('e.lexeme_id')}, '

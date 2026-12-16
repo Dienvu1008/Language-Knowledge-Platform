@@ -39,6 +39,13 @@ Implementation choices made within the approved design:
 - The SDK reads the Chinese Words once at open (`KnowledgePackSet.wordFrequencies`, or the lemmas of an older pack) and the Chinese User_Entries again after each Chinese write.
 - The Reference_Client shows the Simplified headword, the pinyin under it and "Traditional: …", and labels a character part in the Lookup sheet.
 
+Changes after the first trial (2026-12-16):
+- **Mandarin translations from the English Wiktionary.** Its translation tables write Mandarin mostly with the code `cmn` (63,782 against 2,610 `zh` in the first 200,000 entries) and as "詞典 /词典" when the scripts differ. Only `zh` items were read and their text kept whole, so en-core got 2,453 translations into Chinese and 中国 no indirect translation. `cmn` now counts as Mandarin, and the Simplified part after " /" is the target text (`KaikkiAdapter.mandarinSimplified`).
+- **Redirect stubs.** 505 senses in zh-core were zhwiktionary notes such as "__NOTITLECONVERT__ 關於「习」的發音和釋義，請見「習」。"; senses with a MediaWiki magic word or that note are skipped (`KaikkiAdapter.isRedirectGloss`).
+- **Sense order.** The senses of a Chinese Word follow each source's dump order, so 中国 starts with "China" and not with the Chūgoku region of a later entry. Other languages keep their order.
+- **Indirect translations and part of speech.** A lexeme with part of speech `unknown` (2,570 in zh-core, from CC-CEDICT only) goes through English senses of any part of speech. For Chinese, "noun" and "name" count as one (approved by the user, 2026-12-16), since a Chinese Word joins the noun and proper-noun entries of its sources: 中国 (noun) gets "Trung Quốc" through English "China" (name). German and the other languages keep the strict rule.
+- **Build time.** The build took 16 h 2 min; 8.6 h of it was the Chinese merge step, which looked up each lexeme's sense count in a table without a key. The table now has one.
+
 ## Consequences
 - Segmentation is only as good as the installed Words and their frequencies: without the ext pack, rarer Words split into shorter ones or single characters.
 - A text in Traditional script is segmented and looked up through the Traditional forms; a Traditional spelling missing from every source is not found.

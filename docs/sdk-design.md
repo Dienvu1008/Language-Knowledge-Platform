@@ -42,7 +42,7 @@ See [ADR 0013](adr/0013-chinese.md).
 - Chinese packs get `ChineseStrategy`: `sdk.tokenize` segments Han text into Words with the packs' `word_frequency` values (pack format 5) and the Chinese User_Entries, which count right after they are written.
 - A Chinese Lexeme's lemma is its Simplified spelling. `sdk.knowledge.getForms` returns the Traditional spelling (`LexemeFormKind.traditional`) and the pinyin with tone marks (`LexemeFormKind.romanization`).
 - Lookup finds a Word by either spelling, then lists its characters that are Words (`LookupMatchKind.characterPart`). Search matches Traditional spellings, exact and prefix.
-- Translations into Vietnamese are mostly indirect through English (`getTranslationsByLanguage`, as for German).
+- Translations into Vietnamese are mostly indirect through English (`getTranslationsByLanguage`, as for German). For Chinese, English nouns and proper nouns both qualify for a Chinese noun or proper noun, and a Word without a part of speech (CC-CEDICT only) goes through any English sense.
 
 ## Semantic versioning policy
 The SDK follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PATCH`.

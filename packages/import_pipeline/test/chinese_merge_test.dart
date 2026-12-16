@@ -115,7 +115,9 @@ void main() {
         'SELECT lemma, part_of_speech FROM lexeme WHERE stable_id = ?', [id]);
     expect(row.single.columnAt(0), '学习');
     expect(row.single.columnAt(1), 'verb', reason: 'a known part of speech wins');
-    expect(senses(id), unorderedEquals(['to learn', 'to study', 'an official trainee']));
+    // Sources in config order, each in dump order (trial 1: 中国 had the
+    // Chūgoku region of a later entry first).
+    expect(senses(id), ['to learn', 'to study', 'an official trainee']);
   });
 
   test('homographs with different pinyin stay apart; one without pinyin '

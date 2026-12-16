@@ -241,6 +241,33 @@ void main() {
           ['kêu', 'gọi điện']);
     });
 
+    test('Chinese: no part of speech takes any; noun and name are one',
+        () async {
+      final zh = LanguageCode('zh');
+      final v = World();
+      final china = v.lexeme('China', en, 'name');
+      final s = v.sense(china);
+      v.translate(s, '中国', zh);
+      v.translate(s, 'Haus', de);
+      v.translate(s, 'Trung Quốc', vi);
+      final p = v.pivot();
+      final via = ['vi:Trung Quốc via ${s.id.value}'];
+      expect(
+          (await p.translationsOf(v.lexeme('中国', zh, 'unknown'),
+                  languages: [vi]))
+              .map(_show),
+          via);
+      expect(
+          (await p.translationsOf(v.lexeme('中国', zh, 'noun'), languages: [vi]))
+              .map(_show),
+          via);
+      expect(await p.translationsOf(v.lexeme('中国', zh, 'verb'), languages: [vi]),
+          isEmpty);
+      // German keeps the strict rule (the place name "Haus").
+      expect(await p.translationsOf(v.lexeme('Haus', de, 'noun'), languages: [vi]),
+          isEmpty);
+    });
+
     test('a sense of a single-sense lexeme gets them too, none without '
         'languages or when turned off', () async {
       expect(
