@@ -30,9 +30,13 @@ class _ExampleData {
 class _LexemeData {
   _LexemeData(this.lexeme, this.pronunciations, this.lexemeTranslations,
       this.senses, this.attribution, this.examples,
-      {this.forms = const []});
+      {this.forms = const [], this.audio = const []});
   final Lexeme lexeme;
   final List<Pronunciation> pronunciations;
+
+  /// Recordings from the audio packs; the speaker button plays the first
+  /// (pm-2-audio D10).
+  final List<AudioClip> audio;
 
   /// Traditional spellings and romanizations (pinyin) shown under the
   /// headword (chinese-language D1, D3).
@@ -183,6 +187,7 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
               f.kind == LexemeFormKind.romanization)
             f,
       ],
+      audio: (await k.getAudioClips(lx.id)).valueOrNull ?? const [],
     ));
   }
 
@@ -427,6 +432,13 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
           ],
         ),
         ..._spellings(d.forms, textTheme),
+        // The recording the speaker button plays, with its required credit.
+        if (d.audio.isNotEmpty)
+          Text(
+              'Audio${d.audio.first.region == null ? '' : ' (${d.audio.first.region})'}: '
+              '${d.audio.first.credit}',
+              key: const Key('audio-credit'),
+              style: textTheme.bodySmall),
         for (final p in d.pronunciations)
           Text('/${p.ipa}/${p.region == null ? '' : ' (${p.region})'}',
               key: Key('pronunciation-${p.id.value}')),

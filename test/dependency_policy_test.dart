@@ -55,19 +55,22 @@ void main() {
     }
   });
 
-  test('17.1: the Reference_Client depends on the SDK, Flutter and TTS only',
+  test('17.1: the Reference_Client depends on the SDK, Flutter, TTS and an '
+      'audio player only',
       () {
     final deps = _dependencies(
         File('packages/reference_client/pubspec.yaml').readAsStringSync());
-    expect(deps, {'flutter', 'lexicon_sdk', 'flutter_tts'});
+    // audioplayers plays the recordings of audio packs (pm-2-audio D10).
+    const allowed = {'flutter', 'lexicon_sdk', 'flutter_tts', 'audioplayers'};
+    expect(deps, allowed);
     for (final f in Directory('packages/reference_client/lib')
         .listSync(recursive: true)
         .whereType<File>()
         .where((f) => f.path.endsWith('.dart'))) {
       for (final m in RegExp(r"import\s+'package:([a-z0-9_]+)/")
           .allMatches(f.readAsStringSync())) {
-        expect({'flutter', 'lexicon_sdk', 'flutter_tts', 'reference_client'},
-            contains(m[1]), reason: f.path);
+        expect({...allowed, 'reference_client'}, contains(m[1]),
+            reason: f.path);
       }
     }
   });

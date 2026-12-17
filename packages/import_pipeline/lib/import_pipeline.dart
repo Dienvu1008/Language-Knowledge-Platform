@@ -8,6 +8,8 @@ export 'package:lexicon_data/pack_tools.dart';
 export 'src/adapters/cedict_adapter.dart';
 export 'src/adapters/kaikki_adapter.dart';
 export 'src/adapters/tatoeba_adapter.dart';
+export 'src/audio/audio_build.dart';
+export 'src/audio/audio_packs.dart';
 export 'src/audio/commons.dart';
 export 'src/cli.dart';
 export 'src/example_linker.dart';

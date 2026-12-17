@@ -49,6 +49,11 @@ class KnowledgeDatabase extends _$KnowledgeDatabase {
   /// language with frequencies have it. Releases stay at [formatVersion].
   static const int packFormatVersion = 5;
 
+  /// Format version of an audio pack (pm-2-audio D8): 6 adds `audio_clip`
+  /// with the MP3 bytes of each recording; its license and credit are in
+  /// `media_asset`. Dictionary packs stay at [packFormatVersion].
+  static const int audioPackFormatVersion = 6;
+
   /// Whether the opened file contains [table] (for example a format 2
   /// table in a format 1 release).
   Future<bool> hasTable(String table) async =>

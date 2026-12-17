@@ -14,6 +14,22 @@ lockstep with the SDK.
   `ALL SAME` and exits 0; Chinese words are checked too.
 
 ### Added
+- Pronunciation audio (ADR 0014):
+  - `AudioClip` (`lexicon_core`); `SdkKnowledge.getAudioClips(lexemeId)`;
+    `LexiconSdkBuilder.withAudioPlayer(play)`, which puts a recording player first in the TTS
+    chain when audio packs are open.
+  - `lexicon_data`: `PackTier.audio`; `KnowledgeDatabase.audioPackFormatVersion` (6) with the
+    `audio_clip` table; `KnowledgePackSet.audioClips` and `hasAudio`,
+    `KnowledgeRepositories.audioClips`; `writeAudioPack`, `AudioPackClip` and
+    `createAudioClipTable` in `pack_tools.dart` and `package:lexicon_sdk/testing.dart`.
+  - `import_pipeline`: the Kaikki adapter keeps each entry's Commons recordings, written to
+    `lexeme_audio` in `release_metadata.sqlite`; `CommonsMetadata`, `allowedCommonsLicense`,
+    `chooseRecordings`, `commonsMp3Url`, `Mp3Downloads`, `EncodedCache`, `ffmpegEncoder`,
+    `buildAudioPacks`; tools `build_audio_packs.dart` and `audio_sample.dart`;
+    `lexicon_sdk/tool/audio_spot_check.dart`.
+  - Reference_Client: plays recordings with `audioplayers` and shows their credit; `PACKS`
+    lists pack files to open.
+  - **Possibly breaking:** an exhaustive `switch` over `PackTier` needs a case for `audio`.
 - Chinese (ADR 0013):
   - Chinese packs get `ChineseStrategy` (`lexicon_core`): Han text is segmented into Words by
     the most probable path (`ChineseSegmenter`), with the Zipf values of the packs and the

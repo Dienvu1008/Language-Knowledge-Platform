@@ -16,4 +16,10 @@ export 'package:lexicon_data/pack_testing.dart'
         ChineseSample,
         RandomRelease;
 export 'package:lexicon_data/pack_tools.dart'
-    show splitRelease, SplitConfig, SplitResult, SplitPack;
+    show
+        splitRelease,
+        SplitConfig,
+        SplitResult,
+        SplitPack,
+        writeAudioPack,
+        AudioPackClip;

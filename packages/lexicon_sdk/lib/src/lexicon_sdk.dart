@@ -11,6 +11,7 @@ import 'package:speech_engine/speech_engine.dart';
 
 import 'attribution.dart';
 import 'capability.dart';
+import 'pack_audio_provider.dart';
 import 'sdk_knowledge.dart';
 import 'sdk_learning.dart';
 import 'sdk_user_dictionary.dart';
@@ -41,6 +42,7 @@ final class LexiconSdk {
     required UserDictionaryStore? userDictionaryStore,
     required Future<void> Function(LanguageCode)? onMultiwordChange,
     TranslationsWithTarget? withTarget,
+    Future<List<AudioClip>> Function(StableId lexemeId)? audioClips,
   })  : packs = List.unmodifiable(packs),
         userDictionary = SdkUserDictionary(userDictionaryStore, logger,
             onMultiwordChange: onMultiwordChange),
@@ -57,7 +59,8 @@ final class LexiconSdk {
         _consent = consent,
         _logger = logger,
         _closers = closers,
-        knowledge = SdkKnowledge(repositories, logger, withTarget: withTarget),
+        knowledge = SdkKnowledge(repositories, logger,
+            withTarget: withTarget, audioClips: audioClips),
         learning = SdkLearning(learning, logger),
         _hasLearning = learning != null;
 
@@ -362,6 +365,21 @@ final class LexiconSdkBuilder {
   List<LocalAudioAssetProvider> _localAssets = const [];
   List<TtsProvider> _optionalTts = const [];
 
+  // Audio packs (pm-2-audio D9).
+  Future<void> Function(AudioClip clip)? _audioPlayer;
+  Future<List<AudioClip>> Function(StableId lexemeId)? _audioClips;
+  Future<List<Lexeme>> Function(String lemma, LanguageCode language)?
+      _audioLexemes;
+  Set<LanguageCode> _audioLanguages = const {};
+
+  /// Plays pronunciation recordings of installed audio packs (`<lang>-audio`)
+  /// through [play]: with TTS providers registered ([withTtsProviders]),
+  /// speaking a Word that has a recording plays it before any other
+  /// provider, and a failing [play] falls back to them. The SDK passes the
+  /// MP3 bytes; the app owns playback (pm-2-audio D9).
+  LexiconSdkBuilder withAudioPlayer(Future<void> Function(AudioClip clip) play) =>
+      this.._audioPlayer = play;
+
   LexiconSdkBuilder withLogger(LkpLogger logger) => this.._logger = logger;
   LexiconSdkBuilder withSearch(SearchEngine search) => this.._search = search;
   LexiconSdkBuilder withLookup(LookupEngine lookup) => this.._lookup = lookup;
@@ -613,6 +631,16 @@ final class LexiconSdkBuilder {
           senses: senses,
           compoundSupport: compound,
         );
+        // Audio packs (pm-2-audio D9): recordings belong to dataset
+        // lexemes, so they are found through the packs' own lexemes.
+        final packSet = set;
+        _audioClips = packSet.audioClips;
+        _audioLanguages = {
+          for (final l in packSet.languages)
+            if (packSet.hasAudio(l)) l,
+        };
+        _audioLexemes = (lemma, language) =>
+            packSet.lexemes.findByLemma(lemma, languageCode: language);
       }
       if (udb != null) {
         _consent ??= DriftConsentStore(udb);
@@ -761,13 +789,29 @@ final class LexiconSdkBuilder {
   LexiconSdk build() {
     final consent = _consent ?? InMemoryConsentStore();
 
+    final player = _audioPlayer;
+    final clips = _audioClips;
+    final findLexemes = _audioLexemes;
+    final packAudio = player != null &&
+            clips != null &&
+            findLexemes != null &&
+            _audioLanguages.isNotEmpty
+        ? PackAudioProvider(
+            findLexemes: findLexemes,
+            clipsOf: clips,
+            languages: _audioLanguages,
+            play: player)
+        : null;
     final tts = _tts ??
         (_nativeTts == null
             ? null
             : TtsProviderChain(
                 native: _nativeTts!,
                 consentStore: consent,
-                localAssets: _localAssets,
+                localAssets: [
+                  if (packAudio != null) packAudio,
+                  ..._localAssets,
+                ],
                 optionalProviders: _optionalTts,
               ));
     final ai = _ai ??
@@ -794,6 +838,7 @@ final class LexiconSdkBuilder {
       userDictionaryStore: _userStore,
       onMultiwordChange: _refreshMultiword,
       withTarget: _withTarget,
+      audioClips: clips,
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show QueryRow, Variable;
 import 'package:lexicon_core/lexicon_core.dart';
@@ -143,6 +144,37 @@ final class KnowledgeRepositories {
         "AND instr(lemma, ' ') = 0 AND length(lemma) >= ?",
         variables: [Variable(language.tag), Variable(minLength)]).get();
     return [for (final r in rows) r.read<String>('lemma')];
+  }
+
+  Future<bool>? _hasAudioTable;
+
+  /// The pronunciation recordings of [lexemeId] in this file (an audio pack,
+  /// pm-2-audio D8), in pack order. Empty for a file without `audio_clip`.
+  Future<List<AudioClip>> audioClips(StableId lexemeId) async {
+    if (!await (_hasAudioTable ??= _db.hasTable('audio_clip'))) {
+      return const [];
+    }
+    final rows = await _query(
+        _db,
+        'SELECT c.media_asset_id, c.region, c.duration_ms, c.data, '
+        'm.media_type, m.license_id, m.attribution_text, m.source_reference '
+        'FROM audio_clip c JOIN media_asset m ON m.id = c.media_asset_id '
+        'WHERE c.lexeme_id = ? ORDER BY c.rank, c.media_asset_id',
+        [lexemeId.value]);
+    return [
+      for (final r in rows)
+        AudioClip(
+          mediaAssetId: r.read<String>('media_asset_id'),
+          lexemeId: lexemeId,
+          bytes: r.read<Uint8List>('data'),
+          mimeType: r.read<String>('media_type'),
+          region: r.readNullable<String>('region'),
+          durationMs: r.readNullable<int>('duration_ms'),
+          licenseId: r.read<String>('license_id'),
+          credit: r.read<String>('attribution_text'),
+          sourceReference: r.read<String>('source_reference'),
+        ),
+    ];
   }
 
   /// Words and Traditional spellings of [language] in `word_frequency`

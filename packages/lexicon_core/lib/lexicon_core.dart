@@ -1,5 +1,6 @@
 library;
 
+export 'src/audio_clip.dart';
 export 'src/chinese_segmenter.dart';
 export 'src/entities.dart';
 export 'src/errors.dart';

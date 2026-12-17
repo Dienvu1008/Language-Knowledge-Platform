@@ -30,11 +30,25 @@ final class RepositorySet {
 /// are `Result` values; storage exceptions are converted at this boundary.
 /// Uses the [SdkCapability.lookup] capability for availability.
 final class SdkKnowledge {
-  SdkKnowledge(this._repos, this._logger, {TranslationsWithTarget? withTarget})
-      : _withTarget = withTarget;
+  SdkKnowledge(this._repos, this._logger,
+      {TranslationsWithTarget? withTarget,
+      Future<List<AudioClip>> Function(StableId lexemeId)? audioClips})
+      : _withTarget = withTarget,
+        _audioClips = audioClips;
 
   final RepositorySet? _repos;
   final LkpLogger _logger;
+  final Future<List<AudioClip>> Function(StableId lexemeId)? _audioClips;
+
+  /// The pronunciation recordings of [lexemeId] in the installed audio
+  /// packs, with their credit (pm-2-audio D9); empty without an audio pack.
+  Future<Result<List<AudioClip>, LkpError>> getAudioClips(StableId lexemeId) {
+    final r = _repos;
+    if (r == null) return Future.value(unavailable<List<AudioClip>>(_cap));
+    final clips = _audioClips;
+    if (clips == null) return Future.value(const Success([]));
+    return guardValue<List<AudioClip>>(_logger, _cap, () => clips(lexemeId));
+  }
 
   /// Reverse translation reads of the Pack_Set, for indirect translations;
   /// null without one (then none are returned).

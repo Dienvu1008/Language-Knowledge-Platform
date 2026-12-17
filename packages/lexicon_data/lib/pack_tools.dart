@@ -4,6 +4,8 @@
 /// wraps it.
 library;
 
+export 'src/pack/audio_pack.dart'
+    show AudioPackClip, writeAudioPack, createAudioClipTable;
 export 'src/pack/pack_splitter.dart'
     show
         SplitConfig,

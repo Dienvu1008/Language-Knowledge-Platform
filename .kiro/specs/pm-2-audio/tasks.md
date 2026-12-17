@@ -18,20 +18,20 @@ D1 to D10 in `design.md` approved by the user on 2026-12-17.
   Every sampled license is allowed. The English sample includes a file of about 30 minutes, so clips need a duration limit.
 - [ ] 2. Import
   - [x] 2.1 `KaikkiAdapter`: Commons file name and region of each sound, into `release_metadata.sqlite` (`lexeme_audio`)
-  - [ ] 2.2 Shared-file filter and duration limit in the audio build (D5)
+  - [x] 2.2 Shared-file filter and duration limit in the audio build (D5)
     - _Requirements: 1.1, 1.3_
-- [ ] 3. Audio build
+- [x] 3. Audio build
   - [x] 3.1 Commons license client with batching, cache and User-Agent; property AU1 (license gate)
-  - [ ] 3.2 MP3 download with resumable cache (fake HTTP client in tests)
-  - [ ] 3.3 Pack format 6 with `audio_clip`, tier `audio`, `tool/build_audio_packs.dart`; property AU2
+  - [x] 3.2 MP3 download and ffmpeg re-encoding (mono, 32 kbit/s, approved 2026-12-17) with resumable caches (fakes in tests)
+  - [x] 3.3 Pack format 6 with `audio_clip`, tier `audio`, `tool/build_audio_packs.dart`; property AU2
     - _Requirements: 1.2-1.5, 2.1, 2.2_
-- [ ] 4. SDK and client
-  - [ ] 4.1 `AudioClip`, `SdkKnowledge.getAudioClips`, `KnowledgePackSet.audioClips`
-  - [ ] 4.2 `PackAudioProvider` and the `playAudio` callback; property AU3
-  - [ ] 4.3 Reference_Client playback and Credit; widget test; dependency policy update
+- [x] 4. SDK and client
+  - [x] 4.1 `AudioClip`, `SdkKnowledge.getAudioClips`, `KnowledgePackSet.audioClips`
+  - [x] 4.2 `PackAudioProvider` and `LexiconSdkBuilder.withAudioPlayer`; property AU3
+  - [x] 4.3 Reference_Client playback (`audioplayers`) and credit; widget test; dependency policy update
     - _Requirements: 2.4, 3.1-3.4_
-- [ ] 5. Trial: build 2026.12.18, select, split, build four Audio_Packs; property AU4 on the real packs via `compare_packs`; report
+- [ ] 5. Trial: build 2026.12.18, select, split, build four Audio_Packs (`C:\Users\Dienv\lkp-data\trial-2026.12.18.ps1`); property AU4 on the real packs via `compare_packs`; report
   - _Requirements: 2.3, 4.2_
-- [ ] 6. Documentation: ADR 0014, sources and licensing, SDK docs, CHANGELOG
+- [x] 6. Documentation: ADR 0014, sources and licensing, SDK docs, CHANGELOG
   - _Requirements: 4.3_
 - [ ] 7. Checkpoint: full suite passes locally and in CI; evidence in `docs/implementation-status.md`

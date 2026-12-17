@@ -169,6 +169,18 @@ final class KnowledgePackSet {
     return out;
   }
 
+  /// Whether an audio pack of [language] is installed (pm-2-audio D3).
+  bool hasAudio(LanguageCode language) => packs.any(
+      (p) => p.tier == PackTier.audio && p.languages.contains(language));
+
+  /// The recordings of [lexemeId] over the audio packs (see
+  /// [KnowledgeRepositories.audioClips]); empty without one.
+  Future<List<AudioClip>> audioClips(StableId lexemeId) async => [
+        for (final (i, p) in packs.indexed)
+          if (p.tier == PackTier.audio)
+            ...await packRepositories[i].audioClips(lexemeId),
+      ];
+
   /// Words of [language] with their Zipf values over the packs of that
   /// language (see [KnowledgeRepositories.wordFrequencies]). A word in
   /// several packs takes its highest value.

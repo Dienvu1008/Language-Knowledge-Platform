@@ -44,6 +44,12 @@ See [ADR 0013](adr/0013-chinese.md).
 - Lookup finds a Word by either spelling, then lists its characters that are Words (`LookupMatchKind.characterPart`). Search matches Traditional spellings, exact and prefix.
 - Translations into Vietnamese are mostly indirect through English (`getTranslationsByLanguage`, as for German). For Chinese, English nouns and proper nouns both qualify for a Chinese noun or proper noun, and a Word without a part of speech (CC-CEDICT only) goes through any English sense.
 
+## Pronunciation audio
+See [ADR 0014](adr/0014-pronunciation-audio.md).
+- Audio packs (`<lang>-audio`, tier `audio`, pack format 6) are optional and depend on the language's core pack; open them with `openPacks` like any pack.
+- `sdk.knowledge.getAudioClips(lexemeId)` returns `AudioClip` values: MP3 bytes, region, duration, license and the credit to show. Empty without an audio pack.
+- `LexiconSdkBuilder.withAudioPlayer(play)`: with TTS providers registered, `sdk.speak(word, language)` plays the word's first recording through `play` before any other provider, and falls back to them when there is none or `play` throws. The SDK has no audio dependency; the app plays the bytes.
+
 ## Semantic versioning policy
 The SDK follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PATCH`.
 

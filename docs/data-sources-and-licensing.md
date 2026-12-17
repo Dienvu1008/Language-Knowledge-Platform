@@ -53,6 +53,13 @@ Selection input for Chinese, also used for segmentation (its Zipf values are cop
 
 - No HSK list is used: none with a license that allows commercial use was found (decided 2026-12-14).
 
+## Pronunciation recordings (PM-2)
+Added with the audio packs of release 2026.12.18 ([ADR 0014](adr/0014-pronunciation-audio.md)).
+- **Wikimedia Commons recordings** named by the Wiktionary entries (Kaikki `sounds[].audio`): each file has its own license, read from the Commons API (`LicenseShortName`, `Artist`). Only public domain, CC0, CC BY and CC BY-SA files are used; every other license is skipped and counted in `audio_report.json`. In the sample of 2026-12-17 every file had an allowed license (mostly CC BY-SA 3.0/4.0, CC0, CC BY 2.0 fr).
+- **Credit:** each clip stores "author, license, via Wikimedia Commons" and its Commons page; the app shows it with the recording (CC BY and CC BY-SA require it).
+- **Changes:** the recordings are re-encoded (mono, 32 kbit/s MP3). CC BY-SA 4.0 and earlier versions treat this as an adaptation; the clips stay under their own licenses. This is an engineering assessment, not legal advice.
+- **Access:** one request at a time with a User-Agent naming the project and a contact address, as Wikimedia's API and User-Agent policies ask.
+
 ## Vocabulary selection inputs
 Used only to choose which Words go into the core and ext packs ([ADR 0010](adr/0010-vocabulary-selection.md)). None of their content is copied into a pack. The product is commercial, so `select_vocabulary` rejects any input whose license contains NC or ND, and only accepts CC0, CC BY, CC BY-SA, MIT, Apache 2.0, BSD and ODbL.
 
