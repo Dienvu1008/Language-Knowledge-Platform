@@ -22,7 +22,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 1.2 Lexeme owns senses | complete | `P/lexicon_core/test/property_lexeme_sense_ownership_test.dart` |
 | 1.3 Language_Code | complete | `P/lexicon_core/test/core_unit_test.dart` (LanguageCode group), `P/lexicon_core/test/value_types_test.dart` |
 | 1.4, 1.5 translation linking | complete | `P/lexicon_core/test/property_translation_linking_test.dart`, `P/lexicon_core/test/core_unit_test.dart` |
-| 1.9, 1.10 relation types and form kinds | partial | Enums are defined in `P/lexicon_core/lib/`; `P/lexicon_core/test/entities_test.dart` constructs entities, but no test enumerates every relation type and form kind |
+| 1.9, 1.10 relation types and form kinds | complete | `P/lexicon_data/test/schema_constraints_test.dart`: every required relation type and form kind exists, and each one is stored in and read back from a Knowledge_Database |
 | 1.11, 1.12 no language pair, no Flutter | complete | Layering check `test/check_layering_property_test.dart` and `tool/check_layering.dart` cover the Flutter dependency; `P/lexicon_sdk/test/extensibility_test.dart` exercises fr and de through the same core. No test scans core source for a language pair literal |
 
 ### Requirement 2: Data provenance
@@ -44,7 +44,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 3.3 independent versioning | complete | `P/lexicon_data/test/user_database_migrator_test.dart`, `P/lexicon_data/test/knowledge_schema_test.dart` |
 | 3.4, 3.5 ordered migrations before serving | complete | `P/lexicon_data/test/user_database_migrator_test.dart`, `P/lexicon_data/test/user_database_schema_migration_test.dart` |
 | 3.6 failed migration leaves DB unchanged | complete | `P/lexicon_data/test/property_migration_all_or_nothing_test.dart` |
-| 3.7 no cross-database FKs | partial | Learning tests use stable ids only (`P/learning_engine/test/saved_vocabulary_test.dart`); no test asserts the absence of foreign keys on the schema |
+| 3.7 no cross-database FKs | complete | `P/lexicon_data/test/schema_constraints_test.dart` ("no foreign key points into the other database") reads `PRAGMA foreign_key_list` of every table of both schemas; learning tests use stable ids only (`P/learning_engine/test/saved_vocabulary_test.dart`) |
 | 3.8, 3.9, 3.10 release swap, orphaning, remap | complete | `P/lexicon_data/test/property_release_swap_test.dart`, `P/lexicon_data/test/knowledge_database_installer_test.dart` |
 | 3.11 failed verification keeps previous release | complete | `P/lexicon_data/test/property_rejected_release_test.dart`, `P/lexicon_data/test/knowledge_database_installer_test.dart` ("checksum mismatch keeps previous release") |
 
@@ -161,7 +161,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 12.7 tags and note | complete | `P/learning_engine/test/learning_unit_test.dart` |
 | 12.9, 12.13 removal cascades, flashcard deleted | complete | `P/learning_engine/test/property_cascading_removal_test.dart` |
 | 12.10, 12.11 backup and restore round trip | complete | `P/learning_engine/test/property_backup_round_trip_test.dart`, `P/learning_engine/test/backup_test.dart` |
-| 12.12 no Knowledge_Database schema reference | partial | `learning_engine` imports `lexicon_data` for the User_Database, but its `lib/` has no reference to `KnowledgeDatabase` (checked by search, not by an automated test). Learning tests use `P/learning_engine/test/saved_vocabulary_test.dart` with a stubbed lexeme repository |
+| 12.12 no Knowledge_Database schema reference | complete | `test/dependency_policy_test.dart` (root) fails if `learning_engine/lib` names `KnowledgeDatabase` or `knowledge_database`. Learning tests use `P/learning_engine/test/saved_vocabulary_test.dart` with a stubbed lexeme repository |
 
 ### Requirement 13: Flashcards and SRS
 
@@ -205,7 +205,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | Criteria | Status | Evidence |
 |---|---|---|
 | 16.1, 16.3, 16.4 SDK interfaces, single entry point, capability query | complete | `P/lexicon_sdk/test/lexicon_sdk_test.dart` ("registered capabilities are available; unregistered are not") |
-| 16.2 no Drift types in public API | partial | The SDK tests use only SDK types, but no test or lint asserts that `lexicon_sdk` exports no Drift type |
+| 16.2 no Drift types in public API | complete | `P/lexicon_sdk/test/public_api_test.dart`: the entry library exports no Drift or sqlite3 library, every package export other than `lexicon_core` has a `show` list without database, table, row or companion names, and `lexicon_core` has no Drift dependency |
 | 16.5, 16.6, 16.7 dependency direction, no cycles, no app dependency | complete | `test/check_layering_property_test.dart`, `tool/check_layering.dart` |
 | 16.8 automated check fails the build | partial | The check and its property test exist, and CI runs `dart run tool/check_layering.dart` as a step of `full-suite` (green in [run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)). A failing check fails the run, but `phase-gate` is not a required check in branch protection, so a merge is not blocked |
 | 16.9 no Flutter UI in core, search, lookup, learning | complete | `test/check_layering_property_test.dart` |
@@ -215,7 +215,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 
 | Criteria | Status | Evidence |
 |---|---|---|
-| 17.1 only through SDK | partial | `P/reference_client/pubspec.yaml` and the layering check restrict its dependencies. Direct edges other than the SDK are not asserted by a dedicated test |
+| 17.1 only through SDK | complete | `test/dependency_policy_test.dart` (root): the Reference_Client depends on `flutter`, `lexicon_sdk` and `flutter_tts` only, and its `lib/` imports no other package |
 | 17.2 search, detail, lookup sheet | partial | Lookup sheet and detail attribution: `P/reference_client/test/reference_client_test.dart`. The search screen is exercised only in the offline "no local match" test |
 | 17.3 TTS, save, history actions | partial | Operations are tested at SDK level in `P/lexicon_sdk/test/offline_test.dart`. Widget tests do not tap the TTS, save or history screens (`P/reference_client/lib/src/history_screen.dart`) |
 | 17.4 offline operations | complete | `P/lexicon_sdk/test/offline_test.dart` (sockets and HTTP blocked), `P/reference_client/test/reference_client_test.dart` (offline tests) |
@@ -259,7 +259,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 20.4 new import adapter without stage changes | complete | `P/import_pipeline/test/extensibility_adapter_test.dart` |
 | 20.5 new TTS, ASR, AI providers | complete | `P/lexicon_sdk/test/extensibility_test.dart` ("TTS, ASR and AI stubs register and leave search/lookup/learning alone") |
 | 20.6, 20.7 `id`, `last_modified`, per-skill progress with optional CEFR | complete | `P/lexicon_data/test/reservation_schema_test.dart` |
-| 20.8 no backend dependency | partial | `test/check_layering_property_test.dart` restricts package edges; no test scans pubspecs for HTTP or backend packages. `P/lexicon_sdk/test/offline_test.dart` shows core operations run with sockets blocked |
+| 20.8 no backend dependency | complete | `test/dependency_policy_test.dart` (root) fails if any package's `dependencies` include an HTTP, socket, gRPC, GraphQL, Firebase, Supabase or similar client; `P/lexicon_sdk/test/offline_test.dart` shows core operations run with sockets blocked |
 
 ## Post-MVP
 

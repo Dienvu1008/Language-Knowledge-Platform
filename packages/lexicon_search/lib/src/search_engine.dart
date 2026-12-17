@@ -258,7 +258,10 @@ final class KnowledgeSearchEngine implements SearchEngine {
         '(SELECT ws.definition_text FROM word_sense ws '
         'WHERE ws.lexeme_id = l.stable_id ORDER BY ws.sense_order LIMIT 1) '
         'AS gloss '
-        'FROM lexeme_form f JOIN lexeme l ON l.stable_id = f.lexeme_id '
+        // CROSS JOIN keeps lexeme_form outermost, so the form_text index
+        // is used. With a plain JOIN SQLite scanned every lexeme of the
+        // language and its forms (1 s on zh-core, 52 s on a full release).
+        'FROM lexeme_form f CROSS JOIN lexeme l ON l.stable_id = f.lexeme_id '
         'WHERE $where ORDER BY f.form_text <> ?, length(f.form_text), '
         'f.form_text, l.stable_id LIMIT ?',
         vars);

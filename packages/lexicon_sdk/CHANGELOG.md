@@ -6,6 +6,13 @@ lockstep with the SDK.
 
 ## Unreleased
 
+### Fixed
+- Search of a Chinese query no longer scans every lexeme and its forms for Traditional
+  spellings: 28 s → 76 ms over the zh and en packs of 2026.12.16 (`学习`, any language).
+- `tool/pack_spot_check.dart --selection tiers.tsv` leaves Words outside the selection out of
+  the full release side and compares exact headword hits only, so a correct split prints
+  `ALL SAME` and exits 0; Chinese words are checked too.
+
 ### Added
 - Chinese (ADR 0013):
   - Chinese packs get `ChineseStrategy` (`lexicon_core`): Han text is segmented into Words by
