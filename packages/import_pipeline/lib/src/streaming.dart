@@ -325,6 +325,9 @@ final class StreamingPublisher {
         'kind TEXT)');
     db.execute('CREATE TABLE s_lexeme_meta (lexeme_id TEXT, form_of_only '
         'INTEGER, proper_noun INTEGER, tags TEXT)');
+    // Commons recordings per lexeme (pm-2-audio D4).
+    db.execute('CREATE TABLE s_lexeme_audio (lexeme_id TEXT, file TEXT, '
+        'region TEXT, rank INTEGER, source_rank INTEGER)');
     // Chinese lexemes and whether their source gave pinyin (D2).
     db.execute('CREATE TABLE s_zh (old_id TEXT, lemma TEXT, has_pinyin '
         'INTEGER)');
@@ -370,6 +373,8 @@ final class StreamingPublisher {
       ..['formOf'] = db.prepare('INSERT INTO s_form_of VALUES (?,?,?)')
       ..['lexemeMeta'] =
           db.prepare('INSERT INTO s_lexeme_meta VALUES (?,?,?,?)')
+      ..['lexemeAudio'] =
+          db.prepare('INSERT INTO s_lexeme_audio VALUES (?,?,?,?,?)')
       ..[EntityTypes.sentenceTranslation] = db.prepare(
           'INSERT INTO s_example_translation (example_id, '
           'translation_example_id) VALUES (?,?)');
@@ -444,7 +449,9 @@ final class StreamingPublisher {
             addLexemeExtras(r.fields, id,
                 form: _stmts['formSrc']!.execute,
                 formOf: _stmts['formOf']!.execute,
-                meta: _stmts['lexemeMeta']!.execute);
+                meta: _stmts['lexemeMeta']!.execute,
+                audio: (row) =>
+                    _stmts['lexemeAudio']!.execute([...row, sourceRank]));
           case EntityTypes.wordSense:
             stmt.execute([
               id,
@@ -906,6 +913,9 @@ final class StreamingPublisher {
     db.execute('INSERT INTO temp.lexeme_meta_src SELECT '
         '${mapped('lexeme_id')}, form_of_only, proper_noun, tags '
         'FROM staging.s_lexeme_meta ORDER BY rowid');
+    db.execute('INSERT INTO temp.lexeme_audio_src SELECT '
+        '${mapped('lexeme_id')}, file, region, rank, source_rank '
+        'FROM staging.s_lexeme_audio ORDER BY rowid');
     db.execute('DROP TABLE temp.lexmap');
     step('copy relations, forms and metadata');
   }

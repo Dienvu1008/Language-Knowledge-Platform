@@ -194,7 +194,15 @@ void addLexemeExtras(
   required void Function(List<Object?>) form,
   required void Function(List<Object?>) formOf,
   required void Function(List<Object?>) meta,
+  void Function(List<Object?>)? audio,
 }) {
+  // [audio] takes `(lexemeId, file, region, rank)` (pm-2-audio D4).
+  if (audio != null) {
+    for (final (i, pair) in ((f['audio'] as List?) ?? const []).indexed) {
+      final p = pair as List;
+      audio([lexemeId, p[0], p[1], i]);
+    }
+  }
   for (final pair in (f['forms'] as List?) ?? const []) {
     final p = pair as List;
     form([lexemeId, p[0], p[1]]);
@@ -222,6 +230,11 @@ void createMetadataTable(sqlite.Database db) {
   db.execute('CREATE TEMP TABLE IF NOT EXISTS lexeme_meta_src (lexeme_id TEXT '
       'NOT NULL, form_of_only INTEGER NOT NULL, proper_noun INTEGER NOT NULL, '
       'tags TEXT NOT NULL)');
+  // Commons recordings per lexeme (pm-2-audio D4); `rank` is the order in
+  // the entry, `source_rank` the source's position in the run.
+  db.execute('CREATE TEMP TABLE IF NOT EXISTS lexeme_audio_src (lexeme_id '
+      'TEXT NOT NULL, file TEXT NOT NULL, region TEXT NOT NULL, rank INTEGER '
+      'NOT NULL, source_rank INTEGER NOT NULL DEFAULT 0)');
 }
 
 /// Writes `release_metadata.sqlite` at [path] from `temp.lexeme_meta_src` of
@@ -260,6 +273,28 @@ int writeReleaseMetadata(sqlite.Database db, String path) {
     } finally {
       rows.dispose();
       ins.dispose();
+    }
+    // Recordings: one row per lexeme and file, first occurrence wins
+    // (sources in run order, then entry order).
+    out.execute('DROP TABLE IF EXISTS lexeme_audio');
+    out.execute('CREATE TABLE lexeme_audio (lexeme_id TEXT NOT NULL, '
+        'file TEXT NOT NULL, region TEXT NOT NULL, rank INTEGER NOT NULL, '
+        'PRIMARY KEY (lexeme_id, file)) WITHOUT ROWID');
+    final audio = out.prepare('INSERT INTO lexeme_audio VALUES (?, ?, ?, ?)');
+    final audioRows = db.prepare('SELECT lexeme_id, file, min(region), '
+        'row_number() OVER (PARTITION BY lexeme_id ORDER BY min(source_rank), '
+        'min(rank), file) - 1 FROM temp.lexeme_audio_src '
+        'WHERE lexeme_id IN (SELECT stable_id FROM main.lexeme) '
+        'GROUP BY lexeme_id, file ORDER BY lexeme_id, 4');
+    try {
+      final cursor = audioRows.selectCursor();
+      while (cursor.moveNext()) {
+        final r = cursor.current;
+        audio.execute([r.columnAt(0), r.columnAt(1), r.columnAt(2), r.columnAt(3)]);
+      }
+    } finally {
+      audioRows.dispose();
+      audio.dispose();
     }
     out.execute('COMMIT');
     out.execute('PRAGMA journal_mode = DELETE');

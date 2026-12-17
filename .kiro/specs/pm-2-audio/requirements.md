@@ -27,7 +27,7 @@ Out of scope:
 
 #### Acceptance Criteria
 
-1. THE Import_Pipeline SHALL record the Commons file name of each sound of an entry in the Pronunciation of its Lexeme, with the region from the sound's tags.
+1. THE Import_Pipeline SHALL record the Commons file name of each sound of an entry for its Lexeme, with the region from the sound's tags, in the release metadata.
 2. THE audio build SHALL read each Recording's license, author and size from the Commons API and keep only public domain, CC0, CC BY and CC BY-SA files; every other license SHALL be skipped and counted in the build report.
 3. THE audio build SHALL skip a file that the dictionary attaches to more than 3 different lemmas, and keep at most 3 Recordings per Lexeme and region.
 4. EVERY Clip SHALL have a non-empty license identifier, Credit and Commons page URL (Platform Requirement 4.2).
@@ -41,7 +41,7 @@ Out of scope:
 
 1. THE audio build SHALL write one Audio_Pack per language with Recordings, for the core Words of the selection, in MP3.
 2. AN Audio_Pack SHALL depend on the core pack of its language and SHALL be installed, verified, updated and removed by `PackManager` like any pack (Packs Requirement 5).
-3. THE dictionary packs SHALL keep every row of release 2026.12.16 except for the added Commons file names in `pronunciation.audio_asset_ref`.
+3. THE dictionary packs SHALL keep every dictionary row of release 2026.12.16.
 4. A Pack_Set without an Audio_Pack SHALL behave as before.
 
 ### Requirement 3: Playback

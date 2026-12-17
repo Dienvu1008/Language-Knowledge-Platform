@@ -332,6 +332,8 @@ Map<String, int> _populate(
     final insFormOf = db.prepare('INSERT INTO temp.form_of VALUES (?,?,?)');
     final insMeta =
         db.prepare('INSERT INTO temp.lexeme_meta_src VALUES (?,?,?,?)');
+    final insAudio = db.prepare('INSERT INTO temp.lexeme_audio_src '
+        '(lexeme_id, file, region, rank) VALUES (?,?,?,?)');
     final insCorpus = db.prepare(
         'INSERT INTO temp.corpus (example_id, corpus_order) VALUES (?,?)');
     final insLexemeFts = db.prepare(
@@ -369,7 +371,8 @@ Map<String, int> _populate(
           addLexemeExtras(r.fields, id,
               form: insFormSrc.execute,
               formOf: insFormOf.execute,
-              meta: insMeta.execute);
+              meta: insMeta.execute,
+              audio: insAudio.execute);
         case EntityTypes.wordSense:
           final def = _str(r, 'definitionText');
           stmts[r.entityType]!.execute([
@@ -434,6 +437,7 @@ Map<String, int> _populate(
       insFormSrc,
       insFormOf,
       insMeta,
+      insAudio,
     ]) {
       s.dispose();
     }

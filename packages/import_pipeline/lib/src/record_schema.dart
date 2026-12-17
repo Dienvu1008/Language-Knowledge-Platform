@@ -84,6 +84,10 @@ final Set<String> derivedFields = {
   'foldedLemma',
   'foldedTargetText',
   for (final k in referenceFields.keys) idFieldFor(k),
+  // Commons recordings of a lexeme (pm-2-audio D4) live in the release
+  // metadata, not in the record; adding them must not mark every lexeme
+  // with audio as updated.
+  'audio',
 };
 
 /// Stable_Identifier of [record] itself.

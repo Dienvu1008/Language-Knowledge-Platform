@@ -317,6 +317,20 @@ class KaikkiAdapter implements ImportAdapter {
         }
       }
     }
+    // Recordings on Wikimedia Commons (pm-2-audio D4): file name and
+    // region, in entry order; for Chinese only Mandarin ones. Kept in the
+    // release metadata, not in the dictionary tables.
+    final audio = <List<String>>[];
+    final seenAudio = <String>{};
+    for (final s in _list(entry['sounds'])) {
+      final file = _str(s['audio']);
+      if (file == null || !seenAudio.add(file)) continue;
+      if (isChinese &&
+          !(s['tags'] is List && (s['tags'] as List).contains('Mandarin'))) {
+        continue;
+      }
+      audio.add([file, _audioRegion(s['tags'])]);
+    }
     final out = <RawRecord>[
       RawRecord(
         entityType: EntityTypes.lexeme,
@@ -326,6 +340,7 @@ class KaikkiAdapter implements ImportAdapter {
           'lemma': lemma,
           'partOfSpeech': pos,
           if (pinyin != null) 'pinyin': pinyin,
+          if (audio.isNotEmpty) 'audio': audio,
           if (forms.isNotEmpty) 'forms': forms,
           if (formOf.isNotEmpty)
             'formOf': [
@@ -610,6 +625,35 @@ class KaikkiAdapter implements ImportAdapter {
       if (region != null) return region;
     }
     return null;
+  }
+
+  /// More tags the recordings use (pm-2-audio); IPA regions are unchanged.
+  static const _audioRegionTags = {
+    'Received-Pronunciation': 'UK',
+    'General-American': 'US',
+    'Australia': 'AU',
+    'Canada': 'CA',
+    'New-Zealand': 'NZ',
+    'Ireland': 'IE',
+    'Hanoi': 'Hà Nội',
+    'Ho-Chi-Minh-City': 'Sài Gòn',
+    'Germany': 'DE',
+    'Austria': 'AT',
+    'Switzerland': 'CH',
+    'Mainland-China': 'CN',
+    'Taiwan': 'TW',
+  };
+
+  /// Region label of a recording's [tags], or '' when none is known.
+  static String _audioRegion(Object? tags) {
+    final region = _region(tags);
+    if (region != null) return region;
+    if (tags is! List) return '';
+    for (final t in tags) {
+      final r = _audioRegionTags[t];
+      if (r != null) return r;
+    }
+    return '';
   }
 }
 
