@@ -39,14 +39,14 @@ D1 to D10 in `design.md` approved by the user on 2026-12-14.
   - [x] 5.4 Reference_Client: Traditional spelling and pinyin; widget tests
     - _Requirements: 3.1-3.5, 4.1-4.3_
 
-- [ ] 6. Trial
-  - [ ] 6.1 Download the Chinese dumps, CC-CEDICT, wordfreq `large_zh`, Tatoeba `cmn`; build
+- [x] 6. Trial
+  - [x] 6.1 Download the Chinese dumps, CC-CEDICT, wordfreq `large_zh`, Tatoeba `cmn`; build
     2026.12.16; select; split into eight packs (`C:\Users\Dienv\lkp-data\trial-2026.12.16.ps1`)
-  - [ ] 6.2 Size report, split check, spot check, latency, en/vi/de comparison with 2026.12.14
+  - [x] 6.2 Size report, split check, spot check, latency, en/vi/de comparison with 2026.12.14
     - _Requirements: 5.1-5.3, 6.2_
 
 - [x] 7. Documentation: ADR 0013; pipeline, sources and licensing, architecture, lookup, SDK docs;
   CHANGELOG
   - _Requirements: 6.3_
 
-- [ ] 8. Checkpoint: full suite passes locally and in CI; evidence in `docs/implementation-status.md`
+- [x] 8. Checkpoint: full suite passes locally and in CI; evidence in `docs/implementation-status.md`

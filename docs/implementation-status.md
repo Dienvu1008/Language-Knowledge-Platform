@@ -452,6 +452,39 @@ Trials of release 2026.12.14 (Windows, `C:\Users\Dienv\lkp-data\trial-2026.12.14
 - **en/vi against 2026.12.12** (`tool/compare_packs.dart`): lexemes, forms, senses, translations and pronunciations lose no row; the English packs gain 55,900 and 54,308 translations into German. Example sentences were chosen again: en-core 2,726 removed and 109,862 added, vi-core 229 and 3,349; vi-core has 16,278 sentence translations (2026.12.12: about 10,700). The "removed" source records differ only in `dataset_version` (`tatoeba-2026-12-05` → `tatoeba-2026-12-12`; `tool/diff_rows.dart`).
 - **German spot check** (`lexicon_sdk/tool/german_spot_check.dart`): "Straßenbahnhaltestelle" → Straßenbahn + Haltestelle; "rufe" and "an" in "Ich rufe dich morgen an" → anrufen first; "fängt … an" → anfangen; "an" in "Ich denke an dich" stays a preposition; "Haus" in "Das Haus ist alt." → "house, building" first, the place name "Haus" gets no indirect translation; indirect Vietnamese for Arbeitszimmer (văn phòng), Straßenbahn (tàu điện), Haltestelle (trạm xe buýt). Lookup p95 33.2 ms over 160 lookups (budget 50 ms); translations by language p95 49.0 ms.
 
+### Chinese (`.kiro/specs/chinese-language/`, ADR 0013)
+
+Tasks 1 to 8 are done. Code in `0d16e19` ([CI run #33](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/49445056595) succeeded) and `1b41a88` (fixes after the first trial, [CI run #34](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/49705108277) succeeded), plus the commit that records this trial.
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 1.1-1.7 three sources, Simplified lemma, Traditional and pinyin forms, merge key, Tatoeba `cmn` | complete | `P/import_pipeline/test/cedict_adapter_test.dart` (ZH3), `chinese_wiktionary_test.dart`, `chinese_merge_test.dart`, `P/lexicon_core/test/pinyin_test.dart` (ZH2); build config `docs/releases/2026.12.16.build.json` |
+| 2.1-2.3 selection with wordfreq `large_zh`, corpus counts and Coverage through Segmentation | complete | `P/import_pipeline/test/selection_test.dart` ("Chinese: the matcher counts segmented Words"); trial below |
+| 3.1-3.5 segmentation, lookup by either spelling, character parts | complete | `P/lexicon_core/test/chinese_segmenter_test.dart` (ZH1), `P/import_pipeline/test/chinese_linking_test.dart`, `P/lexicon_sdk/test/chinese_test.dart`, `property_chinese_script_test.dart` (ZH4) |
+| 4.1-4.3 search by Traditional spelling, Reference_Client | complete | `chinese_test.dart`, ZH4, `P/reference_client/test/chinese_client_test.dart` |
+| 5.1-5.3 pack format 5, eight packs, en/vi/de unchanged | complete | `P/lexicon_data/test/property_word_frequency_test.dart` (ZH5); trial below |
+| 6.1-6.3 property tests, additive API, docs | complete | ZH1 to ZH5 with at least 100 runs each; ADR 0013, `docs/data-import-pipeline.md`, `docs/data-sources-and-licensing.md`, `docs/data-architecture.md`, `docs/sdk-design.md`, `docs/interactive-lookup.md`, CHANGELOG |
+
+Trials of release 2026.12.16 (Windows, `C:\Users\Dienv\lkp-data\trial-2026.12.16.ps1`). The first (2026-12-15) took 16 h 2 min and found Mandarin translations of the English Wiktionary mostly unread (`cmn`, "詞典 /词典"), 505 zhwiktionary redirect stubs as senses, 中国 starting with the Chūgoku region, and no indirect translations for Words without a part of speech or for 中国 (noun) through "China" (name); the fixes are in ADR 0013. The second (2026-12-16):
+
+- **Build** 4 h 56 min (first trial 16 h 2 min): 3,067,430 lexemes, 6,521,405 senses, 1,941,115 example sentences, 601,042 sentence translations; SHA-256 `74b4937d…8421`. Longest publish steps: VACUUM 32 min, linking 1,100,134 corpus sentences 28 min, unreferenced source records 25 min, source records 19 min, senses and translations 18 min.
+- **Selection** (29 min): zh 404,993 Words, core 20,000 / 21,449 lexemes, ext 80,000 / 82,846; Coverage 94.40% (core), 97.93% (core + ext). en, vi and de as in 2026.12.14. `word_frequencies.tsv` 313,967 rows.
+- **Packs** (split 38 min, `split_check` LOSSLESS):
+
+  | | zh-core | zh-ext | en-core | en-ext |
+  |---|---|---|---|---|
+  | File size | 175,480,832 | 273,317,888 | 432,644,096 | 458,821,632 |
+  | gzip | 77,299,103 | 126,852,112 | 185,533,328 | 205,227,083 |
+  | Lexemes | 21,449 | 82,846 | 33,404 | 98,924 |
+  | Example sentences | 111,328 | 44,882 | 293,980 | 201,881 |
+  | Sentence translations | 73,290 | 16,127 | 188,959 | 71,034 |
+  | `word_frequency` rows | 30,642 | 127,104 | - | - |
+
+  de-core, de-ext, vi-core and vi-ext are 309,919,744, 482,025,472, 131,702,784 and 134,213,632 bytes.
+- **en/vi/de against 2026.12.14** (`tool/compare_packs.dart`): lexemes, forms, senses, translations and pronunciations lose no row; en-core gains 30,893 translations into Chinese. Example sentences were chosen again (5.2 as revised): en-core 17,967 removed and 31,579 added, de-core 19,771 and 21,455, vi-core 1,433 and 593 (sentence translations 16,278 → 15,666).
+- **Chinese spot check** (`lexicon_sdk/tool/chinese_spot_check.dart`): 研究生命起源 → 研究 | 生命 | 起源; 他是研究生 → 他 | 是 | 研究生; 我們在北京大學學習 → 我們 | 在 | 北京大學 | 學習. 中国 and 中國 → 中国 "China (a country in Asia; capital: Beijing)" first, pinyin Zhōngguó, Traditional 中國, Vietnamese Trung Quốc and Trung Hoa through English "China"; 學習 → 学习 (học, học tập), then 學 and 習 as character parts; 银行 → ngân hàng. Search 學習 and 中國 find 学习 and 中国 first. Tokenize p95 0.1 ms over 250 texts; lookup p95 25.6 ms over 160 lookups (budget 50 ms).
+- **German spot check** unchanged. `pack_spot_check` reports differences only in search hits of Words outside the selection, as in 2026.12.14; entries, senses, translations and examples are the same.
+
 ## Open gaps
 
 1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).
