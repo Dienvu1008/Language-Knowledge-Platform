@@ -18,6 +18,7 @@ Category: Post-MVP. Each task must be approved before implementation if it affec
 
 ## PM-2 Wikimedia Commons audio adapter
 
+- **Spec**: `.kiro/specs/pm-2-audio/` (approved 2026-12-17, decisions D1 to D10): Commons file names from the Kaikki sounds, per-file license from the Commons API, MP3 recordings of core Words in optional `<lang>-audio` packs.
 - **Identifier**: PM-2
 - **Objective**: Link pronunciation audio from Wikimedia Commons.
 - **Scope**: Adapter producing `Pronunciation` audio references and `MEDIA_ASSET` rows.
