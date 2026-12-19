@@ -177,6 +177,37 @@ final class KnowledgeRepositories {
     ];
   }
 
+  Future<bool>? _hasIllustrationTable;
+
+  /// The pictures of [lexemeId] in this file (a media pack, media design
+  /// M6), by rank. Empty for a file without `illustration`.
+  Future<List<Illustration>> illustrations(StableId lexemeId) async {
+    if (!await (_hasIllustrationTable ??= _db.hasTable('illustration'))) {
+      return const [];
+    }
+    final rows = await _query(
+        _db,
+        'SELECT i.media_asset_id, i.rank, d.data, m.media_type, '
+        'm.license_id, m.attribution_text, m.source_reference '
+        'FROM illustration i JOIN media_asset m ON m.id = i.media_asset_id '
+        'JOIN media_data d ON d.media_asset_id = i.media_asset_id '
+        'WHERE i.lexeme_id = ? ORDER BY i.rank, i.media_asset_id',
+        [lexemeId.value]);
+    return [
+      for (final r in rows)
+        Illustration(
+          mediaAssetId: r.read<String>('media_asset_id'),
+          lexemeId: lexemeId,
+          bytes: r.read<Uint8List>('data'),
+          mediaType: r.read<String>('media_type'),
+          rank: r.read<int>('rank'),
+          licenseId: r.read<String>('license_id'),
+          credit: r.read<String>('attribution_text'),
+          sourceReference: r.read<String>('source_reference'),
+        ),
+    ];
+  }
+
   /// Words and Traditional spellings of [language] in `word_frequency`
   /// (pack format 5, chinese-language D5) with their Zipf values, null for
   /// a Word without one. Empty for a file without the table.

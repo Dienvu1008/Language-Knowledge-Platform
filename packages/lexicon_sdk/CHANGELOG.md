@@ -14,6 +14,20 @@ lockstep with the SDK.
   `ALL SAME` and exits 0; Chinese words are checked too.
 
 ### Added
+- Illustrations (ADR 0015):
+  - `Illustration` (`lexicon_core`); `SdkKnowledge.getIllustrations(lexemeId)` returns a
+    Lexeme's pictures from the media packs with bytes, media type and credit; the app draws
+    them.
+  - `lexicon_data`: `PackTier.media`; `KnowledgeDatabase.mediaPackFormatVersion` (7) with the
+    `media_data` and `illustration` tables; `KnowledgePackSet.illustrations` and `hasMedia`,
+    `KnowledgeRepositories.illustrations`; `writeMediaPack`, `MediaPackArtwork`,
+    `MediaPackLink` and `createMediaTables` in `pack_tools.dart` (the first three also in
+    `package:lexicon_sdk/testing.dart`).
+  - `import_pipeline`: CLDR annotation, `emoji-test.txt` and Noto readers, `matchEmoji`
+    (design M4), `buildMediaPacks`; tools `build_media_packs.dart` and `media_sample.dart`.
+  - Reference_Client: draws the first SVG picture with `flutter_svg` and its credit; a
+    licenses button lists the Noto Emoji and Unicode CLDR licenses.
+  - **Possibly breaking:** an exhaustive `switch` over `PackTier` needs a case for `media`.
 - Pronunciation audio (ADR 0014):
   - `AudioClip` (`lexicon_core`); `SdkKnowledge.getAudioClips(lexemeId)`;
     `LexiconSdkBuilder.withAudioPlayer(play)`, which puts a recording player first in the TTS

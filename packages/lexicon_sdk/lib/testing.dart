@@ -22,4 +22,7 @@ export 'package:lexicon_data/pack_tools.dart'
         SplitResult,
         SplitPack,
         writeAudioPack,
-        AudioPackClip;
+        AudioPackClip,
+        writeMediaPack,
+        MediaPackArtwork,
+        MediaPackLink;

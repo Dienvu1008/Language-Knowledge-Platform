@@ -54,6 +54,12 @@ class KnowledgeDatabase extends _$KnowledgeDatabase {
   /// `media_asset`. Dictionary packs stay at [packFormatVersion].
   static const int audioPackFormatVersion = 6;
 
+  /// Format version of a media pack (media design M6): 7 adds `media_data`
+  /// with the bytes of each artwork and `illustration` linking Lexemes to
+  /// it; license and credit are in `media_asset`. Dictionary packs stay at
+  /// [packFormatVersion], audio packs at [audioPackFormatVersion].
+  static const int mediaPackFormatVersion = 7;
+
   /// Whether the opened file contains [table] (for example a format 2
   /// table in a format 1 release).
   Future<bool> hasTable(String table) async =>

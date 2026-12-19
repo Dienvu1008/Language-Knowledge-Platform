@@ -78,6 +78,13 @@ class _SearchScreenState extends State<SearchScreen> {
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => HistoryScreen(sdk: widget.sdk))),
           ),
+          // Licenses of the packages and of the media packs' sources.
+          IconButton(
+            key: const Key('open-licenses'),
+            tooltip: 'Licenses',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => showLicensePage(context: context),
+          ),
         ],
       ),
       body: Column(

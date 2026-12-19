@@ -526,6 +526,39 @@ Trial of release 2026.12.18 (Windows, `C:\Users\Dienv\lkp-data\trial-2026.12.18.
   Encoding failures: 0. MP3s are mono, 22.05 kHz, 32 kbit/s; the user approved the quality by listening to samples after the first build.
 - **Audio spot check** (`lexicon_sdk/tool/audio_spot_check.dart`, 17 lookups): house, water, beautiful, nhà, nước, Haus, Straßenbahn, anrufen, 学习, 中国 and 你好 have clips with license and credit; `getAudioClips` p50 5.3 ms, p95 13.6 ms.
 
+### Media: illustrations (`.kiro/specs/media/`, ADR 0015)
+
+Tasks 1 to 6 are done; task 7 closes with the commit that records this and its CI run.
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 1.1 commercial licenses only; license, credit, source per Illustration | complete | `P/lexicon_data/test/property_media_pack_test.dart` (ME2); trial: licenses Apache-2.0 and PD only |
+| 1.2 pinned CLDR and Noto, recorded in the report | complete | `P/import_pipeline/test/media_build_test.dart` ("builds a media pack…", `media_report.json` inputs) |
+| 1.3 licenses listed in docs and on a licenses screen | complete | `docs/data-sources-and-licensing.md`; `P/reference_client/test/media_client_test.dart` ("the licenses page lists…") |
+| 2.1-2.3 matching rule M4, exclusions, at most 3 per Lexeme | complete | `media_build_test.dart` (ME1 and unit tests) |
+| 2.4 counts and a 100-match review sample in the report | complete | `media_report.json` of the trial |
+| 3.1 one Media_Pack per language | complete | trial below |
+| 3.2 depends on core; opened like any pack | partial | `property_media_pack_test.dart` (refused without its core pack); the generic `PackManager` tests do not use a media pack |
+| 3.3 dictionary and audio packs unchanged | complete | trial: SHA-256 of the 12 packs before and after |
+| 3.4 Pack_Set without a Media_Pack as before | complete | `P/lexicon_sdk/test/media_test.dart` (ME3) |
+| 4.1-4.2 SDK returns bytes, type and credit; no image dependency | complete | `media_test.dart`; `test/dependency_policy_test.dart` |
+| 4.3 Reference_Client draws the first picture and its credit | complete | `media_client_test.dart` |
+| 5.1-5.3 property tests, trial, docs | complete | ME1 to ME3 with 100 runs each, ME4 in the trial; ADR 0015, `docs/sdk-design.md`, CHANGELOG |
+
+Sample check (task 1, 2026-12-19): the first rule (any rare keyword) was about half wrong; the user approved the revised M4. Trial of release 2026.12.18 (`C:\Users\Dienv\lkp-data\media-trial.ps1`, inputs CLDR 49.0.0, emoji-test 18.0, Noto `v2026-09-24-unicode18_0`):
+
+| | en | vi | de | zh |
+|---|---|---|---|---|
+| Core lexemes with a picture | 435 of 33,404 | 336 of 24,768 | 572 of 23,412 | 391 of 21,449 |
+| First picture by rule (name / head / flag) | 431 / - / 4 | 323 / - / 13 | 464 / 87 / 21 | 385 / - / 6 |
+| Pictures / artworks | 435 / 435 | 336 / 336 | 599 / 579 | 391 / 391 |
+| Pack file | 5,832,704 | 4,878,336 | 7,598,080 | 5,255,168 |
+| gzip | 2,649,407 | 2,264,654 | 3,572,855 | 2,343,981 |
+
+- Build 26 s; no missing artwork, no broken SVG; skipped per language: 2,045 skin-tone variants, 389 non-emoji characters, 16 hair, 12 keycaps.
+- ME4: the 8 dictionary packs and 4 audio packs have the same SHA-256 before and after.
+- Spot check (`lexicon_sdk/tool/media_spot_check.dart`): dog, house, chó, máy ảnh, Việt Nam (flag), Hund, Ballon, Deutschland (flag), 菠萝, 手机 have pictures; apple, Germany and 狗 have none (no noun lemma equal to the emoji name in core, or the country is not a core proper name). `getIllustrations` p50 1.6 ms, p95 8.1 ms over 18 reads.
+
 ## Open gaps
 
 1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).

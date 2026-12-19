@@ -43,6 +43,7 @@ final class LexiconSdk {
     required Future<void> Function(LanguageCode)? onMultiwordChange,
     TranslationsWithTarget? withTarget,
     Future<List<AudioClip>> Function(StableId lexemeId)? audioClips,
+    Future<List<Illustration>> Function(StableId lexemeId)? illustrations,
   })  : packs = List.unmodifiable(packs),
         userDictionary = SdkUserDictionary(userDictionaryStore, logger,
             onMultiwordChange: onMultiwordChange),
@@ -60,7 +61,9 @@ final class LexiconSdk {
         _logger = logger,
         _closers = closers,
         knowledge = SdkKnowledge(repositories, logger,
-            withTarget: withTarget, audioClips: audioClips),
+            withTarget: withTarget,
+            audioClips: audioClips,
+            illustrations: illustrations),
         learning = SdkLearning(learning, logger),
         _hasLearning = learning != null;
 
@@ -372,6 +375,9 @@ final class LexiconSdkBuilder {
       _audioLexemes;
   Set<LanguageCode> _audioLanguages = const {};
 
+  // Media packs (media design M7).
+  Future<List<Illustration>> Function(StableId lexemeId)? _illustrations;
+
   /// Plays pronunciation recordings of installed audio packs (`<lang>-audio`)
   /// through [play]: with TTS providers registered ([withTtsProviders]),
   /// speaking a Word that has a recording plays it before any other
@@ -641,6 +647,7 @@ final class LexiconSdkBuilder {
         };
         _audioLexemes = (lemma, language) =>
             packSet.lexemes.findByLemma(lemma, languageCode: language);
+        _illustrations = packSet.illustrations;
       }
       if (udb != null) {
         _consent ??= DriftConsentStore(udb);
@@ -839,6 +846,7 @@ final class LexiconSdkBuilder {
       onMultiwordChange: _refreshMultiword,
       withTarget: _withTarget,
       audioClips: clips,
+      illustrations: _illustrations,
     );
   }
 }

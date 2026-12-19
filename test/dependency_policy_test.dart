@@ -55,13 +55,20 @@ void main() {
     }
   });
 
-  test('17.1: the Reference_Client depends on the SDK, Flutter, TTS and an '
-      'audio player only',
+  test('17.1: the Reference_Client depends on the SDK, Flutter, TTS, an '
+      'audio player and an SVG renderer only',
       () {
     final deps = _dependencies(
         File('packages/reference_client/pubspec.yaml').readAsStringSync());
-    // audioplayers plays the recordings of audio packs (pm-2-audio D10).
-    const allowed = {'flutter', 'lexicon_sdk', 'flutter_tts', 'audioplayers'};
+    // audioplayers plays the recordings of audio packs (pm-2-audio D10);
+    // flutter_svg draws the pictures of media packs (media design M8).
+    const allowed = {
+      'flutter',
+      'lexicon_sdk',
+      'flutter_tts',
+      'audioplayers',
+      'flutter_svg',
+    };
     expect(deps, allowed);
     for (final f in Directory('packages/reference_client/lib')
         .listSync(recursive: true)

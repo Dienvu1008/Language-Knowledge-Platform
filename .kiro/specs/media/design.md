@@ -21,6 +21,7 @@ ARASAAC and Sclera are excluded (non-commercial licenses).
 
 ### M2 Emoji_Set
 - **(a) Noto Emoji (proposed).** SVG artwork under Apache 2.0, flag images public domain ([googlefonts/noto-emoji](https://github.com/googlefonts/noto-emoji)). No share-alike; Apache 2.0 asks for the license text and notices in the app, not a credit on each picture. Same style as the Android keyboard and as the animated Noto set (M3).
+  - Checked while building (2026-12-19): since commit `254596e` (2024-07-29) the repository's root `LICENSE` is the SIL OFL 1.1 of the fonts, while the README still says images are Apache 2.0. At the pinned tag `2D/svg/LICENSE` is the Apache 2.0 notice of the artwork itself, so the SVGs are Apache 2.0. The app ships the full Apache 2.0 text with that notice, and because the build minifies the files it states so (section 4(b)) in the license text and in each credit ("(minified)").
 - (b) OpenMoji, CC BY-SA 4.0 ([hfg-gmuend/openmoji](https://github.com/hfg-gmuend/openmoji)): credit required, modified artwork must stay CC BY-SA.
 - (c) Twemoji, graphics CC BY 4.0 ([jdecked/twemoji](https://github.com/jdecked/twemoji)): credit required; the project accepts it in the About screen.
 - (d) Microsoft Fluent Emoji, MIT ([microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji)): flat and color SVG; the color SVGs use many gradients.
@@ -31,11 +32,14 @@ The only redistributable animated set found is Noto Animated Emoji (about 880 Lo
 - (b) Ship under CC BY 4.0 on the strength of third-party statements. Not recommended for a commercial app.
 
 ### M4 Matching rule
-Per language, from that language's CLDR Annotations (`annotations` and `annotationsDerived` of the pinned release), after NFC and case folding:
-1. rank 0: the emoji's short name (`tts`) equals a core lemma;
-2. rank 1: a keyword equals a core lemma and at most 2 emoji carry that keyword (so "dog" in the keywords of 🐶 🐕 🦮 🐕‍🦺 does not attach four pictures; 🐕's short name "dog" does).
+As revised after the sample of task 1 (approved by the user on 2026-12-19). Per language, from that language's CLDR Annotations (`annotations` and `annotationsDerived` of the pinned release):
+1. **name** (rank 0): the emoji's short name (`tts`) equals the lemma of a noun, ignoring case;
+2. **head** (rank 1, German only): a keyword carried by at most 2 emoji equals the lemma of a noun and ends the short name (compounds: "Luftballon" → Ballon, "Zahnbürste" → Bürste), with at least 3 letters;
+3. **flag** (rank 2): for a country flag (emoji-test subgroup `country-flag`), the text after "flag:" in the short name equals the lemma of a proper name, case-sensitive ("Germany", "Đức"; not "china" the porcelain).
 
-Linked to Lexemes whose part of speech is noun or name (proper noun; flags match country names). Other parts of speech wait for the reviewed sample of task 1. Excluded: skin-tone and hair components, keycaps, regional indicators, tags, and the groups "Component" and "Symbols" except signs with a word for a name (for example ⚠ "warning"). At most 3 Illustrations per Lexeme (rank, then code point).
+Only nouns and, for flags, proper names are linked; the sample showed that other parts of speech are mostly verbs or adjectives spelled like the noun ("onion" verb, "Hammer" adjective). When several Lexemes of the same part of speech share a lemma, only the one with the most senses gets the picture (homographs such as "desert" "what one deserves"; ties go to the smaller Stable_Identifier). Excluded: characters that are not emoji (not in `emoji-test.txt`, such as ′ / § ×), skin-tone and hair variants, keycaps, and the group "Component". At most 3 Illustrations per Lexeme (rank, then code points).
+
+Rejected after the sample: matching any keyword (about half wrong: "hard" → 🦻, "wild" → 🥦); the head rule in English, Vietnamese and Chinese (about a third wrong: "no entry" → entry, "lao đi" → lao).
 
 ### M5 Delivery
 - **(a) One optional pack per language, `<lang>-media`, tier `media`, depending on `<lang>-core` (proposed).** Matches the audio packs; an emoji used by several languages is stored once in each pack, which costs little at SVG sizes.

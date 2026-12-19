@@ -50,6 +50,12 @@ See [ADR 0014](adr/0014-pronunciation-audio.md).
 - `sdk.knowledge.getAudioClips(lexemeId)` returns `AudioClip` values: MP3 bytes, region, duration, license and the credit to show. Empty without an audio pack.
 - `LexiconSdkBuilder.withAudioPlayer(play)`: with TTS providers registered, `sdk.speak(word, language)` plays the word's first recording through `play` before any other provider, and falls back to them when there is none or `play` throws. The SDK has no audio dependency; the app plays the bytes.
 
+## Illustrations
+See [ADR 0015](adr/0015-media-illustrations.md).
+- Media packs (`<lang>-media`, tier `media`, pack format 7) are optional and depend on the language's core pack; open them with `openPacks` like any pack.
+- `sdk.knowledge.getIllustrations(lexemeId)` returns `Illustration` values by rank: the artwork bytes, media type (`image/svg+xml` for emoji), license and the credit to show or list. Empty without a media pack.
+- The SDK has no image or SVG dependency; the app draws the bytes (the Reference_Client uses `flutter_svg`) and may skip media types it cannot draw. An app showing the pictures must ship the licenses listed in `docs/data-sources-and-licensing.md`.
+
 ## Semantic versioning policy
 The SDK follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PATCH`.
 

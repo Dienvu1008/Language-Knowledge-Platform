@@ -10,17 +10,20 @@ import '../knowledge/knowledge_database.dart' show KnowledgeDatabase;
 ///
 /// `ext` depends on the `core` pack of its language. `full` is a single-tier
 /// pack. `audio` holds pronunciation recordings of the core Words and
-/// depends on `core` (pm-2-audio D3, D8). `legacy` marks a format 1 or 2
-/// release file, or a full release, opened as one pack (Requirement 6.1).
+/// depends on `core` (pm-2-audio D3, D8). `media` holds pictures of the
+/// core Words and depends on `core` (media design M5, M6). `legacy` marks a
+/// format 1 or 2 release file, or a full release, opened as one pack
+/// (Requirement 6.1).
 enum PackTier {
   core,
   ext,
   full,
   audio,
-  legacy;
+  legacy,
+  media;
 
   /// Tiers a pack file can declare in `pack_info`.
-  static const declarable = [core, ext, full, audio];
+  static const declarable = [core, ext, full, audio, media];
 
   static PackTier? tryParse(String name) {
     for (final t in declarable) {

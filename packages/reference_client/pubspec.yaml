@@ -14,9 +14,14 @@ dependencies:
   flutter_tts: ^4.2.0
   # Plays pronunciation recordings of audio packs (pm-2-audio D10). MIT.
   audioplayers: ^6.1.0
+  # Draws the SVG pictures of media packs (media design M8). MIT.
+  flutter_svg: ^2.0.10
 dev_dependencies:
   lints: ^5.0.0
   flutter_test:
     sdk: flutter
   glados: ^1.1.7
+flutter:
+  assets:
+    - assets/licenses/
 

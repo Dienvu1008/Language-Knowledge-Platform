@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lexicon_sdk/lexicon_sdk.dart';
 
 import 'lookup_sheet.dart';
@@ -30,9 +31,15 @@ class _ExampleData {
 class _LexemeData {
   _LexemeData(this.lexeme, this.pronunciations, this.lexemeTranslations,
       this.senses, this.attribution, this.examples,
-      {this.forms = const [], this.audio = const []});
+      {this.forms = const [],
+      this.audio = const [],
+      this.pictures = const []});
   final Lexeme lexeme;
   final List<Pronunciation> pronunciations;
+
+  /// Pictures from the media packs; the first SVG is shown with its credit
+  /// (media design M8).
+  final List<Illustration> pictures;
 
   /// Recordings from the audio packs; the speaker button plays the first
   /// (pm-2-audio D10).
@@ -188,6 +195,11 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
             f,
       ],
       audio: (await k.getAudioClips(lx.id)).valueOrNull ?? const [],
+      pictures: [
+        for (final p in (await k.getIllustrations(lx.id)).valueOrNull ??
+            const <Illustration>[])
+          if (p.mediaType == 'image/svg+xml') p,
+      ],
     ));
   }
 
@@ -432,6 +444,20 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
           ],
         ),
         ..._spellings(d.forms, textTheme),
+        // The first picture of a media pack, with its credit.
+        if (d.pictures.isNotEmpty) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SvgPicture.memory(d.pictures.first.bytes,
+                key: const Key('illustration'),
+                width: 96,
+                height: 96,
+                semanticsLabel: lx.lemma),
+          ),
+          Text('Picture: ${d.pictures.first.credit}',
+              key: const Key('illustration-credit'),
+              style: textTheme.bodySmall),
+        ],
         // The recording the speaker button plays, with its required credit.
         if (d.audio.isNotEmpty)
           Text(

@@ -60,6 +60,20 @@ Added with the audio packs of release 2026.12.18 ([ADR 0014](adr/0014-pronunciat
 - **Changes:** the recordings are re-encoded (mono, 32 kbit/s MP3). CC BY-SA 4.0 and earlier versions treat this as an adaptation; the clips stay under their own licenses. This is an engineering assessment, not legal advice.
 - **Access:** one request at a time with a User-Agent naming the project and a contact address, as Wikimedia's API and User-Agent policies ask.
 
+## Illustrations (Media)
+Added with the media packs of release 2026.12.18 ([ADR 0015](adr/0015-media-illustrations.md)). The build reads local copies; nothing is fetched at build or run time.
+
+| Input | Version | License | Use |
+|---|---|---|---|
+| Noto Emoji artwork, `2D/svg` | tag `v2026-09-24-unicode18_0` | Apache 2.0 (`2D/svg/LICENSE`) | SVG pictures, stored in the packs (minified) |
+| Noto Emoji flags, `third_party/region-flags/svg` | same tag | Public domain or exempt from copyright | Flag pictures for country names |
+| Unicode CLDR annotations | CLDR 49.0.0 | Unicode License v3 | Emoji names per language, to match pictures to Words; not stored in the packs |
+| Unicode `emoji-test.txt` | Emoji 18.0 | Unicode License v3 | Which characters are emoji, and their groups |
+
+- **Noto license:** since 2024-07-29 the repository's root `LICENSE` is the SIL OFL 1.1 of the fonts, while the README says "most image resources" are Apache 2.0. The artwork folder carries its own Apache 2.0 notice, which is what applies to the SVGs. Re-check before publishing.
+- **Obligations:** Apache 2.0 needs a copy of the license with the app and a notice that the files were changed (the build minifies them). The Reference_Client ships both on its licenses page (`assets/licenses/noto-emoji.txt`); every picture's credit ends with "(minified)". The Unicode License needs its notice with the app (`assets/licenses/unicode-cldr.txt`).
+- **Not used:** Noto Animated Emoji (Lottie): no license is published for them ([noto-emoji#553](https://github.com/googlefonts/noto-emoji/issues/553)); ARASAAC and Sclera pictograms (non-commercial).
+
 ## Vocabulary selection inputs
 Used only to choose which Words go into the core and ext packs ([ADR 0010](adr/0010-vocabulary-selection.md)). None of their content is copied into a pack. The product is commercial, so `select_vocabulary` rejects any input whose license contains NC or ND, and only accepts CC0, CC BY, CC BY-SA, MIT, Apache 2.0, BSD and ODbL.
 

@@ -6,6 +6,8 @@ library;
 
 export 'src/pack/audio_pack.dart'
     show AudioPackClip, writeAudioPack, createAudioClipTable;
+export 'src/pack/media_pack.dart'
+    show MediaPackArtwork, MediaPackLink, writeMediaPack, createMediaTables;
 export 'src/pack/pack_splitter.dart'
     show
         SplitConfig,

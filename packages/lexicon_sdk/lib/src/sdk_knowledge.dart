@@ -32,13 +32,30 @@ final class RepositorySet {
 final class SdkKnowledge {
   SdkKnowledge(this._repos, this._logger,
       {TranslationsWithTarget? withTarget,
-      Future<List<AudioClip>> Function(StableId lexemeId)? audioClips})
+      Future<List<AudioClip>> Function(StableId lexemeId)? audioClips,
+      Future<List<Illustration>> Function(StableId lexemeId)? illustrations})
       : _withTarget = withTarget,
-        _audioClips = audioClips;
+        _audioClips = audioClips,
+        _illustrations = illustrations;
 
   final RepositorySet? _repos;
   final LkpLogger _logger;
   final Future<List<AudioClip>> Function(StableId lexemeId)? _audioClips;
+  final Future<List<Illustration>> Function(StableId lexemeId)?
+      _illustrations;
+
+  /// The pictures of [lexemeId] in the installed media packs, by rank, with
+  /// their bytes, media type and credit (media design M7); empty without a
+  /// media pack. The app draws them (for example SVG with `flutter_svg`).
+  Future<Result<List<Illustration>, LkpError>> getIllustrations(
+      StableId lexemeId) {
+    final r = _repos;
+    if (r == null) return Future.value(unavailable<List<Illustration>>(_cap));
+    final pictures = _illustrations;
+    if (pictures == null) return Future.value(const Success([]));
+    return guardValue<List<Illustration>>(
+        _logger, _cap, () => pictures(lexemeId));
+  }
 
   /// The pronunciation recordings of [lexemeId] in the installed audio
   /// packs, with their credit (pm-2-audio D9); empty without an audio pack.

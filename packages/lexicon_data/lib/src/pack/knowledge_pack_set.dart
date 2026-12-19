@@ -134,7 +134,8 @@ final class KnowledgePackSet {
     ));
   }
 
-  /// Pack order: language, then tier (core, ext, full), then Pack_Id.
+  /// Pack order: language, then tier (core, ext, full, audio, legacy,
+  /// media), then Pack_Id.
   static int comparePacks(PackInfo a, PackInfo b) {
     final la = a.language?.tag ?? '', lb = b.language?.tag ?? '';
     var c = la.compareTo(lb);
@@ -179,6 +180,18 @@ final class KnowledgePackSet {
         for (final (i, p) in packs.indexed)
           if (p.tier == PackTier.audio)
             ...await packRepositories[i].audioClips(lexemeId),
+      ];
+
+  /// Whether a media pack of [language] is installed (media design M5).
+  bool hasMedia(LanguageCode language) => packs.any(
+      (p) => p.tier == PackTier.media && p.languages.contains(language));
+
+  /// The pictures of [lexemeId] over the media packs (see
+  /// [KnowledgeRepositories.illustrations]); empty without one.
+  Future<List<Illustration>> illustrations(StableId lexemeId) async => [
+        for (final (i, p) in packs.indexed)
+          if (p.tier == PackTier.media)
+            ...await packRepositories[i].illustrations(lexemeId),
       ];
 
   /// Words of [language] with their Zipf values over the packs of that

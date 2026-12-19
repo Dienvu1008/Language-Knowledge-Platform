@@ -16,6 +16,8 @@ export 'src/example_linker.dart';
 export 'src/form_linker.dart';
 export 'src/identifiers.dart';
 export 'src/license_gate.dart';
+export 'src/media/emoji.dart';
+export 'src/media/media_packs.dart';
 export 'src/model.dart';
 export 'src/pipeline.dart';
 export 'src/publish.dart';
