@@ -35,7 +35,9 @@ Implementation choices made within the approved design:
 - The build writes `audio_report.json` and adds the audio packs to the packs' `catalog.json`.
 
 ## Consequences
-- Coverage follows Wiktionary: in the sample, 96% of German and 75% of English core Words have a recording, 24% of Chinese and 8% of Vietnamese.
+- Coverage follows Wiktionary. In the 2026.12.18 trial, core lexemes with at least one clip: de 95.1% (22,269 of 23,412), en 78.7% (26,289 of 33,404), zh 19.8% (4,243 of 21,449), vi 9.7% (2,392 of 24,768).
+- The four audio packs are 521 MB (395 MB gzip); de-audio alone is 251 MB.
+- Commons file names must be normalized (first letter upper-cased) before building the upload URL; Wiktionary often writes them in lower case.
 - Building audio needs network access to Commons and ffmpeg on the build machine (not in the app).
 - Every clip carries its own license and credit; an app that shows a recording must show its credit.
 - Media (images, SVG, Lottie) can reuse the per-file license check and the media tables.

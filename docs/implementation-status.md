@@ -485,6 +485,47 @@ Trials of release 2026.12.16 (Windows, `C:\Users\Dienv\lkp-data\trial-2026.12.16
 - **Chinese spot check** (`lexicon_sdk/tool/chinese_spot_check.dart`): 研究生命起源 → 研究 | 生命 | 起源; 他是研究生 → 他 | 是 | 研究生; 我們在北京大學學習 → 我們 | 在 | 北京大學 | 學習. 中国 and 中國 → 中国 "China (a country in Asia; capital: Beijing)" first, pinyin Zhōngguó, Traditional 中國, Vietnamese Trung Quốc and Trung Hoa through English "China"; 學習 → 学习 (học, học tập), then 學 and 習 as character parts; 银行 → ngân hàng. Search 學習 and 中國 find 学习 and 中国 first. Tokenize p95 0.1 ms over 250 texts; lookup p95 25.6 ms over 160 lookups (budget 50 ms).
 - **German spot check** unchanged. `pack_spot_check` reports differences only in search hits of Words outside the selection, as in 2026.12.14; entries, senses, translations and examples are the same.
 
+### PM-2: Pronunciation audio (`.kiro/specs/pm-2-audio/`, ADR 0014)
+
+Tasks 1 to 7 are done. Code in `47605d6`, `2fe247b` and `3a25436` (MP3 URL fix, [CI run #40](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/50430337488) succeeded), plus the commit that records this trial.
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 1.1 Commons file name and region per Lexeme in the release metadata | complete | `P/import_pipeline/test/audio_import_test.dart` |
+| 1.2 license gate, skipped licenses counted | complete | `P/import_pipeline/test/commons_metadata_test.dart` (AU1); trial below |
+| 1.3 shared files, 3 per region, 10 s limit | complete | `P/import_pipeline/test/audio_build_test.dart` |
+| 1.4 license, Credit and Commons page on every Clip | complete | `P/lexicon_data/test/property_audio_pack_test.dart` (AU2), `P/lexicon_sdk/test/audio_test.dart` |
+| 1.5 User-Agent, one request at a time, caches, resume | complete | `commons_metadata_test.dart` ("batches of 50, cached"), `audio_build_test.dart` ("caching every request", "a missing marker is retried when the URL changes"); the rebuild below reused every cached answer |
+| 2.1 one Audio_Pack per language, MP3 | complete | `audio_build_test.dart`; trial below |
+| 2.2 depends on core; installed and removed by `PackManager` | partial | dependency and opening through the Pack_Set: `audio_test.dart`, AU2; the generic `PackManager` tests do not use an audio pack |
+| 2.3 dictionary packs keep every row | complete | `compare_packs` (AU4) below |
+| 2.4 Pack_Set without Audio_Pack as before | complete | `audio_test.dart` ("without an audio pack") |
+| 3.1-3.3 clips, TTS chain order, no audio dependency in the SDK | complete | `audio_test.dart` (AU3), `test/dependency_policy_test.dart` |
+| 3.4 Reference_Client plays and credits | complete | `P/reference_client/test/audio_client_test.dart` |
+| 4.1-4.3 property tests, trial, docs | complete | AU1 to AU4 with at least 100 runs each; ADR 0014, `docs/data-sources-and-licensing.md`, `docs/sdk-design.md`, CHANGELOG |
+
+Trial of release 2026.12.18 (Windows, `C:\Users\Dienv\lkp-data\trial-2026.12.18.ps1`):
+
+- **Build** 4 h 55 min, **selection** 22 min, **split** 33 min; selection the same as 2026.12.16. `split_check` LOSSLESS.
+- **AU4** (`compare_packs` against 2026.12.16, all eight dictionary packs): no row removed or added in any table. `pack_spot_check`: ALL SAME.
+- **First audio build** (2026-12-18, 31 h 44 min, mostly downloads): 15,356 English and 1,389 Chinese recordings could not be downloaded because the URL used the file name as written (`en-us-kneel.ogg`) instead of the stored title (`En-us-kneel.ogg`). Fixed in `3a25436`.
+- **Audio rebuild** (2026-12-19, `-AudioOnly`, 4 h 53 min; Commons answers, downloads and encodings from the cache):
+
+  | | en | vi | de | zh |
+  |---|---|---|---|---|
+  | Clips | 39,752 | 2,658 | 29,728 | 4,310 |
+  | Core lexemes with a clip | 26,289 / 33,404 (78.7%) | 2,392 / 24,768 (9.7%) | 22,269 / 23,412 (95.1%) | 4,243 / 21,449 (19.8%) |
+  | Clip bytes | 173.3 MB | 9.9 MB | 202.6 MB | 21.6 MB |
+  | Not downloadable | 18 | 0 | 144 | 12 |
+  | Missing on Commons | 11 | 0 | 28 | 1 |
+  | Longer than 10 s | 11 | 0 | 1 | 0 |
+  | Skipped licenses | FAL 9, GFDL 3 | - | GFDL 22 | - |
+  | Pack file | 228,556,800 | 14,450,688 | 251,252,736 | 27,082,752 |
+  | gzip | 155,525,643 | 10,337,718 | 206,638,278 | 22,263,857 |
+
+  Encoding failures: 0. MP3s are mono, 22.05 kHz, 32 kbit/s; the user approved the quality by listening to samples after the first build.
+- **Audio spot check** (`lexicon_sdk/tool/audio_spot_check.dart`, 17 lookups): house, water, beautiful, nhà, nước, Haus, Straßenbahn, anrufen, 学习, 中国 and 你好 have clips with license and credit; `getAudioClips` p50 5.3 ms, p95 13.6 ms.
+
 ## Open gaps
 
 1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).

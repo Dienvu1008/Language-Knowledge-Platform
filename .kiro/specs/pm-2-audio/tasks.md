@@ -16,7 +16,7 @@ D1 to D10 in `design.md` approved by the user on 2026-12-17.
   | vi | 1,590 (8.0%) | 1,711 | CC0 191, CC BY-SA 3.0 9 | 17.7 KB | 30 MB |
 
   Every sampled license is allowed. The English sample includes a file of about 30 minutes, so clips need a duration limit.
-- [ ] 2. Import
+- [x] 2. Import
   - [x] 2.1 `KaikkiAdapter`: Commons file name and region of each sound, into `release_metadata.sqlite` (`lexeme_audio`)
   - [x] 2.2 Shared-file filter and duration limit in the audio build (D5)
     - _Requirements: 1.1, 1.3_
@@ -30,8 +30,9 @@ D1 to D10 in `design.md` approved by the user on 2026-12-17.
   - [x] 4.2 `PackAudioProvider` and `LexiconSdkBuilder.withAudioPlayer`; property AU3
   - [x] 4.3 Reference_Client playback (`audioplayers`) and credit; widget test; dependency policy update
     - _Requirements: 2.4, 3.1-3.4_
-- [ ] 5. Trial: build 2026.12.18, select, split, build four Audio_Packs (`C:\Users\Dienv\lkp-data\trial-2026.12.18.ps1`); property AU4 on the real packs via `compare_packs`; report
+- [x] 5. Trial: build 2026.12.18, select, split, build four Audio_Packs (`C:\Users\Dienv\lkp-data\trial-2026.12.18.ps1`); property AU4 on the real packs via `compare_packs`; report
   - _Requirements: 2.3, 4.2_
+  - The first audio build (2026-12-18) could not download 15,356 English and 1,389 Chinese recordings: the MP3 URL hashed the file name as Wiktionary writes it, while Commons stores the normalized title with the first letter upper-cased. Fixed in `3a25436`, rebuilt with `-AudioOnly` on 2026-12-19; results in `docs/implementation-status.md`.
 - [x] 6. Documentation: ADR 0014, sources and licensing, SDK docs, CHANGELOG
   - _Requirements: 4.3_
-- [ ] 7. Checkpoint: full suite passes locally and in CI; evidence in `docs/implementation-status.md`
+- [x] 7. Checkpoint: full suite passes locally and in CI; evidence in `docs/implementation-status.md`
