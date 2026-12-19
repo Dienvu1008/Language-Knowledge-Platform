@@ -52,6 +52,49 @@ void main() {
     expect(commonsMp3Url('x.mp3').path, isNot(contains('transcoded')));
   });
 
+  test('MP3 URLs use the normalized title: first letter upper-cased', () {
+    // Commons API: en-us-kneel.ogg -> En-us-kneel.ogg under 7/72,
+    // zh-xī.ogg -> Zh-xī.ogg under 8/8f.
+    expect(commonsMp3Url('en-us-kneel.ogg').toString(),
+        'https://upload.wikimedia.org/wikipedia/commons/transcoded/7/72/'
+        'En-us-kneel.ogg/En-us-kneel.ogg.mp3');
+    expect(commonsMp3Url('zh-x\u012b.ogg').toString(),
+        'https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8f/'
+        'Zh-x%C4%AB.ogg/Zh-x%C4%AB.ogg.mp3');
+    expect(commonsTitle('\u00fcber x.ogg'), '\u00dcber_x.ogg');
+    expect(commonsTitle('1-a.ogg'), '1-a.ogg');
+  });
+
+  test('MP3 URLs encode parentheses as in the dump', () {
+    expect(commonsMp3Url('LL-Q9199 (vie)-Penn Zero MSSJ-y.wav').toString(),
+        'https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c6/'
+        'LL-Q9199_%28vie%29-Penn_Zero_MSSJ-y.wav/'
+        'LL-Q9199_%28vie%29-Penn_Zero_MSSJ-y.wav.mp3');
+  });
+
+  test('a missing marker is retried when the URL changes', () async {
+    final tmp = Directory.systemTemp.createTempSync('lkp_mp3_marker_');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    final asked = <Uri>[];
+    final d = Mp3Downloads(
+        directory: tmp,
+        pause: Duration.zero,
+        fetch: (u) async {
+          asked.add(u);
+          return Uint8List.fromList([1, 2, 3]);
+        });
+    // A marker from an older build, holding the file name, not the URL.
+    File('${tmp.path}/mp3/${cacheKey('en-us-kneel.ogg')}.missing')
+        .writeAsStringSync('en-us-kneel.ogg');
+    expect(await d.get('en-us-kneel.ogg'), isNotNull);
+    expect(asked, [commonsMp3Url('en-us-kneel.ogg')]);
+    // A marker for the current URL is trusted.
+    File('${tmp.path}/mp3/${cacheKey('Gone.ogg')}.missing')
+        .writeAsStringSync('${commonsMp3Url('Gone.ogg')}');
+    expect(await d.get('Gone.ogg'), isNull);
+    expect(asked, hasLength(1));
+  });
+
   test('ffmpeg arguments: mono, 22.05 kHz, 32 kbit/s, no metadata', () {
     final a = ffmpegArgs('in.mp3', 'out.mp3');
     expect(a.join(' '), contains('-ac 1 -ar 22050 -codec:a libmp3lame -b:a 32k'));
