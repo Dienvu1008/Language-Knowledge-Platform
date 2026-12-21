@@ -88,10 +88,29 @@ Used only to choose which Words go into the core and ext packs ([ADR 0010](adr/0
 - Each pack manifest lists these inputs under `sources`, so the app's credits screen can show them.
 - Lists that are free only for non-commercial use, such as SUBTLEX and COCA, are not used.
 
+## License check before release (release-readiness task 2.5)
+Checked on each source's site on 2026-12-21; the user confirms the list before a release.
+
+| Source | Checked at | Terms found | Matches what the packs record |
+|---|---|---|---|
+| Wiktionary, via Kaikki.org | [kaikki.org/dictionary](https://kaikki.org/dictionary/), [Wiktionary:Copyrights](https://en.wiktionary.org/wiki/Wiktionary:Copyrights) | CC BY-SA and GFDL (dual); the packs use CC BY-SA 4.0. Kaikki asks for a link to kaikki.org and a citation of Wiktextract in research | Yes |
+| CC-CEDICT | [mdbg.net CC-CEDICT page](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) | CC BY-SA 4.0: attribution and share-alike, commercial use allowed | Yes |
+| Tatoeba | [tatoeba.org/downloads](https://tatoeba.org/en/downloads) | CC BY 2.0 FR; part of the sentences also CC0 1.0 | Yes |
+| wordfreq | [README](https://github.com/rspeer/wordfreq) | Data CC BY-SA 4.0 (code Apache 2.0). SUBTLEX was licensed to wordfreq on the condition that derived works credit its authors; OpenSubtitles and Google Books Ngrams ask for attribution | Yes; the SUBTLEX, OpenSubtitles and Google Books credits were missing and are now added to every wordfreq credit |
+| NGSL, NAWL, TSL, BSL | [newgeneralservicelist.com](https://www.newgeneralservicelist.com/) | Creative Commons, commercial use allowed (CC BY-SA 4.0 per list) | Yes |
+| Deutsch im Blick deck | [ghrgriner/deutsch-im-blick LICENSE](https://github.com/ghrgriner/deutsch-im-blick/blob/main/LICENSE.txt) | Original CC BY 4.0 (COERLL); the deck CC BY-SA 4.0 | Yes |
+| Wikimedia Commons recordings | Commons API per file (at build time) | Per file; only PD, CC0, CC BY, CC BY-SA kept | Yes |
+| Noto Emoji | `2D/svg/LICENSE` at the pinned tag | Apache 2.0 (root `LICENSE` is the fonts' OFL) | Yes |
+| Unicode CLDR, emoji-test.txt | [cldr-json LICENSE](https://github.com/unicode-org/cldr-json/blob/49.0.0/LICENSE) | Unicode License v3 | Yes |
+
+## Distribution (ADR 0016)
+The user decided on 2026-12-19 to distribute the dictionary packs share-alike under CC BY-SA 4.0 ([ADR 0016](adr/0016-share-alike-distribution.md)); no legal review was made. Audio and media packs are collections whose items keep their own licenses.
+
 ## Obligations carried into the product
 - Every record keeps `license_id` and `attribution_text` in `SOURCE_RECORD`. Every `MediaAsset` keeps license and attribution.
-- The Reference_Client shows source and license of the displayed record, and an app-level credits screen lists the sources.
-- CC BY-SA is share-alike: the derived Knowledge_Database distribution must carry the same license and attribution. Confirm this with the user before publishing a Dataset_Release (Requirement 19.6, licensing decision).
+- Every pack lists its sources in `pack_source`; `LexiconSdk.dataSources()` returns them merged, and `package:lexicon_sdk/licenses.dart` holds the license texts that must ship in full (Apache 2.0 with the Noto notice, Unicode License v3).
+- The Reference_Client shows source and license of the displayed record, and its credits screen (`CreditsScreen`) lists every source of the open packs.
+- CC BY-SA is share-alike: the pack data is distributed under CC BY-SA 4.0 with the attribution of every source (ADR 0016).
 - License gate: a source without a license id or attribution documentation is rejected and contributes no records (Requirements 4.13, 4.14).
 
 ## References

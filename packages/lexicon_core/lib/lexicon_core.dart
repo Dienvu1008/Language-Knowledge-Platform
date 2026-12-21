@@ -2,6 +2,7 @@ library;
 
 export 'src/audio_clip.dart';
 export 'src/chinese_segmenter.dart';
+export 'src/data_source.dart';
 export 'src/entities.dart';
 export 'src/errors.dart';
 export 'src/illustration.dart';

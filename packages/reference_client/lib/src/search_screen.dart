@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lexicon_sdk/lexicon_sdk.dart';
 
+import 'credits_screen.dart';
 import 'history_screen.dart';
 import 'lexeme_detail_screen.dart';
 import 'user_entry_screen.dart';
@@ -78,12 +79,13 @@ class _SearchScreenState extends State<SearchScreen> {
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => HistoryScreen(sdk: widget.sdk))),
           ),
-          // Licenses of the packages and of the media packs' sources.
+          // Credits of the packs, with the license texts behind them.
           IconButton(
             key: const Key('open-licenses'),
-            tooltip: 'Licenses',
+            tooltip: 'Credits and licenses',
             icon: const Icon(Icons.info_outline),
-            onPressed: () => showLicensePage(context: context),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => CreditsScreen(sdk: widget.sdk))),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show QueryRow, Variable;
 import 'package:lexicon_core/lexicon_core.dart';
 
+import '../pack/pack_source.dart' show fallbackPackSources, readPackSources;
 import 'knowledge_database.dart' show KnowledgeDatabase;
 
 /// Implementations of the `lexicon_core` knowledge repositories over the
@@ -175,6 +176,21 @@ final class KnowledgeRepositories {
           sourceReference: r.read<String>('source_reference'),
         ),
     ];
+  }
+
+  /// The sources of this file with their licenses and credits
+  /// (release-readiness R2): its `pack_source` rows, or, for a file without
+  /// them, what `source_attribution` and `media_asset` give.
+  Future<List<DataSource>> dataSources() async {
+    Future<List<Map<String, Object?>>> q(String sql,
+            [List<Object?> args = const []]) async =>
+        [
+          for (final r in await _query(
+              _db, sql, [for (final a in args) a!]))
+            r.data,
+        ];
+    final listed = await readPackSources(q);
+    return listed.isNotEmpty ? listed : fallbackPackSources(q);
   }
 
   Future<bool>? _hasIllustrationTable;

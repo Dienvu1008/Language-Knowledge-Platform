@@ -6,6 +6,7 @@ import 'package:lexicon_core/lexicon_core.dart';
 import '../knowledge/knowledge_database.dart' show KnowledgeDatabase;
 import '../knowledge/knowledge_repositories.dart';
 import 'pack_info.dart';
+import 'pack_source.dart' show mergeDataSources;
 
 /// The installed packs opened together (language-packs Requirement 4).
 ///
@@ -181,6 +182,14 @@ final class KnowledgePackSet {
           if (p.tier == PackTier.audio)
             ...await packRepositories[i].audioClips(lexemeId),
       ];
+
+  /// The sources of every open pack, merged: one [DataSource] per source,
+  /// version, kind and license, with the Pack_Ids that hold it
+  /// (release-readiness R3).
+  Future<List<DataSource>> dataSources() async => mergeDataSources({
+        for (final (i, p) in packs.indexed)
+          p.packId: await packRepositories[i].dataSources(),
+      });
 
   /// Whether a media pack of [language] is installed (media design M5).
   bool hasMedia(LanguageCode language) => packs.any(

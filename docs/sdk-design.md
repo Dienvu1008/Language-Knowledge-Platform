@@ -50,6 +50,12 @@ See [ADR 0014](adr/0014-pronunciation-audio.md).
 - `sdk.knowledge.getAudioClips(lexemeId)` returns `AudioClip` values: MP3 bytes, region, duration, license and the credit to show. Empty without an audio pack.
 - `LexiconSdkBuilder.withAudioPlayer(play)`: with TTS providers registered, `sdk.speak(word, language)` plays the word's first recording through `play` before any other provider, and falls back to them when there is none or `play` throws. The SDK has no audio dependency; the app plays the bytes.
 
+## Credits
+See [ADR 0016](adr/0016-share-alike-distribution.md).
+- `sdk.dataSources()` returns one `DataSource` per source, version, kind and license over the open packs, with the credit to show, the license URL, the source's home page and the Pack_Ids that hold it. Every pack carries its list in `pack_source`; older packs fall back to `source_attribution` and `media_asset`.
+- `package:lexicon_sdk/licenses.dart` holds the license texts that must ship in full; `requiredLicenseTexts(sources)` picks those the open packs need. Creative Commons licenses are linked (`DataSource.licenseUrl`).
+- An app shows a credits screen built from these (the Reference_Client's `CreditsScreen` is the example) and says that the dictionary data may be reused under CC BY-SA 4.0.
+
 ## Illustrations
 See [ADR 0015](adr/0015-media-illustrations.md).
 - Media packs (`<lang>-media`, tier `media`, pack format 7) are optional and depend on the language's core pack; open them with `openPacks` like any pack.

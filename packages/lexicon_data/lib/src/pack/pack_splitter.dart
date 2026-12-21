@@ -8,6 +8,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import '../knowledge/knowledge_database.dart' show KnowledgeDatabase;
 import 'pack_info.dart';
+import 'pack_source.dart';
 
 /// Creates an empty Knowledge_Database schema in [file] (Drift creates it
 /// and sets `user_version` on first open).
@@ -608,6 +609,11 @@ Future<Map<String, Object?>> _finishPack(File file, PackInfo info,
   try {
     db.execute('PRAGMA journal_mode = DELETE');
     db.execute('PRAGMA synchronous = OFF');
+    // The pack's own credits (release-readiness R2).
+    writePackSources(db, [
+      ...await contentSources(sqliteRows(db)),
+      ...manifestSources(sources),
+    ]);
     db.execute('VACUUM');
     final hasFrequencies = db.select("SELECT 1 FROM sqlite_master WHERE "
         "type = 'table' AND name = 'word_frequency'").isNotEmpty;

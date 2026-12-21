@@ -9,6 +9,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import '../knowledge/knowledge_database.dart' show KnowledgeDatabase;
 import 'pack_info.dart';
+import 'pack_source.dart';
 import 'pack_splitter.dart' show SplitPack, packFileName;
 
 /// One artwork to write into a media pack (media design M6), stored once
@@ -167,6 +168,10 @@ Future<SplitPack> writeMediaPack({
       sourceRelease,
       KnowledgeDatabase.mediaPackFormatVersion,
     ]);
+    // The pack's own credits (release-readiness R2).
+    final listed = manifestSources(sources);
+    writePackSources(
+        db, listed.isEmpty ? await fallbackPackSources(sqliteRows(db)) : listed);
     db.execute('COMMIT');
     db.execute('PRAGMA journal_mode = DELETE');
     db.execute('VACUUM');

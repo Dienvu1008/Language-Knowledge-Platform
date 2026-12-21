@@ -44,7 +44,9 @@ final class LexiconSdk {
     TranslationsWithTarget? withTarget,
     Future<List<AudioClip>> Function(StableId lexemeId)? audioClips,
     Future<List<Illustration>> Function(StableId lexemeId)? illustrations,
+    Future<List<DataSource>> Function()? dataSources,
   })  : packs = List.unmodifiable(packs),
+        _dataSources = dataSources,
         userDictionary = SdkUserDictionary(userDictionaryStore, logger,
             onMultiwordChange: onMultiwordChange),
         _hasUserDictionary = userDictionaryStore != null,
@@ -289,6 +291,18 @@ final class LexiconSdk {
     });
   }
 
+  final Future<List<DataSource>> Function()? _dataSources;
+
+  /// The sources of every open pack, merged, with their licenses, credits
+  /// and the Pack_Ids that hold them (release-readiness R3): what an app's
+  /// credits screen lists. Empty without packs. The license texts an app
+  /// must ship in full are in `package:lexicon_sdk/licenses.dart`.
+  Future<Result<List<DataSource>, LkpError>> dataSources() {
+    final d = _dataSources;
+    if (d == null) return Future.value(const Success([]));
+    return guardValue(_logger, SdkCapability.lookup, d);
+  }
+
   // --- Consent ------------------------------------------------------------
 
   Future<Result<bool, LkpError>> hasConsent(String providerName) {
@@ -377,6 +391,9 @@ final class LexiconSdkBuilder {
 
   // Media packs (media design M7).
   Future<List<Illustration>> Function(StableId lexemeId)? _illustrations;
+
+  // Credits of the open packs (release-readiness R3).
+  Future<List<DataSource>> Function()? _dataSources;
 
   /// Plays pronunciation recordings of installed audio packs (`<lang>-audio`)
   /// through [play]: with TTS providers registered ([withTtsProviders]),
@@ -648,6 +665,7 @@ final class LexiconSdkBuilder {
         _audioLexemes = (lemma, language) =>
             packSet.lexemes.findByLemma(lemma, languageCode: language);
         _illustrations = packSet.illustrations;
+        _dataSources = packSet.dataSources;
       }
       if (udb != null) {
         _consent ??= DriftConsentStore(udb);
@@ -847,6 +865,7 @@ final class LexiconSdkBuilder {
       withTarget: _withTarget,
       audioClips: clips,
       illustrations: _illustrations,
+      dataSources: _dataSources,
     );
   }
 }

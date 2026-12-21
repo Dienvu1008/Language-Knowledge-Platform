@@ -13,7 +13,22 @@ lockstep with the SDK.
   the full release side and compares exact headword hits only, so a correct split prints
   `ALL SAME` and exits 0; Chinese words are checked too.
 
+### Changed
+- `package:sqlite3` 3.x (SQLite with FTS5 bundled through build hooks on every platform) and
+  drift 2.36; `sqlite3_flutter_libs` is not needed. sqlite3's `dispose()` is now `close()`.
+
 ### Added
+- Credits (release-readiness R2, R3; ADR 0016):
+  - `DataSource` and `licenseUrlFor` (`lexicon_core`); `LexiconSdk.dataSources()` returns the
+    sources of the open packs, merged, with license, credit, home page and Pack_Ids.
+  - `package:lexicon_sdk/licenses.dart`: `LicenseText`, `notoEmojiLicenseText`,
+    `unicodeLicenseText`, `bundledLicenseTexts`, `requiredLicenseTexts`.
+  - `lexicon_data`: optional `pack_source` table written by the splitter and the audio and media
+    pack writers; `KnowledgePackSet.dataSources`, `KnowledgeRepositories.dataSources`; in
+    `pack_tools.dart` `writePackSources`, `readPackSources`, `contentSources`,
+    `fallbackPackSources`, `manifestSources`, `mergeDataSources`, `sqliteRows`.
+  - `import_pipeline/tool/add_pack_sources.dart` adds `pack_source` to existing packs.
+  - Reference_Client: `CreditsScreen`; five platform folders.
 - Illustrations (ADR 0015):
   - `Illustration` (`lexicon_core`); `SdkKnowledge.getIllustrations(lexemeId)` returns a
     Lexeme's pictures from the media packs with bytes, media type and credit; the app draws
