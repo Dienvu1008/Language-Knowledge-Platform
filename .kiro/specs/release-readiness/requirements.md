@@ -33,7 +33,7 @@ Out of scope: the commercial app itself, store accounts, signing and listings; p
 
 1. THE Reference_Client SHALL build and start on Android, iOS, Windows, macOS and Linux, with SQLite including FTS5 on each.
 2. CI SHALL build the Reference_Client for every platform its runners support (iOS without signing).
-3. ON a platform without a native TTS provider, the TTS capability SHALL report unavailable, and recordings of audio packs SHALL still play.
+3. ON a platform without a native TTS provider, the device voice SHALL offer no voices, speaking a Word without a recording SHALL fail with a "no voice" error the app can show, and recordings of audio packs SHALL still play. The TTS capability stays available because recordings play through it (way A, chosen by the user on 2026-12-21).
 4. A manual checklist SHALL cover start, search, lookup, TTS, recording playback and pictures on a real device of each platform; results are recorded per device.
 
 ### Requirement 3: Bundled packs

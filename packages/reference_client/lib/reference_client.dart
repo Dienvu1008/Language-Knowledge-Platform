@@ -7,7 +7,8 @@ export 'src/credits_screen.dart' show CreditsScreen;
 export 'src/history_screen.dart' show HistoryScreen;
 export 'src/lexeme_detail_screen.dart' show LexemeDetailScreen;
 export 'src/lookup_sheet.dart' show LookupSheet;
-export 'src/native_tts_provider.dart' show FlutterNativeTtsProvider;
+export 'src/native_tts_provider.dart'
+    show FlutterNativeTtsProvider, NoDeviceVoiceProvider, deviceVoiceProvider;
 export 'src/search_screen.dart' show SearchScreen;
 export 'src/tappable_text.dart' show TappableText;
 export 'src/user_entry_screen.dart' show UserEntryScreen;

@@ -16,7 +16,10 @@ Decisions R1 to R8 in `design.md` approved by the user on 2026-12-19 (R4: everyt
   - [x] 2.4 Reference_Client `CreditsScreen` from the info button; license texts from the SDK (the client's license assets are gone); widget test `credits_screen_test.dart`
   - [x] 2.5 License check of every source on its site, dated in `docs/data-sources-and-licensing.md` (2026-12-21); confirmed by the user the same day. Found: wordfreq's terms ask for SUBTLEX, OpenSubtitles and Google Books credits, now added.
 - [x] 3. Bundled packs (R4, R5): `LexiconSdkBuilder.openBundledPacks` over `checkBundledPacks` (`lexicon_data/lib/src/pack/bundled_packs.dart`); property RR2 (`lexicon_data/test/bundled_packs_test.dart`), SDK test `lexicon_sdk/test/bundled_packs_test.dart`; `docs/shipping-packs.md`. On the 16 packs of 2026.12.18 (2.9 GB, Windows SSD): first start 28 s with checksums on 4 isolates (52 s on one), later starts 1.2 s, search works.
-- [ ] 4. Platforms: CI build jobs; Linux TTS unavailable; device checklist (R6)
+- [x] 4. Platforms (R6)
+  - [x] 4.1 CI `build` job for linux, apk, windows, macos and ios (`--no-codesign`); `phase-gate` needs it. Commit `7b75efc`, [CI run #48](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/50742180114): all five builds pass.
+  - [x] 4.2 Linux TTS, way A: `NoDeviceVoiceProvider` and `deviceVoiceProvider()` in the client; tests `linux_tts_test.dart` (message on the speaker) and `linux_tts_sdk_test.dart` (recording plays, other words fail with no voice).
+  - [x] 4.3 `docs/device-checklist.md`; client `PACK_DIR` opens packs with `openBundledPacks`. Android (SM-N975F, Android 12, 16 packs): first start 45 s, later 1.1 s; found and fixed missing `uses-material-design` (icons drew as CJK glyphs) and doubled IPA slashes. The remaining manual steps (Android steps 5, 7, 8 and vi/de/zh; iOS, macOS, Windows, Linux devices) are recorded in the checklist as they are done; they are release steps, not code.
 - [ ] 5. `docs/privacy.md` and store checklist (R7)
 - [ ] 6. Quality: `PackManager` tests for audio and media packs; widget tests for TTS, save, history; device benchmark screen (R8)
 - [ ] 7. Release_Bundle of R4: add `pack_source` to its packs, checksums, sizes

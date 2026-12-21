@@ -1,5 +1,47 @@
+import 'dart:io';
+
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:lexicon_sdk/lexicon_sdk.dart';
+
+/// The device voice for this platform: `flutter_tts` where it has a native
+/// implementation, [NoDeviceVoiceProvider] on Linux (release-readiness R6).
+NativeOsTtsProvider deviceVoiceProvider({bool? linux}) =>
+    (linux ?? Platform.isLinux)
+        ? const NoDeviceVoiceProvider()
+        : FlutterNativeTtsProvider();
+
+/// A device without a voice: no voices, so speaking a Word without a
+/// recording fails with "No voice is installed" while recordings of audio
+/// packs still play (release-readiness R6, way A). Used on Linux, where
+/// `flutter_tts` has no implementation and every call would throw.
+final class NoDeviceVoiceProvider implements NativeOsTtsProvider {
+  const NoDeviceVoiceProvider();
+
+  @override
+  String get name => 'native-os';
+
+  @override
+  bool get isCloud => false;
+
+  @override
+  bool get isEnabled => false;
+
+  @override
+  Future<bool> canSpeak(String text, LanguageCode language) async => false;
+
+  @override
+  Future<Result<void, LkpError>> speak(
+    String text,
+    LanguageCode language, {
+    String? voiceId,
+    double? rate,
+  }) async =>
+      const Failure(
+          ProviderUnavailableError('This device has no speech engine.'));
+
+  @override
+  Future<List<Voice>> listVoices(LanguageCode language) async => const [];
+}
 
 /// [NativeOsTtsProvider] backed by the platform's built-in speech engine via
 /// `flutter_tts`. Works without a network (Requirement 9.1, 17.4).

@@ -41,7 +41,7 @@ Packs that are files on disk (iOS bundle, desktop data directory, Android fast-f
 - Platform folders for the five platforms in the Reference_Client (`flutter create --platforms ...`).
 - SQLite with FTS5 on every platform: `sqlite3_flutter_libs`, or `sqlite3` 3.x, which bundles SQLite through build hooks. Task 1 builds both on the machines available and picks the one that works on all five; the choice is recorded before the rest.
 - CI builds: Linux, Windows, macOS, iOS (`--no-codesign`) and Android (APK), without signing.
-- Linux: no native TTS; the capability reports unavailable and recordings still play (`audioplayers` needs GStreamer, documented). A Linux voice through `spd-say` is left for later.
+- Linux: no native TTS (`flutter_tts` has no Linux implementation). Way A (user, 2026-12-21): the SDK is unchanged; the client registers `NoDeviceVoiceProvider` (no voices, never calls the plugin) through `deviceVoiceProvider()`. Recordings play through the TTS chain as elsewhere; other text fails with `NotFoundError` "No voice is installed", shown as a message. `capability(tts)` stays available. Rejected: way B, an additive SDK API that reports the device voice separately. `audioplayers` needs GStreamer (documented). A Linux voice through `spd-say` is left for later.
 
 ### R7 Privacy document
 `docs/privacy.md`: nothing leaves the device by default; cloud TTS, ASR and AI only after recorded consent per provider (none ships today); recordings captured for ASR are discarded by default; the User_Database stays on the device and is exported only by the user; no analytics or telemetry. A checklist maps this to the Google Play data-safety form and Apple's privacy labels.

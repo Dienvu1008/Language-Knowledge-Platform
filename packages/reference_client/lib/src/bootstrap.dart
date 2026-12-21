@@ -30,7 +30,7 @@ Future<LexiconSdk> buildReferenceSdk({
 }) async {
   final clips = ClipPlayer();
   LexiconSdkBuilder newBuilder() => LexiconSdkBuilder()
-    ..withTtsProviders(native: FlutterNativeTtsProvider())
+    ..withTtsProviders(native: deviceVoiceProvider())
     ..withAudioPlayer(clips.play);
   final userDatabase = userPath.isEmpty ? null : File(userPath);
 
