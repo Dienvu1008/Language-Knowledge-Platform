@@ -3,7 +3,7 @@
 How an app built on `lexicon_sdk` ships the packs of a Dataset_Release with its installer and opens them (release-readiness R4, R5). Downloading packs from inside the app is a later step.
 
 ## What to ship
-One directory with the pack files and their `catalog.json`, as the splitter, `build_audio_packs.dart` and `build_media_packs.dart` write them. For release 2026.12.18 with `pack_source` (16 packs): about 2.94 GB on disk, about 1.45 GB compressed. Ship only the packs listed in `catalog.json`, unchanged: the SDK checks their size and SHA-256.
+One directory with the pack files and their `catalog.json`, as the splitter, `build_audio_packs.dart` and `build_media_packs.dart` write them. For release 2026.12.18 with `pack_source` (16 packs): 2.94 GB on disk, 1.46 GB gzip, measured per file and per language in [releases/2026.12.18-bundle.md](releases/2026.12.18-bundle.md). Ship only the packs listed in `catalog.json`, unchanged: the SDK checks their size and SHA-256.
 
 ## Opening them
 

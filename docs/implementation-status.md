@@ -563,8 +563,9 @@ Sample check (task 1, 2026-12-19): the first rule (any rare keyword) was about h
 
 1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).
 2. Dataset_Release 2026.12.08 is published; it has no audio, word relations or lexeme forms yet (4.12).
-3. No grammar package (15.3), no widget tests for the reference client's TTS, save and history actions (17.3), and no real-device TTS test (9.1).
-4. Benchmarks cover one device (5.12, 6.12, 18.9).
+3. No grammar package (15.3) and no real-device TTS test (9.1).
+4. Benchmarks cover one desktop and one phone (Galaxy Note10+) (5.12, 6.12, 18.9).
+5. German lookup misses the 50 ms p95 target on the phone by 2 ms (51.9 ms, 6.12): the separable particle "mit" takes 57 ms because each word of the clause is looked up as a verb candidate, one query per candidate and pack. Accepted by the user on 2026-12-21; if needed, one `IN (...)` query per pack would batch them (release-readiness task 6.5).
 
 ## Notes
 
