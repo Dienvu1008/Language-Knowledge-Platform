@@ -9,13 +9,13 @@ Decisions R1 to R8 in `design.md` approved by the user on 2026-12-19 (R4: everyt
   - Choice: `sqlite3` 3.9.3 (SQLite with FTS5 through build hooks) with drift 2.36. `sqlite3_flutter_libs` 0.6 is an empty package (its own notice), so it was dropped. The Windows build ships `sqlite3.dll`; the FTS5 search tests of `lexicon_search` pass with the bundled library on Windows and in CI on Linux.
   - Built on Windows: Windows debug (needs Developer Mode and NuGet for `flutter_tts`) and Android debug APK. iOS, macOS and Linux builds go to CI in task 4.
   - drift_dev 2.36 failed to parse the first `CREATE TABLE` after a header comment with backticks in `user_schema.drift` and dropped `saved_vocabulary_items` with only a warning; the comment is plain text now.
-- [ ] 2. Licensing
+- [x] 2. Licensing, commit `21ae16c`, [CI run #46](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/50727622210); `pack_source` added to the 16 packs of 2026.12.18 (`C:\Users\Dienv\lkp-data\rr-sources.ps1`), SHA-256 and sizes in `catalog.json` verified against the files
   - [x] 2.1 ADR 0016 (R1)
   - [x] 2.2 `pack_source` in the splitter and the audio and media writers (`lexicon_data/lib/src/pack/pack_source.dart`); `import_pipeline/tool/add_pack_sources.dart` adds it to existing packs and updates their checksums (R2). Dry run on 2026.12.18: 5 to 11 sources per pack, 2 s at most per pack.
   - [x] 2.3 `DataSource` (`lexicon_core`), `LexiconSdk.dataSources()`, `package:lexicon_sdk/licenses.dart`; property RR1 (`lexicon_data/test/pack_source_test.dart`) (R3)
   - [x] 2.4 Reference_Client `CreditsScreen` from the info button; license texts from the SDK (the client's license assets are gone); widget test `credits_screen_test.dart`
-  - [ ] 2.5 License check of every source on its site, dated in `docs/data-sources-and-licensing.md` (2026-12-21); waits for the user's confirmation. Found: wordfreq's terms ask for SUBTLEX, OpenSubtitles and Google Books credits, now added.
-- [ ] 3. Bundled packs: open in place from a directory and its `catalog.json`, checksum once per app version; property RR2 (a damaged pack is reported, the others open; a second start re-reads nothing); `docs/shipping-packs.md` (R4, R5)
+  - [x] 2.5 License check of every source on its site, dated in `docs/data-sources-and-licensing.md` (2026-12-21); confirmed by the user the same day. Found: wordfreq's terms ask for SUBTLEX, OpenSubtitles and Google Books credits, now added.
+- [x] 3. Bundled packs (R4, R5): `LexiconSdkBuilder.openBundledPacks` over `checkBundledPacks` (`lexicon_data/lib/src/pack/bundled_packs.dart`); property RR2 (`lexicon_data/test/bundled_packs_test.dart`), SDK test `lexicon_sdk/test/bundled_packs_test.dart`; `docs/shipping-packs.md`. On the 16 packs of 2026.12.18 (2.9 GB, Windows SSD): first start 28 s with checksums on 4 isolates (52 s on one), later starts 1.2 s, search works.
 - [ ] 4. Platforms: CI build jobs; Linux TTS unavailable; device checklist (R6)
 - [ ] 5. `docs/privacy.md` and store checklist (R7)
 - [ ] 6. Quality: `PackManager` tests for audio and media packs; widget tests for TTS, save, history; device benchmark screen (R8)

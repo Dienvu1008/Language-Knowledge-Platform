@@ -18,6 +18,12 @@ lockstep with the SDK.
   drift 2.36; `sqlite3_flutter_libs` is not needed. sqlite3's `dispose()` is now `close()`.
 
 ### Added
+- Bundled packs (release-readiness R4, R5; `docs/shipping-packs.md`):
+  `LexiconSdkBuilder.openBundledPacks(directory, appVersion, verificationState)` opens the
+  packs shipped with an app in place, read-only, checking size and SHA-256 against
+  `catalog.json` once per app version; `LexiconSdk.packProblems` lists packs left out
+  (`BundledPackProblem`, `BundledPackIssue`). `lexicon_data`: `checkBundledPacks`,
+  `BundledPackCheck`. Tool `lexicon_sdk/tool/bundle_check.dart`.
 - Credits (release-readiness R2, R3; ADR 0016):
   - `DataSource` and `licenseUrlFor` (`lexicon_core`); `LexiconSdk.dataSources()` returns the
     sources of the open packs, merged, with license, credit, home page and Pack_Ids.

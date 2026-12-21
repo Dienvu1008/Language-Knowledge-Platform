@@ -45,7 +45,9 @@ final class LexiconSdk {
     Future<List<AudioClip>> Function(StableId lexemeId)? audioClips,
     Future<List<Illustration>> Function(StableId lexemeId)? illustrations,
     Future<List<DataSource>> Function()? dataSources,
+    List<BundledPackProblem> packProblems = const [],
   })  : packs = List.unmodifiable(packs),
+        packProblems = List.unmodifiable(packProblems),
         _dataSources = dataSources,
         userDictionary = SdkUserDictionary(userDictionaryStore, logger,
             onMultiwordChange: onMultiwordChange),
@@ -98,6 +100,12 @@ final class LexiconSdk {
 
   /// Lexeme languages of [packs].
   final Set<LanguageCode> installedLanguages;
+
+  /// Bundled packs left out by [LexiconSdkBuilder.openBundledPacks]
+  /// because they, or a pack they need, are missing or damaged
+  /// (release-readiness R5). Empty otherwise. An app shows them, for
+  /// example "German is not available; reinstall the app".
+  final List<BundledPackProblem> packProblems;
 
   /// Saved vocabulary, flashcards, history and backup.
   final SdkLearning learning;
@@ -395,6 +403,9 @@ final class LexiconSdkBuilder {
   // Credits of the open packs (release-readiness R3).
   Future<List<DataSource>> Function()? _dataSources;
 
+  // Bundled packs left out (release-readiness R5).
+  List<BundledPackProblem> _packProblems = const [];
+
   /// Plays pronunciation recordings of installed audio packs (`<lang>-audio`)
   /// through [play]: with TTS providers registered ([withTtsProviders]),
   /// speaking a Word that has a recording plays it before any other
@@ -504,6 +515,45 @@ final class LexiconSdkBuilder {
     }
     return _open(
         packFiles: packs,
+        userDatabase: userDatabase,
+        loadMultiwordHeadwords: loadMultiwordHeadwords);
+  }
+
+  /// Opens the packs shipped with the app in [directory] in place,
+  /// read-only, with the User_Database ([userDatabase]), as [openPacks]
+  /// does (release-readiness R4, R5). [directory] holds the pack files and
+  /// their `catalog.json`; it may be read-only (an iOS or macOS app
+  /// bundle, a desktop installation directory, an Android fast-follow
+  /// asset pack directory).
+  ///
+  /// Each file's size and SHA-256 are checked against the catalog once per
+  /// [appVersion]; [verificationState] (a small file in a writable
+  /// directory of the app) remembers the result, so later starts of the
+  /// same version read no pack in full. A missing or damaged pack, and the
+  /// packs that need it, are left out and listed in
+  /// [LexiconSdk.packProblems]; the others open. Fails with
+  /// [DatabaseOpenError] only when `catalog.json` cannot be read or a pack
+  /// that passed the check cannot be opened.
+  Future<Result<LexiconSdk, LkpError>> openBundledPacks({
+    required Directory directory,
+    required String appVersion,
+    required File verificationState,
+    File? userDatabase,
+    bool loadMultiwordHeadwords = true,
+  }) async {
+    final BundledPackCheck check;
+    try {
+      check = await checkBundledPacks(
+          directory: directory,
+          appVersion: appVersion,
+          stateFile: verificationState);
+    } on Object catch (e) {
+      return Failure(DatabaseOpenError(
+          'Could not read the bundled catalog.json: ${e.runtimeType}'));
+    }
+    _packProblems = check.problems;
+    return _open(
+        packFiles: check.usable,
         userDatabase: userDatabase,
         loadMultiwordHeadwords: loadMultiwordHeadwords);
   }
@@ -866,6 +916,7 @@ final class LexiconSdkBuilder {
       audioClips: clips,
       illustrations: _illustrations,
       dataSources: _dataSources,
+      packProblems: _packProblems,
     );
   }
 }

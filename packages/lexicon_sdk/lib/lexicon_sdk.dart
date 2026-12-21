@@ -39,7 +39,9 @@ export 'package:lexicon_data/lexicon_data.dart'
         PackManager,
         InstallReport,
         OrphanResolution,
-        TranslationEntry;
+        TranslationEntry,
+        BundledPackIssue,
+        BundledPackProblem;
 export 'package:lexicon_interactive_text/lexicon_interactive_text.dart'
     show
         Token,

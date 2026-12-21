@@ -8,6 +8,12 @@ export 'src/install/knowledge_database_installer.dart'
 export 'src/install/orphan_resolver.dart' show OrphanResolver, OrphanResolution;
 export 'src/knowledge/knowledge_database.dart' show KnowledgeDatabase;
 export 'src/knowledge/knowledge_repositories.dart' show KnowledgeRepositories;
+export 'src/pack/bundled_packs.dart'
+    show
+        BundledPackCheck,
+        BundledPackIssue,
+        BundledPackProblem,
+        checkBundledPacks;
 export 'src/pack/knowledge_pack_set.dart' show KnowledgePackSet;
 export 'src/pack/pack_catalog.dart' show PackCatalog, CatalogEntry, PackPlan;
 export 'src/pack/pack_info.dart' show PackInfo, PackTier;
