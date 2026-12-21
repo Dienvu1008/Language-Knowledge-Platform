@@ -415,10 +415,15 @@ final class KnowledgeSearchEngine implements SearchEngine {
       ];
       final where = StringBuffer('1');
       _addFilters(where, vars, source, target);
+      // CROSS JOIN keeps the ranked trigram matches outermost, so each
+      // lexeme is read by its key. With a plain JOIN SQLite scanned every
+      // lexeme of the language and probed the matches (about 500 ms on the
+      // 2026.12.18 en-ext and de-ext packs, against 1 to 24 ms for the FTS
+      // step itself).
       return _select(
           '$select FROM (SELECT stable_id, rank FROM lemma_trigram '
           'WHERE lemma_trigram MATCH ? ORDER BY rank LIMIT ?) tg '
-          'JOIN lexeme l ON l.stable_id = tg.stable_id '
+          'CROSS JOIN lexeme l ON l.stable_id = tg.stable_id '
           'WHERE $where ORDER BY tg.rank',
           vars);
     }
