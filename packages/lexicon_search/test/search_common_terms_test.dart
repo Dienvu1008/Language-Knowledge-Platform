@@ -58,6 +58,42 @@ void main() {
     expect(r.every((x) => x.languageCode.tag == 'vi'), isTrue);
   });
 
+  // A word in more definitions than definitionRankLimit is not ranked by
+  // bm25 (release-readiness, cause A): the definition matches are still
+  // there, the language filter holds and the exact headword stays first.
+  test('a word too common to rank still finds definitions, headword first',
+      () async {
+    final db = await _db();
+    addTearDown(db.close);
+    final ranked = await KnowledgeSearchEngine(db).search('water', limit: 10);
+    final unranked = await KnowledgeSearchEngine(db, definitionRankLimit: 100)
+        .search('water', limit: 10);
+    expect(unranked.first.headword, 'water');
+    expect(unranked.first.matchKind, MatchKind.exact);
+    expect(unranked, hasLength(10));
+    expect(
+        unranked.skip(1).every((r) => r.matchedField == MatchedField.definition),
+        isTrue);
+    expect(ranked.first.stableId, unranked.first.stableId);
+
+    final vi = await KnowledgeSearchEngine(db, definitionRankLimit: 100)
+        .search('water', sourceLanguage: LanguageCode('vi'), limit: 10);
+    expect(vi, isNotEmpty);
+    expect(vi.every((x) => x.languageCode.tag == 'vi'), isTrue);
+  });
+
+  test('at or below the limit the definition matches are ranked as before',
+      () async {
+    final db = await _db();
+    addTearDown(db.close);
+    // 601 senses mention "water".
+    final atLimit = await KnowledgeSearchEngine(db, definitionRankLimit: 601)
+        .search('water', limit: 10);
+    final byDefault = await KnowledgeSearchEngine(db).search('water', limit: 10);
+    expect([for (final r in atLimit) r.stableId],
+        [for (final r in byDefault) r.stableId]);
+  });
+
   test('a one-edit typo in a phrase is still suggested', () async {
     final db = KnowledgeDatabase.inMemory();
     addTearDown(db.close);

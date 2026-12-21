@@ -39,9 +39,13 @@ abstract class SearchEngine {
 /// Multiword expressions are ordinary Lexemes whose lemma contains spaces, so
 /// they match as single entries by exact and prefix lookup (Requirement 5.8).
 final class KnowledgeSearchEngine implements SearchEngine {
-  KnowledgeSearchEngine(this._db);
+  KnowledgeSearchEngine(this._db,
+      {this.definitionRankLimit = defaultDefinitionRankLimit});
 
   final KnowledgeDatabase _db;
+
+  /// See [defaultDefinitionRankLimit]; smaller in tests.
+  final int definitionRankLimit;
 
   static final RegExp _wordChars = RegExp(r'[\p{L}\p{M}\p{N}]+', unicode: true);
   static const int _glossMax = 120;
@@ -57,6 +61,15 @@ final class KnowledgeSearchEngine implements SearchEngine {
   /// cap is generous; headword matches do not go through this path and
   /// always keep their place ahead of definition and translation matches.
   static int _ftsCandidates(int limit) => max(limit * 10, 200);
+
+  /// Above this many matching senses a definition search is not ranked:
+  /// the first [_ftsCandidates] matches are taken in index order. `bm25`
+  /// scores every match, and very common words match a large share of all
+  /// definitions ("the" 62,000 of 221,000 senses of en-ext 2026.12.18,
+  /// 85 ms ranked against 1 ms unranked; "a" 43 %, 200 ms). Such matches
+  /// say little about the query, and headword matches still come first
+  /// (release-readiness, cause A chosen by the user on 2026-12-21).
+  static const int defaultDefinitionRankLimit = 5000;
 
   /// Bound parameters per `IN (...)` lookup of one-edit variants.
   static const int _variantChunk = 400;
@@ -339,6 +352,19 @@ final class KnowledgeSearchEngine implements SearchEngine {
       String q, LanguageCode? source, LanguageCode? target, int limit) async {
     final match = _matchExpression('definition_text', _tokens(q.toLowerCase()));
     if (match == null) return const [];
+    // Count up to the limit only; reading 5,001 doclist entries is cheap.
+    final common = (await _select(
+                'SELECT count(*) AS n FROM (SELECT 1 FROM definition_fts '
+                'WHERE definition_fts MATCH ? LIMIT ?)',
+                [match, definitionRankLimit + 1]))
+            .single
+            .read<int>('n') >
+        definitionRankLimit;
+    final candidates = common
+        ? 'SELECT stable_id, 0.0 AS rank FROM definition_fts '
+            'WHERE definition_fts MATCH ? LIMIT ?'
+        : 'SELECT stable_id, rank FROM definition_fts '
+            'WHERE definition_fts MATCH ? ORDER BY rank LIMIT ?';
     final vars = <Object>[match, _ftsCandidates(limit)];
     final where = StringBuffer('1');
     _addFilters(where, vars, source, target);
@@ -346,10 +372,13 @@ final class KnowledgeSearchEngine implements SearchEngine {
     final rows = await _select(
         'SELECT ws.stable_id, ws.lexeme_id, ws.definition_text, l.lemma, '
         'l.language_code, m.rank AS score '
-        'FROM (SELECT stable_id, rank FROM definition_fts '
-        'WHERE definition_fts MATCH ? ORDER BY rank LIMIT ?) m '
-        'JOIN word_sense ws ON ws.stable_id = m.stable_id '
-        'JOIN lexeme l ON l.stable_id = ws.lexeme_id '
+        // CROSS JOIN keeps the FTS candidates outermost. Without the ORDER
+        // BY rank of the ranked path, SQLite otherwise scans every lexeme
+        // of the language and probes the candidates (3.2 s for "the" on
+        // the 2026.12.18 en-ext pack).
+        'FROM ($candidates) m '
+        'CROSS JOIN word_sense ws ON ws.stable_id = m.stable_id '
+        'CROSS JOIN lexeme l ON l.stable_id = ws.lexeme_id '
         'WHERE $where ORDER BY score, l.lemma LIMIT ?',
         vars);
 

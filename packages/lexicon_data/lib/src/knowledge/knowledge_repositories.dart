@@ -297,7 +297,19 @@ StableId? _idOrNull(QueryRow r, String col) {
 
 LanguageCode _lang(QueryRow r, String col) => LanguageCode(r.read<String>(col));
 
+/// Whether a database has any `media_link` row, read once per database.
+/// A Knowledge_Database is read-only once opened, and no release so far
+/// links media this way (media packs use `illustration`), so this saves one
+/// query per Lexeme and WordSense read: 86 of the 140 statements of the
+/// German lookup of "mit" on the 2026.12.18 packs.
+final _hasMediaLinks = Expando<Future<bool>>();
+
+Future<bool> _anyMediaLink(KnowledgeDatabase db) async =>
+    (await _query(db, 'SELECT 1 FROM media_link LIMIT 1', const []))
+        .isNotEmpty;
+
 Future<List<MediaAsset>> _media(KnowledgeDatabase db, StableId entity) async {
+  if (!await (_hasMediaLinks[db] ??= _anyMediaLink(db))) return const [];
   final rows = await _query(
       db,
       'SELECT a.id, a.media_type, a.license_id, a.attribution_text, '
