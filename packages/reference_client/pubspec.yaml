@@ -21,4 +21,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   glados: ^1.1.7
+flutter:
+  # Bundles the MaterialIcons font; without it icons draw as stray glyphs
+  # (found on the Android device check, release-readiness R6).
+  uses-material-design: true
 

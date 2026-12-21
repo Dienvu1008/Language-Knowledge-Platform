@@ -300,6 +300,15 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
 
   static bool _isUser(StableId id) => UserContentIds.isUserContent(id);
 
+  // Wiktionary IPA comes with its own delimiters (`/.../` phonemic,
+  // `[...]` phonetic); others get slashes.
+  static String _delimitedIpa(String ipa) {
+    final t = ipa.trim();
+    final delimited = (t.startsWith('/') && t.endsWith('/')) ||
+        (t.startsWith('[') && t.endsWith(']'));
+    return delimited && t.length > 1 ? t : '/$t/';
+  }
+
   bool get _hasUserDictionary =>
       widget.sdk.capability(SdkCapability.userDictionary) ==
       CapabilityStatus.available;
@@ -466,7 +475,9 @@ class _LexemeDetailScreenState extends State<LexemeDetailScreen> {
               key: const Key('audio-credit'),
               style: textTheme.bodySmall),
         for (final p in d.pronunciations)
-          Text('/${p.ipa}/${p.region == null ? '' : ' (${p.region})'}',
+          Text(
+              '${_delimitedIpa(p.ipa)}'
+              '${p.region == null ? '' : ' (${p.region})'}',
               key: Key('pronunciation-${p.id.value}')),
         _translations(d.lexemeTranslations, lx.id),
         _attributionText(d.attribution, key: const Key('lexeme-attribution')),
