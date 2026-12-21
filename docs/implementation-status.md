@@ -5,7 +5,7 @@ An item is reported complete only when this table cites test evidence for it: a 
 ## Verification basis
 
 - **Local full-suite run, 2026-12-05** (Windows 11, Dart 3.13.2): `dart test` in every package that has a `test/` directory, `flutter test` in `reference_client`, and `dart test test` at the repository root. All passed: ai_engine 15, import_pipeline 35, learning_engine 65, lexicon_core 49, lexicon_data 29, lexicon_interactive_text 54, lexicon_sdk 15, lexicon_search 51, reference_client 6, speech_engine 51, root layering check 3.
-- **GitHub CI, run #12, 2026-12-10** ([48458516910](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)) on commit `97f3824` ("spec: mark checkpoint 20 complete"): workflow `.github/workflows/ci.yml`, jobs `full-suite` and `phase-gate`, conclusion `success`. The job runs the layering check, `dart analyze --fatal-infos`, every package's tests, `flutter test` in `reference_client`, and the benchmark smoke run. `phase-gate` is not yet a required check in branch protection.
+- **GitHub CI, run #12, 2026-12-10** ([48458516910](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)) on commit `97f3824` ("spec: mark checkpoint 20 complete"): workflow `.github/workflows/ci.yml`, jobs `full-suite` and `phase-gate`, conclusion `success`. The job runs the layering check, `dart analyze --fatal-infos`, every package's tests, `flutter test` in `reference_client`, and the benchmark smoke run. Since 2026-12-21 a `build` job also builds the Reference_Client for linux, apk, windows, macos and ios, and `phase-gate` needs both jobs; ruleset 29765676 requires `phase-gate` on `main`.
 - **Architecture review gate (19.6, 19.7, 19.9)** was approved by the user in-session at task 3 (recorded as complete in `.kiro/specs/language-knowledge-platform/tasks.md`). There is no separate written approval artifact in the repository.
 - **Benchmarks** ran on one device (Windows 11 Pro, Intel 12 logical processors) against a 100,000-Lexeme generated fixture. Results are in `packages/lexicon_sdk/benchmark/results/search_lookup_100k.md` and `packages/import_pipeline/benchmark/results/import_100k.md`.
 - Paths below are relative to the repository root. `P/` abbreviates `packages/`.
@@ -207,7 +207,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 16.1, 16.3, 16.4 SDK interfaces, single entry point, capability query | complete | `P/lexicon_sdk/test/lexicon_sdk_test.dart` ("registered capabilities are available; unregistered are not") |
 | 16.2 no Drift types in public API | complete | `P/lexicon_sdk/test/public_api_test.dart`: the entry library exports no Drift or sqlite3 library, every package export other than `lexicon_core` has a `show` list without database, table, row or companion names, and `lexicon_core` has no Drift dependency |
 | 16.5, 16.6, 16.7 dependency direction, no cycles, no app dependency | complete | `test/check_layering_property_test.dart`, `tool/check_layering.dart` |
-| 16.8 automated check fails the build | partial | The check and its property test exist, and CI runs `dart run tool/check_layering.dart` as a step of `full-suite` (green in [run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)). A failing check fails the run, but `phase-gate` is not a required check in branch protection, so a merge is not blocked |
+| 16.8 automated check fails the build | complete | The check and its property test exist, and CI runs `dart run tool/check_layering.dart` as a step of `full-suite` (green in [run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910) and every run since). Repository ruleset 29765676 requires `phase-gate` on `main` (checked 2026-12-21 through `GET /repos/.../rules/branches/main`); the owner can bypass it for direct pushes, which GitHub reports on each push |
 | 16.9 no Flutter UI in core, search, lookup, learning | complete | `test/check_layering_property_test.dart` |
 | 16.10 public interface and semver documented | doc-only | `docs/sdk-design.md`, `docs/package-architecture.md` |
 
@@ -526,6 +526,32 @@ Trial of release 2026.12.18 (Windows, `C:\Users\Dienv\lkp-data\trial-2026.12.18.
   Encoding failures: 0. MP3s are mono, 22.05 kHz, 32 kbit/s; the user approved the quality by listening to samples after the first build.
 - **Audio spot check** (`lexicon_sdk/tool/audio_spot_check.dart`, 17 lookups): house, water, beautiful, nhà, nước, Haus, Straßenbahn, anrufen, 学习, 中国 and 你好 have clips with license and credit; `getAudioClips` p50 5.3 ms, p95 13.6 ms.
 
+### Release readiness (`.kiro/specs/release-readiness/`, ADR 0016)
+
+Tasks 1 to 8 are done; SDK 0.9.0. Commits from `b1f0c84` (task 1) to the 0.9.0 commit; CI runs #45 to #54 succeeded, with the five platform builds from #48.
+
+| Criteria | Status | Evidence |
+|---|---|---|
+| 1.1 share-alike ADR | doc-only | `docs/adr/0016-share-alike-distribution.md` |
+| 1.2 every pack lists its Data_Sources | complete | `P/lexicon_data/test/pack_source_test.dart` (RR1); the 16 packs of 2026.12.18 have `pack_source` (`docs/releases/2026.12.18-bundle.md`) |
+| 1.3 merged Data_Sources from the SDK | complete | `pack_source_test.dart` (RR1, merge without duplicates) |
+| 1.4 license texts and URLs | complete | `P/lexicon_sdk/lib/licenses.dart`; `P/reference_client/test/credits_screen_test.dart` |
+| 1.5 credits screen from the SDK only | complete | `credits_screen_test.dart` |
+| 1.6 licenses checked on the official sites | doc-only | `docs/data-sources-and-licensing.md`, checked 2026-12-21, confirmed by the user |
+| 2.1 builds and starts on the five platforms | partial | Builds: CI job `build` (linux, apk, windows, macos, ios) since [run #48](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/50742180114). Started on a device: Android only (Galaxy Note10+); Windows was built locally in task 1. iOS, macOS, Windows and Linux still need the device checklist |
+| 2.2 CI builds every platform | complete | `.github/workflows/ci.yml` job `build`; `phase-gate` needs it |
+| 2.3 no device voice: recordings play, other words say so | complete | `P/reference_client/test/linux_tts_sdk_test.dart`, `linux_tts_test.dart` |
+| 2.4 device checklist with results per device | partial | `docs/device-checklist.md`; results for Android only (steps 1 to 4, 6, 9) |
+| 3.1 Bundled_Packs opened in place, checked once per version | complete | `P/lexicon_data/test/bundled_packs_test.dart` (RR2), `P/lexicon_sdk/test/bundled_packs_test.dart`; desktop 28 s / 1.2 s, phone 45 s / 1.1 s |
+| 3.2 how to ship per platform | doc-only | `docs/shipping-packs.md`, `docs/releases/2026.12.18-bundle.md` |
+| 4.1 privacy document | doc-only | `docs/privacy.md` (checked against the code, the release APK permissions and the macOS entitlements) |
+| 5.1 `PackManager` with audio and media packs | complete | `P/lexicon_data/test/pack_manager_audio_media_test.dart` |
+| 5.2 widget tests for TTS, save, history | complete | `P/reference_client/test/client_actions_test.dart` |
+| 5.3 benchmark on a real device | complete | `BenchmarkScreen` (`BENCH=true`), `P/reference_client/test/device_benchmark_test.dart`; `P/reference_client/benchmark/results/device_sm-n975f_2026.12.18.md` |
+| 5.4 version, CHANGELOG, open gaps | complete | `P/lexicon_sdk/pubspec.yaml` 0.9.0, `P/lexicon_sdk/CHANGELOG.md` section 0.9.0, git tag `sdk-v0.9.0`; open gaps below |
+
+Found and fixed on the way: missing `uses-material-design` (icons drew as CJK glyphs in release builds), doubled IPA slashes, and the slow search with several packs (task 6.4, 6.5).
+
 ### Media: illustrations (`.kiro/specs/media/`, ADR 0015)
 
 Tasks 1 to 7 are done. Code in `594b339` ([CI run #43](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/50465472690) succeeded).
@@ -561,11 +587,14 @@ Sample check (task 1, 2026-12-19): the first rule (any rare keyword) was about h
 
 ## Open gaps
 
-1. CI runs on GitHub and passes ([run #12](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/48458516910)), but `phase-gate` is not yet a required check in branch protection (16.8).
-2. Dataset_Release 2026.12.08 is published; it has no audio, word relations or lexeme forms yet (4.12).
-3. No grammar package (15.3) and no real-device TTS test (9.1).
-4. Benchmarks cover one desktop and one phone (Galaxy Note10+) (5.12, 6.12, 18.9).
-5. German lookup misses the 50 ms p95 target on the phone by 2 ms (51.9 ms, 6.12): the separable particle "mit" takes 57 ms because each word of the clause is looked up as a verb candidate, one query per candidate and pack. Accepted by the user on 2026-12-21; if needed, one `IN (...)` query per pack would batch them (release-readiness task 6.5).
+Updated 2026-12-21 (release-readiness task 8, SDK 0.9.0).
+
+1. `phase-gate` is a required check on `main`, but the owner bypasses it for direct pushes (16.8); changes from others should come as pull requests.
+2. Only Dataset_Release 2026.12.08 is published as a GitHub release. The 16 packs of 2026.12.18 (with audio and pictures) are built and checked (`docs/releases/2026.12.18-bundle.md`) but not published; they ship inside the app (R4).
+3. Devices: only Android has been checked on a real device. iOS, macOS, Windows and Linux are built in CI but not yet run through `docs/device-checklist.md` (release-readiness 2.1, 2.4). On Android the device voice, save, history, credits and the vi, de and zh entries still need a manual check.
+4. No grammar package (15.3) and no automated test with a real OS voice (9.1).
+5. Benchmarks cover one desktop and one phone (Galaxy Note10+) (5.12, 6.12, 18.9).
+6. German lookup misses the 50 ms p95 target on the phone by 2 ms (51.9 ms, 6.12): the separable particle "mit" takes 57 ms because each word of the clause is looked up as a verb candidate, one query per candidate and pack. Accepted by the user on 2026-12-21; if needed, one `IN (...)` query per pack would batch them (release-readiness task 6.5).
 
 ## Notes
 

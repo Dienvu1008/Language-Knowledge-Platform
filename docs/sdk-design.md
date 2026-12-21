@@ -79,3 +79,6 @@ Rules:
 5. Internal packages are versioned in lockstep with the SDK in the mono-repo. Their direct use by apps is unsupported.
 6. Every release has a changelog entry listing breaking, added, deprecated and fixed items.
 7. Adding a TTS, ASR or AI provider adapter is a MINOR (or no) change to the SDK and never changes Lookup_Engine or Learning_Engine interfaces.
+8. Each version gets a git tag `sdk-vMAJOR.MINOR.PATCH` on the commit of its changelog entry.
+
+Current version: **0.9.0** (2026-12-21), for the first commercial app; it becomes 1.0.0 when that app is released (release-readiness R8). How the app depends on it (a checkout of the tag, a `git` dependency or published packages) is decided when the app's repository is set up; the workspace packages use `resolution: workspace` and path dependencies between them, which a `git` dependency must be tested with first.

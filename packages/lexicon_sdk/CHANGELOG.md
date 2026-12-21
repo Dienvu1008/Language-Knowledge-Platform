@@ -6,7 +6,28 @@ lockstep with the SDK.
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-21
+
+The first versioned SDK, for the first commercial app (release-readiness R8). It collects every
+change since the MVP; 1.0.0 follows at the app's release. The SDK and its internal packages are
+0.9.0 (lockstep); git tag `sdk-v0.9.0`.
+
+Data: opens Dataset_Releases and packs of format 1 to 7 (dictionary packs 5, audio packs 6,
+media packs 7); checked with the 16 packs of Dataset_Release 2026.12.18
+(`docs/releases/2026.12.18-bundle.md`).
+
 ### Fixed
+- Search with several packs (release-readiness task 6.4, 6.5), measured on a Galaxy Note10+
+  with the 2026.12.18 packs: search p95 en 429 → 57 ms, de 397 → 72 ms; "the" 759 → under
+  70 ms.
+  - The spelling-suggestion trigram query and the definition query keep the FTS matches
+    outermost (`CROSS JOIN`); SQLite had scanned every lexeme of the language. Same results.
+  - A definition search matching more than 5,000 senses of a pack takes its candidates
+    unranked (`KnowledgeSearchEngine.defaultDefinitionRankLimit`): ranking tens of thousands
+    of matches cost 85 to 200 ms, and they say little about the query. Headword matches still
+    come first.
+  - Lexeme and WordSense reads skip `media_link` when a pack has none (one query per record
+    before; empty in every 2026.12.18 pack): German lookup of "mit" 140 → 54 statements.
 - Search of a Chinese query no longer scans every lexeme and its forms for Traditional
   spellings: 28 s → 76 ms over the zh and en packs of 2026.12.16 (`学习`, any language).
 - `tool/pack_spot_check.dart --selection tiers.tsv` leaves Words outside the selection out of
