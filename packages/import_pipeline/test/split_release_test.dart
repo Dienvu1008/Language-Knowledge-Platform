@@ -44,7 +44,7 @@ void main() {
           'lemma = ? AND part_of_speech = ?',
           [lang, lemma, pos]).single.columnAt(0) as String;
     } finally {
-      db.dispose();
+      db.close();
     }
   }
 
@@ -86,7 +86,7 @@ void main() {
     expect(File('${tmp.path}/full/en-full_manifest.json').existsSync(), isTrue);
 
     final db = open(r.packs.first.file);
-    addTearDown(db.dispose);
+    addTearDown(db.close);
     expect(col(db, 'SELECT DISTINCT language_code FROM lexeme'), ['en']);
     expect(col(db, 'SELECT tier || depends_on FROM pack_info'), ['full[]']);
     // FTS rebuilt from the pack's own rows.
@@ -103,7 +103,7 @@ void main() {
         'WHERE e.stable_id = t.translation_example_id)');
     expect(soft, hasLength(3));
     final vi = open(r.packs.last.file);
-    addTearDown(vi.dispose);
+    addTearDown(vi.close);
     for (final id in soft) {
       expect(col(vi, "SELECT count(*) FROM example_sentence WHERE "
           "stable_id = '$id'"), ['1']);
@@ -133,13 +133,13 @@ void main() {
                 "WHERE sentence_text = 'I look up the word.'")
             .single;
       } finally {
-        db.dispose();
+        db.close();
       }
     }
 
     expect(sentenceRow(r.packs[0].file), sentenceRow(r.packs[1].file));
     final core = open(r.packs[0].file);
-    addTearDown(core.dispose);
+    addTearDown(core.close);
     expect(col(core, 'SELECT lemma FROM lexeme ORDER BY lemma'),
         ['I', 'house']);
   });
@@ -147,7 +147,7 @@ void main() {
   test('an empty tier writes no pack', () async {
     final db = open(release);
     final all = col(db, "SELECT stable_id FROM lexeme WHERE language_code = 'en'");
-    db.dispose();
+    db.close();
     final r = await split('empty', tiers: all.map((id) => '$id\tcore').join('\n'));
     expect([for (final p in r.packs) p.info.packId], ['en-core', 'vi-full']);
     expect(File('${tmp.path}/empty/knowledge_en-ext_2026.12.11.sqlite')
@@ -175,7 +175,7 @@ void main() {
     final db = sqlite.sqlite3.open(broken.path);
     db.execute("DELETE FROM source_record WHERE id = (SELECT source_record_id "
         "FROM lexeme WHERE lemma = 'house')");
-    db.dispose();
+    db.close();
     final err = StringBuffer();
     final code = await runSplitCli([
       '--release', broken.path, '--out', '${tmp.path}/broken_out',
@@ -193,7 +193,7 @@ void main() {
     final db = sqlite.sqlite3.open(extra.path);
     db.execute("INSERT INTO source_record VALUES ('zz_orphan', 'merged', "
         "'CC0-1.0', 'a', 'en', 0, 'd1', 'unverified', 'imported', '[]')");
-    db.dispose();
+    db.close();
     final r = await splitRelease(SplitConfig(
       release: extra,
       outputDirectory: Directory('${tmp.path}/orphan_out'),

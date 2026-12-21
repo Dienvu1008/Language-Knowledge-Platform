@@ -10,7 +10,7 @@ dependencies:
     path: ../lexicon_core
   lexicon_data:
     path: ../lexicon_data
-  drift: ^2.20.0
+  drift: ^2.36.0
   unorm_dart: ^0.3.4
 dev_dependencies:
   lints: ^5.0.0

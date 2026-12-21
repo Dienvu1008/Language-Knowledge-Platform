@@ -35,7 +35,7 @@ void main() {
           for (final s in ids) {
             db.execute('INSERT INTO word_sense VALUES (?)', [s]);
           }
-          db.dispose();
+          db.close();
           return f;
         }
 

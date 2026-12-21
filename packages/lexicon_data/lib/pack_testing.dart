@@ -130,7 +130,7 @@ Future<File> writeSampleRelease(File file) async {
     ]);
     db.execute('COMMIT');
   } finally {
-    db.dispose();
+    db.close();
   }
   return File('${file.path}.tiers.tsv')
     ..writeAsStringSync('${Sample.lookLexeme}\tcore\n');
@@ -197,7 +197,7 @@ Future<void> writeGermanSampleRelease(File file) async {
       db.execute(s);
     }
   } finally {
-    db.dispose();
+    db.close();
   }
 }
 
@@ -278,7 +278,7 @@ Future<void> writeChineseSampleRelease(File file,
     }
     db.execute('COMMIT');
   } finally {
-    db.dispose();
+    db.close();
   }
 }
 
@@ -364,7 +364,7 @@ Future<List<ChineseWord>> writeRandomChineseRelease(File file, int seed) async {
     }
     db.execute('COMMIT');
   } finally {
-    db.dispose();
+    db.close();
   }
   return [...byLemma.values];
 }
@@ -593,7 +593,7 @@ Future<RandomRelease> writeRandomRelease(File file, int seed,
     }
     db.execute('COMMIT');
   } finally {
-    db.dispose();
+    db.close();
   }
 
   File? tierFile;

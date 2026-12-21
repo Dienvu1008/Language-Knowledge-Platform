@@ -268,7 +268,7 @@ Map<String, int> _populate(
     for (final c in langCodes) {
       insLang.execute([c, c]);
     }
-    insLang.dispose();
+    insLang.close();
 
     final insSource = db.prepare(
         'INSERT OR IGNORE INTO source_record (id, source_name, license_id, '
@@ -292,7 +292,7 @@ Map<String, int> _populate(
         jsonEncode(_historyJson(p.updateHistory)),
       ]);
     }
-    insSource.dispose();
+    insSource.close();
 
     String lc(String? raw, String fallback) => canon(raw ?? fallback);
 
@@ -439,7 +439,7 @@ Map<String, int> _populate(
       insMeta,
       insAudio,
     ]) {
-      s.dispose();
+      s.close();
     }
 
     // Vocabulary selection: forms first, so corpus sentences link through
@@ -497,7 +497,7 @@ Map<String, int> _populate(
     db.execute('PRAGMA journal_mode = DELETE');
     db.execute('VACUUM');
   } finally {
-    db.dispose();
+    db.close();
   }
   return {for (final k in counts.keys.toList()..sort()) k: counts[k]!};
 }

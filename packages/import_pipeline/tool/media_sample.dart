@@ -212,7 +212,7 @@ Future<void> main(List<String> args) async {
       w.writeln('${m.lemma}\t${m.pos}\t${m.emoji}\t'
           '${kept[m.emoji]!.tts.join('/')}');
     }
-    db.dispose();
+    db.close();
   }
   File(out!).writeAsStringSync(w.toString());
   stdout.writeln('wrote $out');

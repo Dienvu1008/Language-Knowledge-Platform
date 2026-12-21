@@ -73,7 +73,7 @@ void _report(String path) {
     }
     stdout.writeln('(${sw.elapsed.inSeconds} s)');
   } finally {
-    db.dispose();
+    db.close();
   }
 }
 

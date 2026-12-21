@@ -1971,7 +1971,7 @@ class Translation extends Table with TableInfo<Translation, TranslationData> {
 
   @override
   List<String> get customConstraints => const [
-        'CHECK((sense_unknown = 0 AND word_sense_id IS NOT NULL)OR(sense_unknown = 1 AND word_sense_id IS NULL AND lexeme_id IS NOT NULL))'
+        'CHECK ((sense_unknown = 0 AND word_sense_id IS NOT NULL) OR (sense_unknown = 1 AND word_sense_id IS NULL AND lexeme_id IS NOT NULL))'
       ];
   @override
   bool get dontWriteConstraints => true;
@@ -3151,7 +3151,7 @@ class ExampleLink extends Table with TableInfo<ExampleLink, ExampleLinkData> {
   bool get withoutRowId => true;
   @override
   List<String> get customConstraints =>
-      const ['PRIMARY KEY(lexeme_id, example_id)'];
+      const ['PRIMARY KEY (lexeme_id, example_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -3370,7 +3370,7 @@ class ExampleTranslation extends Table
   bool get withoutRowId => true;
   @override
   List<String> get customConstraints =>
-      const ['PRIMARY KEY(example_id, translation_example_id)'];
+      const ['PRIMARY KEY (example_id, translation_example_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -3909,7 +3909,7 @@ class GrammarLink extends Table with TableInfo<GrammarLink, GrammarLinkData> {
 
   @override
   List<String> get customConstraints =>
-      const ['PRIMARY KEY(word_sense_id, grammar_rule_id)'];
+      const ['PRIMARY KEY (word_sense_id, grammar_rule_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -4444,7 +4444,7 @@ class MediaLink extends Table with TableInfo<MediaLink, MediaLinkData> {
 
   @override
   List<String> get customConstraints =>
-      const ['PRIMARY KEY(entity_stable_id, media_asset_id)'];
+      const ['PRIMARY KEY (entity_stable_id, media_asset_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -6540,8 +6540,7 @@ final class $LanguageReferences
   static MultiTypedResultKey<Lexeme, List<LexemeData>> _lexemeRefsTable(
           _$KnowledgeDatabase db) =>
       MultiTypedResultKey.fromTable(db.lexeme,
-          aliasName:
-              $_aliasNameGenerator(db.language.code, db.lexeme.languageCode));
+          aliasName: 'language__code__lexeme__language_code');
 
   $LexemeProcessedTableManager get lexemeRefs {
     final manager = $LexemeTableManager($_db, $_db.lexeme).filter(
@@ -6555,8 +6554,8 @@ final class $LanguageReferences
   static MultiTypedResultKey<WordSense, List<WordSenseData>>
       _wordSenseRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.wordSense,
-              aliasName: $_aliasNameGenerator(
-                  db.language.code, db.wordSense.definitionLanguageCode));
+              aliasName:
+                  'language__code__word_sense__definition_language_code');
 
   $WordSenseProcessedTableManager get wordSenseRefs {
     final manager = $WordSenseTableManager($_db, $_db.wordSense).filter((f) =>
@@ -6570,8 +6569,7 @@ final class $LanguageReferences
   static MultiTypedResultKey<Translation, List<TranslationData>>
       _translationRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.translation,
-              aliasName: $_aliasNameGenerator(
-                  db.language.code, db.translation.targetLanguageCode));
+              aliasName: 'language__code__translation__target_language_code');
 
   $TranslationProcessedTableManager get translationRefs {
     final manager = $TranslationTableManager($_db, $_db.translation).filter(
@@ -6586,8 +6584,7 @@ final class $LanguageReferences
   static MultiTypedResultKey<ExampleSentence, List<ExampleSentenceData>>
       _exampleSentenceRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.exampleSentence,
-              aliasName: $_aliasNameGenerator(
-                  db.language.code, db.exampleSentence.languageCode));
+              aliasName: 'language__code__example_sentence__language_code');
 
   $ExampleSentenceProcessedTableManager get exampleSentenceRefs {
     final manager = $ExampleSentenceTableManager($_db, $_db.exampleSentence)
@@ -6863,8 +6860,10 @@ class $LanguageTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $LanguageReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<Language, LanguageData>(table),
+                    $LanguageReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {lexemeRefs = false,
@@ -6883,53 +6882,49 @@ class $LanguageTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (lexemeRefs)
-                    await $_getPrefetchedData<LanguageData, Language,
-                            LexemeData>(
+                    await $_getPrefetchedDataByColumns<LanguageData, Language,
+                            LexemeData, Lexeme>(
                         currentTable: table,
                         referencedTable:
                             $LanguageReferences._lexemeRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LanguageReferences(db, table, p0).lexemeRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.languageCode == item.code),
+                        currentColumn: 'code',
+                        referencedColumn: 'language_code',
                         typedResults: items),
                   if (wordSenseRefs)
-                    await $_getPrefetchedData<LanguageData, Language,
-                            WordSenseData>(
+                    await $_getPrefetchedDataByColumns<LanguageData, Language,
+                            WordSenseData, WordSense>(
                         currentTable: table,
                         referencedTable:
                             $LanguageReferences._wordSenseRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LanguageReferences(db, table, p0).wordSenseRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems.where(
-                                (e) => e.definitionLanguageCode == item.code),
+                        currentColumn: 'code',
+                        referencedColumn: 'definition_language_code',
                         typedResults: items),
                   if (translationRefs)
-                    await $_getPrefetchedData<LanguageData, Language,
-                            TranslationData>(
+                    await $_getPrefetchedDataByColumns<LanguageData, Language,
+                            TranslationData, Translation>(
                         currentTable: table,
                         referencedTable:
                             $LanguageReferences._translationRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LanguageReferences(db, table, p0).translationRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems.where(
-                                (e) => e.targetLanguageCode == item.code),
+                        currentColumn: 'code',
+                        referencedColumn: 'target_language_code',
                         typedResults: items),
                   if (exampleSentenceRefs)
-                    await $_getPrefetchedData<LanguageData, Language,
-                            ExampleSentenceData>(
+                    await $_getPrefetchedDataByColumns<LanguageData, Language,
+                            ExampleSentenceData, ExampleSentence>(
                         currentTable: table,
                         referencedTable:
                             $LanguageReferences._exampleSentenceRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LanguageReferences(db, table, p0)
                                 .exampleSentenceRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.languageCode == item.code),
+                        currentColumn: 'code',
+                        referencedColumn: 'language_code',
                         typedResults: items)
                 ];
               },
@@ -6988,8 +6983,7 @@ final class $SourceRecordReferences extends BaseReferences<_$KnowledgeDatabase,
   static MultiTypedResultKey<Lexeme, List<LexemeData>> _lexemeRefsTable(
           _$KnowledgeDatabase db) =>
       MultiTypedResultKey.fromTable(db.lexeme,
-          aliasName: $_aliasNameGenerator(
-              db.sourceRecord.id, db.lexeme.sourceRecordId));
+          aliasName: 'source_record__id__lexeme__source_record_id');
 
   $LexemeProcessedTableManager get lexemeRefs {
     final manager = $LexemeTableManager($_db, $_db.lexeme).filter(
@@ -7003,8 +6997,7 @@ final class $SourceRecordReferences extends BaseReferences<_$KnowledgeDatabase,
   static MultiTypedResultKey<WordSense, List<WordSenseData>>
       _wordSenseRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.wordSense,
-              aliasName: $_aliasNameGenerator(
-                  db.sourceRecord.id, db.wordSense.sourceRecordId));
+              aliasName: 'source_record__id__word_sense__source_record_id');
 
   $WordSenseProcessedTableManager get wordSenseRefs {
     final manager = $WordSenseTableManager($_db, $_db.wordSense).filter(
@@ -7018,8 +7011,7 @@ final class $SourceRecordReferences extends BaseReferences<_$KnowledgeDatabase,
   static MultiTypedResultKey<Translation, List<TranslationData>>
       _translationRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.translation,
-              aliasName: $_aliasNameGenerator(
-                  db.sourceRecord.id, db.translation.sourceRecordId));
+              aliasName: 'source_record__id__translation__source_record_id');
 
   $TranslationProcessedTableManager get translationRefs {
     final manager = $TranslationTableManager($_db, $_db.translation).filter(
@@ -7033,8 +7025,7 @@ final class $SourceRecordReferences extends BaseReferences<_$KnowledgeDatabase,
   static MultiTypedResultKey<Pronunciation, List<PronunciationData>>
       _pronunciationRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.pronunciation,
-              aliasName: $_aliasNameGenerator(
-                  db.sourceRecord.id, db.pronunciation.sourceRecordId));
+              aliasName: 'source_record__id__pronunciation__source_record_id');
 
   $PronunciationProcessedTableManager get pronunciationRefs {
     final manager = $PronunciationTableManager($_db, $_db.pronunciation).filter(
@@ -7048,8 +7039,8 @@ final class $SourceRecordReferences extends BaseReferences<_$KnowledgeDatabase,
   static MultiTypedResultKey<ExampleSentence, List<ExampleSentenceData>>
       _exampleSentenceRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.exampleSentence,
-              aliasName: $_aliasNameGenerator(
-                  db.sourceRecord.id, db.exampleSentence.sourceRecordId));
+              aliasName:
+                  'source_record__id__example_sentence__source_record_id');
 
   $ExampleSentenceProcessedTableManager get exampleSentenceRefs {
     final manager = $ExampleSentenceTableManager($_db, $_db.exampleSentence)
@@ -7065,8 +7056,7 @@ final class $SourceRecordReferences extends BaseReferences<_$KnowledgeDatabase,
   static MultiTypedResultKey<WordRelation, List<WordRelationData>>
       _wordRelationRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.wordRelation,
-              aliasName: $_aliasNameGenerator(
-                  db.sourceRecord.id, db.wordRelation.sourceRecordId));
+              aliasName: 'source_record__id__word_relation__source_record_id');
 
   $WordRelationProcessedTableManager get wordRelationRefs {
     final manager = $WordRelationTableManager($_db, $_db.wordRelation).filter(
@@ -7542,8 +7532,10 @@ class $SourceRecordTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $SourceRecordReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<SourceRecord, SourceRecordData>(table),
+                    $SourceRecordReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {lexemeRefs = false,
@@ -7566,81 +7558,75 @@ class $SourceRecordTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (lexemeRefs)
-                    await $_getPrefetchedData<SourceRecordData, SourceRecord,
-                            LexemeData>(
+                    await $_getPrefetchedDataByColumns<SourceRecordData,
+                            SourceRecord, LexemeData, Lexeme>(
                         currentTable: table,
                         referencedTable:
                             $SourceRecordReferences._lexemeRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $SourceRecordReferences(db, table, p0).lexemeRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.sourceRecordId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'source_record_id',
                         typedResults: items),
                   if (wordSenseRefs)
-                    await $_getPrefetchedData<SourceRecordData, SourceRecord,
-                            WordSenseData>(
+                    await $_getPrefetchedDataByColumns<SourceRecordData,
+                            SourceRecord, WordSenseData, WordSense>(
                         currentTable: table,
                         referencedTable:
                             $SourceRecordReferences._wordSenseRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $SourceRecordReferences(db, table, p0)
                                 .wordSenseRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.sourceRecordId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'source_record_id',
                         typedResults: items),
                   if (translationRefs)
-                    await $_getPrefetchedData<SourceRecordData, SourceRecord,
-                            TranslationData>(
+                    await $_getPrefetchedDataByColumns<SourceRecordData,
+                            SourceRecord, TranslationData, Translation>(
                         currentTable: table,
                         referencedTable:
                             $SourceRecordReferences._translationRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $SourceRecordReferences(db, table, p0)
                                 .translationRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.sourceRecordId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'source_record_id',
                         typedResults: items),
                   if (pronunciationRefs)
-                    await $_getPrefetchedData<SourceRecordData, SourceRecord,
-                            PronunciationData>(
+                    await $_getPrefetchedDataByColumns<SourceRecordData,
+                            SourceRecord, PronunciationData, Pronunciation>(
                         currentTable: table,
                         referencedTable:
                             $SourceRecordReferences._pronunciationRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $SourceRecordReferences(db, table, p0)
                                 .pronunciationRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.sourceRecordId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'source_record_id',
                         typedResults: items),
                   if (exampleSentenceRefs)
-                    await $_getPrefetchedData<SourceRecordData, SourceRecord,
-                            ExampleSentenceData>(
+                    await $_getPrefetchedDataByColumns<SourceRecordData,
+                            SourceRecord, ExampleSentenceData, ExampleSentence>(
                         currentTable: table,
                         referencedTable: $SourceRecordReferences
                             ._exampleSentenceRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $SourceRecordReferences(db, table, p0)
                                 .exampleSentenceRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.sourceRecordId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'source_record_id',
                         typedResults: items),
                   if (wordRelationRefs)
-                    await $_getPrefetchedData<SourceRecordData, SourceRecord,
-                            WordRelationData>(
+                    await $_getPrefetchedDataByColumns<SourceRecordData,
+                            SourceRecord, WordRelationData, WordRelation>(
                         currentTable: table,
                         referencedTable:
                             $SourceRecordReferences._wordRelationRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $SourceRecordReferences(db, table, p0)
                                 .wordRelationRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.sourceRecordId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'source_record_id',
                         typedResults: items)
                 ];
               },
@@ -7691,8 +7677,7 @@ final class $LexemeReferences
   $LexemeReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static Language _languageCodeTable(_$KnowledgeDatabase db) =>
-      db.language.createAlias(
-          $_aliasNameGenerator(db.lexeme.languageCode, db.language.code));
+      db.language.createAlias('lexeme__language_code__language__code');
 
   $LanguageProcessedTableManager get languageCode {
     final $_column = $_itemColumn<String>('language_code')!;
@@ -7706,8 +7691,8 @@ final class $LexemeReferences
   }
 
   static SourceRecord _sourceRecordIdTable(_$KnowledgeDatabase db) =>
-      db.sourceRecord.createAlias(
-          $_aliasNameGenerator(db.lexeme.sourceRecordId, db.sourceRecord.id));
+      db.sourceRecord
+          .createAlias('lexeme__source_record_id__source_record__id');
 
   $SourceRecordProcessedTableManager get sourceRecordId {
     final $_column = $_itemColumn<String>('source_record_id')!;
@@ -7723,8 +7708,7 @@ final class $LexemeReferences
   static MultiTypedResultKey<LexemeForm, List<LexemeFormData>>
       _lexemeFormRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.lexemeForm,
-              aliasName: $_aliasNameGenerator(
-                  db.lexeme.stableId, db.lexemeForm.lexemeId));
+              aliasName: 'lexeme__stable_id__lexeme_form__lexeme_id');
 
   $LexemeFormProcessedTableManager get lexemeFormRefs {
     final manager = $LexemeFormTableManager($_db, $_db.lexemeForm).filter((f) =>
@@ -7738,8 +7722,7 @@ final class $LexemeReferences
   static MultiTypedResultKey<WordSense, List<WordSenseData>>
       _wordSenseRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.wordSense,
-              aliasName: $_aliasNameGenerator(
-                  db.lexeme.stableId, db.wordSense.lexemeId));
+              aliasName: 'lexeme__stable_id__word_sense__lexeme_id');
 
   $WordSenseProcessedTableManager get wordSenseRefs {
     final manager = $WordSenseTableManager($_db, $_db.wordSense).filter((f) =>
@@ -7753,8 +7736,7 @@ final class $LexemeReferences
   static MultiTypedResultKey<Translation, List<TranslationData>>
       _translationRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.translation,
-              aliasName: $_aliasNameGenerator(
-                  db.lexeme.stableId, db.translation.lexemeId));
+              aliasName: 'lexeme__stable_id__translation__lexeme_id');
 
   $TranslationProcessedTableManager get translationRefs {
     final manager = $TranslationTableManager($_db, $_db.translation).filter(
@@ -7769,8 +7751,7 @@ final class $LexemeReferences
   static MultiTypedResultKey<Pronunciation, List<PronunciationData>>
       _pronunciationRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.pronunciation,
-              aliasName: $_aliasNameGenerator(
-                  db.lexeme.stableId, db.pronunciation.lexemeId));
+              aliasName: 'lexeme__stable_id__pronunciation__lexeme_id');
 
   $PronunciationProcessedTableManager get pronunciationRefs {
     final manager = $PronunciationTableManager($_db, $_db.pronunciation).filter(
@@ -7785,8 +7766,7 @@ final class $LexemeReferences
   static MultiTypedResultKey<ExampleSentence, List<ExampleSentenceData>>
       _exampleSentenceRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.exampleSentence,
-              aliasName: $_aliasNameGenerator(
-                  db.lexeme.stableId, db.exampleSentence.lexemeId));
+              aliasName: 'lexeme__stable_id__example_sentence__lexeme_id');
 
   $ExampleSentenceProcessedTableManager get exampleSentenceRefs {
     final manager = $ExampleSentenceTableManager($_db, $_db.exampleSentence)
@@ -7802,8 +7782,7 @@ final class $LexemeReferences
   static MultiTypedResultKey<ExampleLink, List<ExampleLinkData>>
       _exampleLinkRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.exampleLink,
-              aliasName: $_aliasNameGenerator(
-                  db.lexeme.stableId, db.exampleLink.lexemeId));
+              aliasName: 'lexeme__stable_id__example_link__lexeme_id');
 
   $ExampleLinkProcessedTableManager get exampleLinkRefs {
     final manager = $ExampleLinkTableManager($_db, $_db.exampleLink).filter(
@@ -8319,7 +8298,10 @@ class $LexemeTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $LexemeReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<Lexeme, LexemeData>(table),
+                    $LexemeReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {languageCode = false,
@@ -8377,77 +8359,71 @@ class $LexemeTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (lexemeFormRefs)
-                    await $_getPrefetchedData<LexemeData, Lexeme,
-                            LexemeFormData>(
+                    await $_getPrefetchedDataByColumns<LexemeData, Lexeme,
+                            LexemeFormData, LexemeForm>(
                         currentTable: table,
                         referencedTable:
                             $LexemeReferences._lexemeFormRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LexemeReferences(db, table, p0).lexemeFormRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.lexemeId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'lexeme_id',
                         typedResults: items),
                   if (wordSenseRefs)
-                    await $_getPrefetchedData<LexemeData, Lexeme,
-                            WordSenseData>(
+                    await $_getPrefetchedDataByColumns<LexemeData, Lexeme,
+                            WordSenseData, WordSense>(
                         currentTable: table,
                         referencedTable:
                             $LexemeReferences._wordSenseRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LexemeReferences(db, table, p0).wordSenseRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.lexemeId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'lexeme_id',
                         typedResults: items),
                   if (translationRefs)
-                    await $_getPrefetchedData<LexemeData, Lexeme,
-                            TranslationData>(
+                    await $_getPrefetchedDataByColumns<LexemeData, Lexeme,
+                            TranslationData, Translation>(
                         currentTable: table,
                         referencedTable:
                             $LexemeReferences._translationRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LexemeReferences(db, table, p0).translationRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.lexemeId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'lexeme_id',
                         typedResults: items),
                   if (pronunciationRefs)
-                    await $_getPrefetchedData<LexemeData, Lexeme,
-                            PronunciationData>(
+                    await $_getPrefetchedDataByColumns<LexemeData, Lexeme,
+                            PronunciationData, Pronunciation>(
                         currentTable: table,
                         referencedTable:
                             $LexemeReferences._pronunciationRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LexemeReferences(db, table, p0).pronunciationRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.lexemeId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'lexeme_id',
                         typedResults: items),
                   if (exampleSentenceRefs)
-                    await $_getPrefetchedData<LexemeData, Lexeme,
-                            ExampleSentenceData>(
+                    await $_getPrefetchedDataByColumns<LexemeData, Lexeme,
+                            ExampleSentenceData, ExampleSentence>(
                         currentTable: table,
                         referencedTable:
                             $LexemeReferences._exampleSentenceRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LexemeReferences(db, table, p0)
                                 .exampleSentenceRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.lexemeId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'lexeme_id',
                         typedResults: items),
                   if (exampleLinkRefs)
-                    await $_getPrefetchedData<LexemeData, Lexeme,
-                            ExampleLinkData>(
+                    await $_getPrefetchedDataByColumns<LexemeData, Lexeme,
+                            ExampleLinkData, ExampleLink>(
                         currentTable: table,
                         referencedTable:
                             $LexemeReferences._exampleLinkRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LexemeReferences(db, table, p0).exampleLinkRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.lexemeId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'lexeme_id',
                         typedResults: items)
                 ];
               },
@@ -8495,8 +8471,8 @@ final class $LexemeFormReferences
     extends BaseReferences<_$KnowledgeDatabase, LexemeForm, LexemeFormData> {
   $LexemeFormReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) => db.lexeme.createAlias(
-      $_aliasNameGenerator(db.lexemeForm.lexemeId, db.lexeme.stableId));
+  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) =>
+      db.lexeme.createAlias('lexeme_form__lexeme_id__lexeme__stable_id');
 
   $LexemeProcessedTableManager get lexemeId {
     final $_column = $_itemColumn<String>('lexeme_id')!;
@@ -8512,8 +8488,8 @@ final class $LexemeFormReferences
   static MultiTypedResultKey<Pronunciation, List<PronunciationData>>
       _pronunciationRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.pronunciation,
-              aliasName: $_aliasNameGenerator(
-                  db.lexemeForm.stableId, db.pronunciation.lexemeFormId));
+              aliasName:
+                  'lexeme_form__stable_id__pronunciation__lexeme_form_id');
 
   $PronunciationProcessedTableManager get pronunciationRefs {
     final manager = $PronunciationTableManager($_db, $_db.pronunciation).filter(
@@ -8736,8 +8712,10 @@ class $LexemeFormTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $LexemeFormReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<LexemeForm, LexemeFormData>(table),
+                    $LexemeFormReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {lexemeId = false, pronunciationRefs = false}) {
@@ -8774,17 +8752,16 @@ class $LexemeFormTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (pronunciationRefs)
-                    await $_getPrefetchedData<LexemeFormData, LexemeForm,
-                            PronunciationData>(
+                    await $_getPrefetchedDataByColumns<LexemeFormData,
+                            LexemeForm, PronunciationData, Pronunciation>(
                         currentTable: table,
                         referencedTable:
                             $LexemeFormReferences._pronunciationRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $LexemeFormReferences(db, table, p0)
                                 .pronunciationRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.lexemeFormId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'lexeme_form_id',
                         typedResults: items)
                 ];
               },
@@ -8828,8 +8805,8 @@ final class $WordSenseReferences
     extends BaseReferences<_$KnowledgeDatabase, WordSense, WordSenseData> {
   $WordSenseReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) => db.lexeme.createAlias(
-      $_aliasNameGenerator(db.wordSense.lexemeId, db.lexeme.stableId));
+  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) =>
+      db.lexeme.createAlias('word_sense__lexeme_id__lexeme__stable_id');
 
   $LexemeProcessedTableManager get lexemeId {
     final $_column = $_itemColumn<String>('lexeme_id')!;
@@ -8843,8 +8820,8 @@ final class $WordSenseReferences
   }
 
   static Language _definitionLanguageCodeTable(_$KnowledgeDatabase db) =>
-      db.language.createAlias($_aliasNameGenerator(
-          db.wordSense.definitionLanguageCode, db.language.code));
+      db.language
+          .createAlias('word_sense__definition_language_code__language__code');
 
   $LanguageProcessedTableManager get definitionLanguageCode {
     final $_column = $_itemColumn<String>('definition_language_code')!;
@@ -8859,8 +8836,8 @@ final class $WordSenseReferences
   }
 
   static SourceRecord _sourceRecordIdTable(_$KnowledgeDatabase db) =>
-      db.sourceRecord.createAlias($_aliasNameGenerator(
-          db.wordSense.sourceRecordId, db.sourceRecord.id));
+      db.sourceRecord
+          .createAlias('word_sense__source_record_id__source_record__id');
 
   $SourceRecordProcessedTableManager get sourceRecordId {
     final $_column = $_itemColumn<String>('source_record_id')!;
@@ -8876,8 +8853,7 @@ final class $WordSenseReferences
   static MultiTypedResultKey<Translation, List<TranslationData>>
       _translationRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.translation,
-              aliasName: $_aliasNameGenerator(
-                  db.wordSense.stableId, db.translation.wordSenseId));
+              aliasName: 'word_sense__stable_id__translation__word_sense_id');
 
   $TranslationProcessedTableManager get translationRefs {
     final manager = $TranslationTableManager($_db, $_db.translation).filter(
@@ -8892,8 +8868,8 @@ final class $WordSenseReferences
   static MultiTypedResultKey<ExampleSentence, List<ExampleSentenceData>>
       _exampleSentenceRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.exampleSentence,
-              aliasName: $_aliasNameGenerator(
-                  db.wordSense.stableId, db.exampleSentence.wordSenseId));
+              aliasName:
+                  'word_sense__stable_id__example_sentence__word_sense_id');
 
   $ExampleSentenceProcessedTableManager get exampleSentenceRefs {
     final manager = $ExampleSentenceTableManager($_db, $_db.exampleSentence)
@@ -8909,8 +8885,7 @@ final class $WordSenseReferences
   static MultiTypedResultKey<GrammarLink, List<GrammarLinkData>>
       _grammarLinkRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.grammarLink,
-              aliasName: $_aliasNameGenerator(
-                  db.wordSense.stableId, db.grammarLink.wordSenseId));
+              aliasName: 'word_sense__stable_id__grammar_link__word_sense_id');
 
   $GrammarLinkProcessedTableManager get grammarLinkRefs {
     final manager = $GrammarLinkTableManager($_db, $_db.grammarLink).filter(
@@ -9353,8 +9328,10 @@ class $WordSenseTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $WordSenseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<WordSense, WordSenseData>(table),
+                    $WordSenseReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {lexemeId = false,
@@ -9419,41 +9396,38 @@ class $WordSenseTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (translationRefs)
-                    await $_getPrefetchedData<WordSenseData, WordSense,
-                            TranslationData>(
+                    await $_getPrefetchedDataByColumns<WordSenseData, WordSense,
+                            TranslationData, Translation>(
                         currentTable: table,
                         referencedTable:
                             $WordSenseReferences._translationRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $WordSenseReferences(db, table, p0).translationRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.wordSenseId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'word_sense_id',
                         typedResults: items),
                   if (exampleSentenceRefs)
-                    await $_getPrefetchedData<WordSenseData, WordSense,
-                            ExampleSentenceData>(
+                    await $_getPrefetchedDataByColumns<WordSenseData, WordSense,
+                            ExampleSentenceData, ExampleSentence>(
                         currentTable: table,
                         referencedTable:
                             $WordSenseReferences._exampleSentenceRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $WordSenseReferences(db, table, p0)
                                 .exampleSentenceRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.wordSenseId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'word_sense_id',
                         typedResults: items),
                   if (grammarLinkRefs)
-                    await $_getPrefetchedData<WordSenseData, WordSense,
-                            GrammarLinkData>(
+                    await $_getPrefetchedDataByColumns<WordSenseData, WordSense,
+                            GrammarLinkData, GrammarLink>(
                         currentTable: table,
                         referencedTable:
                             $WordSenseReferences._grammarLinkRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $WordSenseReferences(db, table, p0).grammarLinkRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.wordSenseId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'word_sense_id',
                         typedResults: items)
                 ];
               },
@@ -9507,9 +9481,8 @@ final class $TranslationReferences
     extends BaseReferences<_$KnowledgeDatabase, Translation, TranslationData> {
   $TranslationReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static WordSense _wordSenseIdTable(_$KnowledgeDatabase db) =>
-      db.wordSense.createAlias($_aliasNameGenerator(
-          db.translation.wordSenseId, db.wordSense.stableId));
+  static WordSense _wordSenseIdTable(_$KnowledgeDatabase db) => db.wordSense
+      .createAlias('translation__word_sense_id__word_sense__stable_id');
 
   $WordSenseProcessedTableManager? get wordSenseId {
     final $_column = $_itemColumn<String>('word_sense_id');
@@ -9522,8 +9495,8 @@ final class $TranslationReferences
         manager.$state.copyWith(prefetchedData: [item]));
   }
 
-  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) => db.lexeme.createAlias(
-      $_aliasNameGenerator(db.translation.lexemeId, db.lexeme.stableId));
+  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) =>
+      db.lexeme.createAlias('translation__lexeme_id__lexeme__stable_id');
 
   $LexemeProcessedTableManager? get lexemeId {
     final $_column = $_itemColumn<String>('lexeme_id');
@@ -9537,8 +9510,8 @@ final class $TranslationReferences
   }
 
   static Language _targetLanguageCodeTable(_$KnowledgeDatabase db) =>
-      db.language.createAlias($_aliasNameGenerator(
-          db.translation.targetLanguageCode, db.language.code));
+      db.language
+          .createAlias('translation__target_language_code__language__code');
 
   $LanguageProcessedTableManager get targetLanguageCode {
     final $_column = $_itemColumn<String>('target_language_code')!;
@@ -9552,8 +9525,8 @@ final class $TranslationReferences
   }
 
   static SourceRecord _sourceRecordIdTable(_$KnowledgeDatabase db) =>
-      db.sourceRecord.createAlias($_aliasNameGenerator(
-          db.translation.sourceRecordId, db.sourceRecord.id));
+      db.sourceRecord
+          .createAlias('translation__source_record_id__source_record__id');
 
   $SourceRecordProcessedTableManager get sourceRecordId {
     final $_column = $_itemColumn<String>('source_record_id')!;
@@ -9947,8 +9920,10 @@ class $TranslationTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $TranslationReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<Translation, TranslationData>(table),
+                    $TranslationReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {wordSenseId = false,
@@ -10063,8 +10038,8 @@ final class $PronunciationReferences extends BaseReferences<_$KnowledgeDatabase,
     Pronunciation, PronunciationData> {
   $PronunciationReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) => db.lexeme.createAlias(
-      $_aliasNameGenerator(db.pronunciation.lexemeId, db.lexeme.stableId));
+  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) =>
+      db.lexeme.createAlias('pronunciation__lexeme_id__lexeme__stable_id');
 
   $LexemeProcessedTableManager? get lexemeId {
     final $_column = $_itemColumn<String>('lexeme_id');
@@ -10077,9 +10052,8 @@ final class $PronunciationReferences extends BaseReferences<_$KnowledgeDatabase,
         manager.$state.copyWith(prefetchedData: [item]));
   }
 
-  static LexemeForm _lexemeFormIdTable(_$KnowledgeDatabase db) =>
-      db.lexemeForm.createAlias($_aliasNameGenerator(
-          db.pronunciation.lexemeFormId, db.lexemeForm.stableId));
+  static LexemeForm _lexemeFormIdTable(_$KnowledgeDatabase db) => db.lexemeForm
+      .createAlias('pronunciation__lexeme_form_id__lexeme_form__stable_id');
 
   $LexemeFormProcessedTableManager? get lexemeFormId {
     final $_column = $_itemColumn<String>('lexeme_form_id');
@@ -10093,8 +10067,8 @@ final class $PronunciationReferences extends BaseReferences<_$KnowledgeDatabase,
   }
 
   static SourceRecord _sourceRecordIdTable(_$KnowledgeDatabase db) =>
-      db.sourceRecord.createAlias($_aliasNameGenerator(
-          db.pronunciation.sourceRecordId, db.sourceRecord.id));
+      db.sourceRecord
+          .createAlias('pronunciation__source_record_id__source_record__id');
 
   $SourceRecordProcessedTableManager get sourceRecordId {
     final $_column = $_itemColumn<String>('source_record_id')!;
@@ -10419,8 +10393,10 @@ class $PronunciationTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $PronunciationReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<Pronunciation, PronunciationData>(table),
+                    $PronunciationReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {lexemeId = false,
@@ -10522,9 +10498,8 @@ final class $ExampleSentenceReferences extends BaseReferences<
     _$KnowledgeDatabase, ExampleSentence, ExampleSentenceData> {
   $ExampleSentenceReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static WordSense _wordSenseIdTable(_$KnowledgeDatabase db) =>
-      db.wordSense.createAlias($_aliasNameGenerator(
-          db.exampleSentence.wordSenseId, db.wordSense.stableId));
+  static WordSense _wordSenseIdTable(_$KnowledgeDatabase db) => db.wordSense
+      .createAlias('example_sentence__word_sense_id__word_sense__stable_id');
 
   $WordSenseProcessedTableManager? get wordSenseId {
     final $_column = $_itemColumn<String>('word_sense_id');
@@ -10537,8 +10512,8 @@ final class $ExampleSentenceReferences extends BaseReferences<
         manager.$state.copyWith(prefetchedData: [item]));
   }
 
-  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) => db.lexeme.createAlias(
-      $_aliasNameGenerator(db.exampleSentence.lexemeId, db.lexeme.stableId));
+  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) =>
+      db.lexeme.createAlias('example_sentence__lexeme_id__lexeme__stable_id');
 
   $LexemeProcessedTableManager? get lexemeId {
     final $_column = $_itemColumn<String>('lexeme_id');
@@ -10551,9 +10526,8 @@ final class $ExampleSentenceReferences extends BaseReferences<
         manager.$state.copyWith(prefetchedData: [item]));
   }
 
-  static Language _languageCodeTable(_$KnowledgeDatabase db) =>
-      db.language.createAlias($_aliasNameGenerator(
-          db.exampleSentence.languageCode, db.language.code));
+  static Language _languageCodeTable(_$KnowledgeDatabase db) => db.language
+      .createAlias('example_sentence__language_code__language__code');
 
   $LanguageProcessedTableManager get languageCode {
     final $_column = $_itemColumn<String>('language_code')!;
@@ -10567,8 +10541,8 @@ final class $ExampleSentenceReferences extends BaseReferences<
   }
 
   static SourceRecord _sourceRecordIdTable(_$KnowledgeDatabase db) =>
-      db.sourceRecord.createAlias($_aliasNameGenerator(
-          db.exampleSentence.sourceRecordId, db.sourceRecord.id));
+      db.sourceRecord
+          .createAlias('example_sentence__source_record_id__source_record__id');
 
   $SourceRecordProcessedTableManager get sourceRecordId {
     final $_column = $_itemColumn<String>('source_record_id')!;
@@ -10584,8 +10558,8 @@ final class $ExampleSentenceReferences extends BaseReferences<
   static MultiTypedResultKey<ExampleLink, List<ExampleLinkData>>
       _exampleLinkRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.exampleLink,
-              aliasName: $_aliasNameGenerator(
-                  db.exampleSentence.stableId, db.exampleLink.exampleId));
+              aliasName:
+                  'example_sentence__stable_id__example_link__example_id');
 
   $ExampleLinkProcessedTableManager get exampleLinkRefs {
     final manager = $ExampleLinkTableManager($_db, $_db.exampleLink).filter(
@@ -10994,7 +10968,7 @@ class $ExampleSentenceTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<ExampleSentence, ExampleSentenceData>(table),
                     $ExampleSentenceReferences(db, table, e)
                   ))
               .toList(),
@@ -11067,17 +11041,16 @@ class $ExampleSentenceTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (exampleLinkRefs)
-                    await $_getPrefetchedData<ExampleSentenceData,
-                            ExampleSentence, ExampleLinkData>(
+                    await $_getPrefetchedDataByColumns<ExampleSentenceData,
+                            ExampleSentence, ExampleLinkData, ExampleLink>(
                         currentTable: table,
                         referencedTable: $ExampleSentenceReferences
                             ._exampleLinkRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $ExampleSentenceReferences(db, table, p0)
                                 .exampleLinkRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.exampleId == item.stableId),
+                        currentColumn: 'stable_id',
+                        referencedColumn: 'example_id',
                         typedResults: items)
                 ];
               },
@@ -11119,8 +11092,8 @@ final class $ExampleLinkReferences
   $ExampleLinkReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static ExampleSentence _exampleIdTable(_$KnowledgeDatabase db) =>
-      db.exampleSentence.createAlias($_aliasNameGenerator(
-          db.exampleLink.exampleId, db.exampleSentence.stableId));
+      db.exampleSentence
+          .createAlias('example_link__example_id__example_sentence__stable_id');
 
   $ExampleSentenceProcessedTableManager get exampleId {
     final $_column = $_itemColumn<String>('example_id')!;
@@ -11133,8 +11106,8 @@ final class $ExampleLinkReferences
         manager.$state.copyWith(prefetchedData: [item]));
   }
 
-  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) => db.lexeme.createAlias(
-      $_aliasNameGenerator(db.exampleLink.lexemeId, db.lexeme.stableId));
+  static Lexeme _lexemeIdTable(_$KnowledgeDatabase db) =>
+      db.lexeme.createAlias('example_link__lexeme_id__lexeme__stable_id');
 
   $LexemeProcessedTableManager get lexemeId {
     final $_column = $_itemColumn<String>('lexeme_id')!;
@@ -11350,8 +11323,10 @@ class $ExampleLinkTableManager extends RootTableManager<
             rank: rank,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $ExampleLinkReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<ExampleLink, ExampleLinkData>(table),
+                    $ExampleLinkReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({exampleId = false, lexemeId = false}) {
             return PrefetchHooks(
@@ -11427,8 +11402,8 @@ final class $ExampleTranslationReferences extends BaseReferences<
   $ExampleTranslationReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static ExampleSentence _exampleIdTable(_$KnowledgeDatabase db) =>
-      db.exampleSentence.createAlias($_aliasNameGenerator(
-          db.exampleTranslation.exampleId, db.exampleSentence.stableId));
+      db.exampleSentence.createAlias(
+          'example_translation__example_id__example_sentence__stable_id');
 
   $ExampleSentenceProcessedTableManager get exampleId {
     final $_column = $_itemColumn<String>('example_id')!;
@@ -11442,9 +11417,8 @@ final class $ExampleTranslationReferences extends BaseReferences<
   }
 
   static ExampleSentence _translationExampleIdTable(_$KnowledgeDatabase db) =>
-      db.exampleSentence.createAlias($_aliasNameGenerator(
-          db.exampleTranslation.translationExampleId,
-          db.exampleSentence.stableId));
+      db.exampleSentence.createAlias(
+          'example_translation__translation_example_id__example_sentence__stable_id');
 
   $ExampleSentenceProcessedTableManager get translationExampleId {
     final $_column = $_itemColumn<String>('translation_example_id')!;
@@ -11650,7 +11624,8 @@ class $ExampleTranslationTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<ExampleTranslation, ExampleTranslationData>(
+                        table),
                     $ExampleTranslationReferences(db, table, e)
                   ))
               .toList(),
@@ -11739,8 +11714,7 @@ final class $WordRelationReferences extends BaseReferences<_$KnowledgeDatabase,
   $WordRelationReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static Lexeme _fromLexemeIdTable(_$KnowledgeDatabase db) =>
-      db.lexeme.createAlias($_aliasNameGenerator(
-          db.wordRelation.fromLexemeId, db.lexeme.stableId));
+      db.lexeme.createAlias('word_relation__from_lexeme_id__lexeme__stable_id');
 
   $LexemeProcessedTableManager get fromLexemeId {
     final $_column = $_itemColumn<String>('from_lexeme_id')!;
@@ -11754,8 +11728,7 @@ final class $WordRelationReferences extends BaseReferences<_$KnowledgeDatabase,
   }
 
   static Lexeme _toLexemeIdTable(_$KnowledgeDatabase db) =>
-      db.lexeme.createAlias(
-          $_aliasNameGenerator(db.wordRelation.toLexemeId, db.lexeme.stableId));
+      db.lexeme.createAlias('word_relation__to_lexeme_id__lexeme__stable_id');
 
   $LexemeProcessedTableManager get toLexemeId {
     final $_column = $_itemColumn<String>('to_lexeme_id')!;
@@ -11769,8 +11742,8 @@ final class $WordRelationReferences extends BaseReferences<_$KnowledgeDatabase,
   }
 
   static SourceRecord _sourceRecordIdTable(_$KnowledgeDatabase db) =>
-      db.sourceRecord.createAlias($_aliasNameGenerator(
-          db.wordRelation.sourceRecordId, db.sourceRecord.id));
+      db.sourceRecord
+          .createAlias('word_relation__source_record_id__source_record__id');
 
   $SourceRecordProcessedTableManager get sourceRecordId {
     final $_column = $_itemColumn<String>('source_record_id')!;
@@ -12069,8 +12042,10 @@ class $WordRelationTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $WordRelationReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<WordRelation, WordRelationData>(table),
+                    $WordRelationReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {fromLexemeId = false,
@@ -12161,9 +12136,8 @@ final class $GrammarLinkReferences
     extends BaseReferences<_$KnowledgeDatabase, GrammarLink, GrammarLinkData> {
   $GrammarLinkReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static WordSense _wordSenseIdTable(_$KnowledgeDatabase db) =>
-      db.wordSense.createAlias($_aliasNameGenerator(
-          db.grammarLink.wordSenseId, db.wordSense.stableId));
+  static WordSense _wordSenseIdTable(_$KnowledgeDatabase db) => db.wordSense
+      .createAlias('grammar_link__word_sense_id__word_sense__stable_id');
 
   $WordSenseProcessedTableManager get wordSenseId {
     final $_column = $_itemColumn<String>('word_sense_id')!;
@@ -12320,8 +12294,10 @@ class $GrammarLinkTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $GrammarLinkReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<GrammarLink, GrammarLinkData>(table),
+                    $GrammarLinkReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({wordSenseId = false}) {
             return PrefetchHooks(
@@ -12397,8 +12373,7 @@ final class $MediaAssetReferences
   static MultiTypedResultKey<MediaLink, List<MediaLinkData>>
       _mediaLinkRefsTable(_$KnowledgeDatabase db) =>
           MultiTypedResultKey.fromTable(db.mediaLink,
-              aliasName: $_aliasNameGenerator(
-                  db.mediaAsset.id, db.mediaLink.mediaAssetId));
+              aliasName: 'media_asset__id__media_link__media_asset_id');
 
   $MediaLinkProcessedTableManager get mediaLinkRefs {
     final manager = $MediaLinkTableManager($_db, $_db.mediaLink).filter(
@@ -12586,8 +12561,10 @@ class $MediaAssetTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $MediaAssetReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<MediaAsset, MediaAssetData>(table),
+                    $MediaAssetReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({mediaLinkRefs = false}) {
             return PrefetchHooks(
@@ -12597,16 +12574,15 @@ class $MediaAssetTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (mediaLinkRefs)
-                    await $_getPrefetchedData<MediaAssetData, MediaAsset,
-                            MediaLinkData>(
+                    await $_getPrefetchedDataByColumns<MediaAssetData,
+                            MediaAsset, MediaLinkData, MediaLink>(
                         currentTable: table,
                         referencedTable:
                             $MediaAssetReferences._mediaLinkRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $MediaAssetReferences(db, table, p0).mediaLinkRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.mediaAssetId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'media_asset_id',
                         typedResults: items)
                 ];
               },
@@ -12643,8 +12619,7 @@ final class $MediaLinkReferences
   $MediaLinkReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MediaAsset _mediaAssetIdTable(_$KnowledgeDatabase db) =>
-      db.mediaAsset.createAlias(
-          $_aliasNameGenerator(db.mediaLink.mediaAssetId, db.mediaAsset.id));
+      db.mediaAsset.createAlias('media_link__media_asset_id__media_asset__id');
 
   $MediaAssetProcessedTableManager get mediaAssetId {
     final $_column = $_itemColumn<String>('media_asset_id')!;
@@ -12802,8 +12777,10 @@ class $MediaLinkTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $MediaLinkReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<MediaLink, MediaLinkData>(table),
+                    $MediaLinkReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({mediaAssetId = false}) {
             return PrefetchHooks(
@@ -12877,8 +12854,8 @@ final class $DatasetReleaseReferences extends BaseReferences<
   static MultiTypedResultKey<IdRemap, List<IdRemapData>> _idRemapRefsTable(
           _$KnowledgeDatabase db) =>
       MultiTypedResultKey.fromTable(db.idRemap,
-          aliasName: $_aliasNameGenerator(
-              db.datasetRelease.version, db.idRemap.datasetReleaseVersion));
+          aliasName:
+              'dataset_release__version__id_remap__dataset_release_version');
 
   $IdRemapProcessedTableManager get idRemapRefs {
     final manager = $IdRemapTableManager($_db, $_db.idRemap).filter((f) => f
@@ -13037,8 +13014,10 @@ class $DatasetReleaseTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $DatasetReleaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<DatasetRelease, DatasetReleaseData>(table),
+                    $DatasetReleaseReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({idRemapRefs = false}) {
             return PrefetchHooks(
@@ -13048,17 +13027,16 @@ class $DatasetReleaseTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (idRemapRefs)
-                    await $_getPrefetchedData<DatasetReleaseData,
-                            DatasetRelease, IdRemapData>(
+                    await $_getPrefetchedDataByColumns<DatasetReleaseData,
+                            DatasetRelease, IdRemapData, IdRemap>(
                         currentTable: table,
                         referencedTable:
                             $DatasetReleaseReferences._idRemapRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $DatasetReleaseReferences(db, table, p0)
                                 .idRemapRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems.where(
-                                (e) => e.datasetReleaseVersion == item.version),
+                        currentColumn: 'version',
+                        referencedColumn: 'dataset_release_version',
                         typedResults: items)
                 ];
               },
@@ -13097,8 +13075,8 @@ final class $IdRemapReferences
   $IdRemapReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static DatasetRelease _datasetReleaseVersionTable(_$KnowledgeDatabase db) =>
-      db.datasetRelease.createAlias($_aliasNameGenerator(
-          db.idRemap.datasetReleaseVersion, db.datasetRelease.version));
+      db.datasetRelease.createAlias(
+          'id_remap__dataset_release_version__dataset_release__version');
 
   $DatasetReleaseProcessedTableManager get datasetReleaseVersion {
     final $_column = $_itemColumn<String>('dataset_release_version')!;
@@ -13266,8 +13244,10 @@ class $IdRemapTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map(
-                  (e) => (e.readTable(table), $IdRemapReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<IdRemap, IdRemapData>(table),
+                    $IdRemapReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({datasetReleaseVersion = false}) {
             return PrefetchHooks(
@@ -13499,7 +13479,11 @@ class $PackInfoTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<PackInfo, PackInfoData>(table),
+                    BaseReferences<_$KnowledgeDatabase, PackInfo, PackInfoData>(
+                        db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -13634,7 +13618,11 @@ class $LexemeFtsTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<LexemeFts, LexemeFt>(table),
+                    BaseReferences<_$KnowledgeDatabase, LexemeFts, LexemeFt>(
+                        db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -13774,7 +13762,11 @@ class $TranslationFtsTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<TranslationFts, TranslationFt>(table),
+                    BaseReferences<_$KnowledgeDatabase, TranslationFts,
+                        TranslationFt>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -13902,7 +13894,11 @@ class $DefinitionFtsTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<DefinitionFts, DefinitionFt>(table),
+                    BaseReferences<_$KnowledgeDatabase, DefinitionFts,
+                        DefinitionFt>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -14028,7 +14024,11 @@ class $LemmaTrigramTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<LemmaTrigram, LemmaTrigramData>(table),
+                    BaseReferences<_$KnowledgeDatabase, LemmaTrigram,
+                        LemmaTrigramData>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));

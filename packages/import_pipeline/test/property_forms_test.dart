@@ -125,7 +125,7 @@ void main() {
               reason: '$word -> $target');
         }
       } finally {
-        db.dispose();
+        db.close();
         await repos.close();
       }
     } finally {

@@ -125,7 +125,7 @@ Future<List<MediaPackReport>> buildMediaPacks({
           ),
       ];
     } finally {
-      db.dispose();
+      db.close();
     }
     report.coreLexemes = lexemes.length;
     report.nouns = lexemes.where((l) => l.partOfSpeech == 'noun').length;

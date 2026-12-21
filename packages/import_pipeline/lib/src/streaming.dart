@@ -518,7 +518,7 @@ final class StreamingPublisher {
       {void Function(ValidationReportEntry)? onDuplicate}) async {
     final staging = _db!;
     for (final s in _stmts.values) {
-      s.dispose();
+      s.close();
     }
     _stmts.clear();
 
@@ -537,7 +537,7 @@ final class StreamingPublisher {
                 '"${row.columnAt(2)}" for ${row.columnAt(1)}'));
       }
     } finally {
-      dupStmt.dispose();
+      dupStmt.close();
     }
 
     // idRemap checks (Requirement 3.10), in one scan.
@@ -581,10 +581,10 @@ final class StreamingPublisher {
         previousId = id;
       }
     } finally {
-      digestStmt.dispose();
+      digestStmt.close();
     }
     digestIn.close();
-    staging.dispose();
+    staging.close();
     _db = null;
     final stagingPath = _staging!.path;
 
@@ -627,7 +627,7 @@ final class StreamingPublisher {
       for (final c in langCodes) {
         insLang.execute([c, c]);
       }
-      insLang.dispose();
+      insLang.close();
       final watch = Stopwatch()..start();
       void step(String name) {
         onStep?.call(name, watch.elapsed);
@@ -723,7 +723,7 @@ final class StreamingPublisher {
       db.execute('VACUUM');
       step('VACUUM');
     } finally {
-      db.dispose();
+      db.close();
     }
 
     final historyFile = _file('release_history.sqlite');
@@ -745,7 +745,7 @@ final class StreamingPublisher {
       hist.execute('PRAGMA journal_mode = DELETE');
       hist.execute('VACUUM');
     } finally {
-      hist.dispose();
+      hist.close();
     }
 
     await _moveInto(buildFile, dbFile);
@@ -923,10 +923,10 @@ final class StreamingPublisher {
   /// Closes and deletes the staging database. Safe to call more than once.
   void discardStaging() {
     for (final s in _stmts.values) {
-      s.dispose();
+      s.close();
     }
     _stmts.clear();
-    _db?.dispose();
+    _db?.close();
     _db = null;
     final staging = _staging;
     if (staging != null && staging.existsSync()) staging.deleteSync();
@@ -1001,7 +1001,7 @@ final class SqlitePreviousRelease implements PreviousReleaseLookup {
   }
 
   void close() {
-    _stmt.dispose();
-    _db.dispose();
+    _stmt.close();
+    _db.close();
   }
 }

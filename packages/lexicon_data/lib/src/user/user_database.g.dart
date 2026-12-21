@@ -815,7 +815,7 @@ class CollectionMemberships extends Table
 
   @override
   List<String> get customConstraints =>
-      const ['UNIQUE(saved_item_id, collection_id)'];
+      const ['UNIQUE (saved_item_id, collection_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -1111,7 +1111,7 @@ class Tags extends Table with TableInfo<Tags, Tag> {
 
   @override
   List<String> get customConstraints =>
-      const ['UNIQUE(saved_item_id, tag_text)'];
+      const ['UNIQUE (saved_item_id, tag_text)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -5919,11 +5919,12 @@ final class $SavedVocabularyItemsReferences extends BaseReferences<
   $SavedVocabularyItemsReferences(
       super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<CollectionMemberships, List<CollectionMembership>>
-      _collectionMembershipsRefsTable(_$UserDatabase db) =>
-          MultiTypedResultKey.fromTable(db.collectionMemberships,
-              aliasName: $_aliasNameGenerator(db.savedVocabularyItems.id,
-                  db.collectionMemberships.savedItemId));
+  static MultiTypedResultKey<CollectionMemberships,
+      List<CollectionMembership>> _collectionMembershipsRefsTable(
+          _$UserDatabase db) =>
+      MultiTypedResultKey.fromTable(db.collectionMemberships,
+          aliasName:
+              'saved_vocabulary_items__id__collection_memberships__saved_item_id');
 
   $CollectionMembershipsProcessedTableManager get collectionMembershipsRefs {
     final manager = $CollectionMembershipsTableManager(
@@ -5939,8 +5940,7 @@ final class $SavedVocabularyItemsReferences extends BaseReferences<
   static MultiTypedResultKey<Tags, List<Tag>> _tagsRefsTable(
           _$UserDatabase db) =>
       MultiTypedResultKey.fromTable(db.tags,
-          aliasName: $_aliasNameGenerator(
-              db.savedVocabularyItems.id, db.tags.savedItemId));
+          aliasName: 'saved_vocabulary_items__id__tags__saved_item_id');
 
   $TagsProcessedTableManager get tagsRefs {
     final manager = $TagsTableManager($_db, $_db.tags)
@@ -5954,8 +5954,7 @@ final class $SavedVocabularyItemsReferences extends BaseReferences<
   static MultiTypedResultKey<Notes, List<Note>> _notesRefsTable(
           _$UserDatabase db) =>
       MultiTypedResultKey.fromTable(db.notes,
-          aliasName: $_aliasNameGenerator(
-              db.savedVocabularyItems.id, db.notes.savedItemId));
+          aliasName: 'saved_vocabulary_items__id__notes__saved_item_id');
 
   $NotesProcessedTableManager get notesRefs {
     final manager = $NotesTableManager($_db, $_db.notes)
@@ -5969,8 +5968,7 @@ final class $SavedVocabularyItemsReferences extends BaseReferences<
   static MultiTypedResultKey<Flashcards, List<Flashcard>> _flashcardsRefsTable(
           _$UserDatabase db) =>
       MultiTypedResultKey.fromTable(db.flashcards,
-          aliasName: $_aliasNameGenerator(
-              db.savedVocabularyItems.id, db.flashcards.savedItemId));
+          aliasName: 'saved_vocabulary_items__id__flashcards__saved_item_id');
 
   $FlashcardsProcessedTableManager get flashcardsRefs {
     final manager = $FlashcardsTableManager($_db, $_db.flashcards)
@@ -6319,7 +6317,8 @@ class $SavedVocabularyItemsTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<SavedVocabularyItems, SavedVocabularyItem>(
+                        table),
                     $SavedVocabularyItemsReferences(db, table, e)
                   ))
               .toList(),
@@ -6340,56 +6339,55 @@ class $SavedVocabularyItemsTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (collectionMembershipsRefs)
-                    await $_getPrefetchedData<SavedVocabularyItem,
-                            SavedVocabularyItems, CollectionMembership>(
+                    await $_getPrefetchedDataByColumns<
+                            SavedVocabularyItem,
+                            SavedVocabularyItems,
+                            CollectionMembership,
+                            CollectionMemberships>(
                         currentTable: table,
                         referencedTable: $SavedVocabularyItemsReferences
                             ._collectionMembershipsRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $SavedVocabularyItemsReferences(db, table, p0)
                                 .collectionMembershipsRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.savedItemId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'saved_item_id',
                         typedResults: items),
                   if (tagsRefs)
-                    await $_getPrefetchedData<SavedVocabularyItem,
-                            SavedVocabularyItems, Tag>(
+                    await $_getPrefetchedDataByColumns<SavedVocabularyItem,
+                            SavedVocabularyItems, Tag, Tags>(
                         currentTable: table,
                         referencedTable:
                             $SavedVocabularyItemsReferences._tagsRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $SavedVocabularyItemsReferences(db, table, p0)
                                 .tagsRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.savedItemId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'saved_item_id',
                         typedResults: items),
                   if (notesRefs)
-                    await $_getPrefetchedData<SavedVocabularyItem,
-                            SavedVocabularyItems, Note>(
+                    await $_getPrefetchedDataByColumns<SavedVocabularyItem,
+                            SavedVocabularyItems, Note, Notes>(
                         currentTable: table,
                         referencedTable:
                             $SavedVocabularyItemsReferences._notesRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $SavedVocabularyItemsReferences(db, table, p0)
                                 .notesRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.savedItemId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'saved_item_id',
                         typedResults: items),
                   if (flashcardsRefs)
-                    await $_getPrefetchedData<SavedVocabularyItem,
-                            SavedVocabularyItems, Flashcard>(
+                    await $_getPrefetchedDataByColumns<SavedVocabularyItem,
+                            SavedVocabularyItems, Flashcard, Flashcards>(
                         currentTable: table,
                         referencedTable: $SavedVocabularyItemsReferences
                             ._flashcardsRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $SavedVocabularyItemsReferences(db, table, p0)
                                 .flashcardsRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.savedItemId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'saved_item_id',
                         typedResults: items)
                 ];
               },
@@ -6436,8 +6434,8 @@ final class $CollectionsReferences
   static MultiTypedResultKey<CollectionMemberships, List<CollectionMembership>>
       _collectionMembershipsRefsTable(_$UserDatabase db) =>
           MultiTypedResultKey.fromTable(db.collectionMemberships,
-              aliasName: $_aliasNameGenerator(
-                  db.collections.id, db.collectionMemberships.collectionId));
+              aliasName:
+                  'collections__id__collection_memberships__collection_id');
 
   $CollectionMembershipsProcessedTableManager get collectionMembershipsRefs {
     final manager = $CollectionMembershipsTableManager(
@@ -6611,8 +6609,10 @@ class $CollectionsTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $CollectionsReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<Collections, Collection>(table),
+                    $CollectionsReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({collectionMembershipsRefs = false}) {
             return PrefetchHooks(
@@ -6624,17 +6624,16 @@ class $CollectionsTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (collectionMembershipsRefs)
-                    await $_getPrefetchedData<Collection, Collections,
-                            CollectionMembership>(
+                    await $_getPrefetchedDataByColumns<Collection, Collections,
+                            CollectionMembership, CollectionMemberships>(
                         currentTable: table,
                         referencedTable: $CollectionsReferences
                             ._collectionMembershipsRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $CollectionsReferences(db, table, p0)
                                 .collectionMembershipsRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.collectionId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'collection_id',
                         typedResults: items)
                 ];
               },
@@ -6678,8 +6677,8 @@ final class $CollectionMembershipsReferences extends BaseReferences<
       super.$_db, super.$_table, super.$_typedResult);
 
   static SavedVocabularyItems _savedItemIdTable(_$UserDatabase db) =>
-      db.savedVocabularyItems.createAlias($_aliasNameGenerator(
-          db.collectionMemberships.savedItemId, db.savedVocabularyItems.id));
+      db.savedVocabularyItems.createAlias(
+          'collection_memberships__saved_item_id__saved_vocabulary_items__id');
 
   $SavedVocabularyItemsProcessedTableManager get savedItemId {
     final $_column = $_itemColumn<String>('saved_item_id')!;
@@ -6693,9 +6692,8 @@ final class $CollectionMembershipsReferences extends BaseReferences<
         manager.$state.copyWith(prefetchedData: [item]));
   }
 
-  static Collections _collectionIdTable(_$UserDatabase db) =>
-      db.collections.createAlias($_aliasNameGenerator(
-          db.collectionMemberships.collectionId, db.collections.id));
+  static Collections _collectionIdTable(_$UserDatabase db) => db.collections
+      .createAlias('collection_memberships__collection_id__collections__id');
 
   $CollectionsProcessedTableManager get collectionId {
     final $_column = $_itemColumn<String>('collection_id')!;
@@ -6931,7 +6929,8 @@ class $CollectionMembershipsTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<CollectionMemberships, CollectionMembership>(
+                        table),
                     $CollectionMembershipsReferences(db, table, e)
                   ))
               .toList(),
@@ -7016,8 +7015,8 @@ final class $TagsReferences extends BaseReferences<_$UserDatabase, Tags, Tag> {
   $TagsReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static SavedVocabularyItems _savedItemIdTable(_$UserDatabase db) =>
-      db.savedVocabularyItems.createAlias($_aliasNameGenerator(
-          db.tags.savedItemId, db.savedVocabularyItems.id));
+      db.savedVocabularyItems
+          .createAlias('tags__saved_item_id__saved_vocabulary_items__id');
 
   $SavedVocabularyItemsProcessedTableManager get savedItemId {
     final $_column = $_itemColumn<String>('saved_item_id')!;
@@ -7198,7 +7197,10 @@ class $TagsTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $TagsReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<Tags, Tag>(table),
+                    $TagsReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({savedItemId = false}) {
             return PrefetchHooks(
@@ -7268,8 +7270,8 @@ final class $NotesReferences
   $NotesReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static SavedVocabularyItems _savedItemIdTable(_$UserDatabase db) =>
-      db.savedVocabularyItems.createAlias($_aliasNameGenerator(
-          db.notes.savedItemId, db.savedVocabularyItems.id));
+      db.savedVocabularyItems
+          .createAlias('notes__saved_item_id__saved_vocabulary_items__id');
 
   $SavedVocabularyItemsProcessedTableManager get savedItemId {
     final $_column = $_itemColumn<String>('saved_item_id')!;
@@ -7450,7 +7452,10 @@ class $NotesTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $NotesReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<Notes, Note>(table),
+                    $NotesReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({savedItemId = false}) {
             return PrefetchHooks(
@@ -7526,8 +7531,8 @@ final class $FlashcardsReferences
   $FlashcardsReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static SavedVocabularyItems _savedItemIdTable(_$UserDatabase db) =>
-      db.savedVocabularyItems.createAlias($_aliasNameGenerator(
-          db.flashcards.savedItemId, db.savedVocabularyItems.id));
+      db.savedVocabularyItems
+          .createAlias('flashcards__saved_item_id__saved_vocabulary_items__id');
 
   $SavedVocabularyItemsProcessedTableManager get savedItemId {
     final $_column = $_itemColumn<String>('saved_item_id')!;
@@ -7544,8 +7549,7 @@ final class $FlashcardsReferences
   static MultiTypedResultKey<ReviewHistory, List<ReviewHistoryData>>
       _reviewHistoryRefsTable(_$UserDatabase db) =>
           MultiTypedResultKey.fromTable(db.reviewHistory,
-              aliasName: $_aliasNameGenerator(
-                  db.flashcards.id, db.reviewHistory.flashcardId));
+              aliasName: 'flashcards__id__review_history__flashcard_id');
 
   $ReviewHistoryProcessedTableManager get reviewHistoryRefs {
     final manager = $ReviewHistoryTableManager($_db, $_db.reviewHistory)
@@ -7809,8 +7813,10 @@ class $FlashcardsTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $FlashcardsReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<Flashcards, Flashcard>(table),
+                    $FlashcardsReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {savedItemId = false, reviewHistoryRefs = false}) {
@@ -7848,17 +7854,16 @@ class $FlashcardsTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (reviewHistoryRefs)
-                    await $_getPrefetchedData<Flashcard, Flashcards,
-                            ReviewHistoryData>(
+                    await $_getPrefetchedDataByColumns<Flashcard, Flashcards,
+                            ReviewHistoryData, ReviewHistory>(
                         currentTable: table,
                         referencedTable:
                             $FlashcardsReferences._reviewHistoryRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $FlashcardsReferences(db, table, p0)
                                 .reviewHistoryRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.flashcardId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'flashcard_id',
                         typedResults: items)
                 ];
               },
@@ -7905,8 +7910,7 @@ final class $ReviewHistoryReferences
   $ReviewHistoryReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static Flashcards _flashcardIdTable(_$UserDatabase db) =>
-      db.flashcards.createAlias(
-          $_aliasNameGenerator(db.reviewHistory.flashcardId, db.flashcards.id));
+      db.flashcards.createAlias('review_history__flashcard_id__flashcards__id');
 
   $FlashcardsProcessedTableManager get flashcardId {
     final $_column = $_itemColumn<String>('flashcard_id')!;
@@ -8132,8 +8136,10 @@ class $ReviewHistoryTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $ReviewHistoryReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<ReviewHistory, ReviewHistoryData>(table),
+                    $ReviewHistoryReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({flashcardId = false}) {
             return PrefetchHooks(
@@ -8338,7 +8344,11 @@ class $ReviewSessionsTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<ReviewSessions, ReviewSession>(table),
+                    BaseReferences<_$UserDatabase, ReviewSessions,
+                        ReviewSession>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -8532,7 +8542,12 @@ class $LookupHistoryEntriesTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<LookupHistoryEntries, LookupHistoryEntry>(
+                        table),
+                    BaseReferences<_$UserDatabase, LookupHistoryEntries,
+                        LookupHistoryEntry>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -8702,7 +8717,11 @@ class $ConsentGrantsTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<ConsentGrants, ConsentGrant>(table),
+                    BaseReferences<_$UserDatabase, ConsentGrants, ConsentGrant>(
+                        db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -8858,7 +8877,11 @@ class $UserPreferencesTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<UserPreferences, UserPreference>(table),
+                    BaseReferences<_$UserDatabase, UserPreferences,
+                        UserPreference>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -9056,7 +9079,11 @@ class $UserEntryTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<UserEntry, UserEntryData>(table),
+                    BaseReferences<_$UserDatabase, UserEntry, UserEntryData>(
+                        db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -9106,8 +9133,7 @@ final class $UserSenseReferences
   static MultiTypedResultKey<UserExample, List<UserExampleData>>
       _userExampleRefsTable(_$UserDatabase db) =>
           MultiTypedResultKey.fromTable(db.userExample,
-              aliasName: $_aliasNameGenerator(
-                  db.userSense.id, db.userExample.wordSenseId));
+              aliasName: 'user_sense__id__user_example__word_sense_id');
 
   $UserExampleProcessedTableManager get userExampleRefs {
     final manager = $UserExampleTableManager($_db, $_db.userExample)
@@ -9349,8 +9375,10 @@ class $UserSenseTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $UserSenseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<UserSense, UserSenseData>(table),
+                    $UserSenseReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({userExampleRefs = false}) {
             return PrefetchHooks(
@@ -9360,16 +9388,15 @@ class $UserSenseTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (userExampleRefs)
-                    await $_getPrefetchedData<UserSenseData, UserSense,
-                            UserExampleData>(
+                    await $_getPrefetchedDataByColumns<UserSenseData, UserSense,
+                            UserExampleData, UserExample>(
                         currentTable: table,
                         referencedTable:
                             $UserSenseReferences._userExampleRefsTable(db),
                         managerFromTypedResult: (p0) =>
                             $UserSenseReferences(db, table, p0).userExampleRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.wordSenseId == item.id),
+                        currentColumn: 'id',
+                        referencedColumn: 'word_sense_id',
                         typedResults: items)
                 ];
               },
@@ -9577,7 +9604,11 @@ class $UserTranslationTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<UserTranslation, UserTranslationData>(table),
+                    BaseReferences<_$UserDatabase, UserTranslation,
+                        UserTranslationData>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -9622,8 +9653,7 @@ final class $UserExampleReferences
   $UserExampleReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static UserSense _wordSenseIdTable(_$UserDatabase db) =>
-      db.userSense.createAlias(
-          $_aliasNameGenerator(db.userExample.wordSenseId, db.userSense.id));
+      db.userSense.createAlias('user_example__word_sense_id__user_sense__id');
 
   $UserSenseProcessedTableManager get wordSenseId {
     final $_column = $_itemColumn<String>('word_sense_id')!;
@@ -9833,8 +9863,10 @@ class $UserExampleTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $UserExampleReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<UserExample, UserExampleData>(table),
+                    $UserExampleReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: ({wordSenseId = false}) {
             return PrefetchHooks(
@@ -10038,7 +10070,11 @@ class $SkillProgressTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<SkillProgress, SkillProgressData>(table),
+                    BaseReferences<_$UserDatabase, SkillProgress,
+                        SkillProgressData>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));

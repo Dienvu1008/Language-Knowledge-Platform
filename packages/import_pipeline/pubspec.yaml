@@ -7,8 +7,8 @@ environment:
   sdk: ^3.6.0
 dependencies:
   crypto: ^3.0.8
-  drift: ^2.20.0
-  sqlite3: ^2.4.0
+  drift: ^2.36.0
+  sqlite3: ^3.9.0
   lexicon_core:
     path: ../lexicon_core
   lexicon_data:

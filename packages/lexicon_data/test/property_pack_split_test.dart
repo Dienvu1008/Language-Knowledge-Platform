@@ -61,7 +61,7 @@ void main() {
                   'WHERE e.stable_id = l.example_id)').first.columnAt(0),
               0);
         } finally {
-          db.dispose();
+          db.close();
         }
       }
       final src = sqlite.sqlite3
@@ -70,7 +70,7 @@ void main() {
         expect(seen.length,
             src.select('SELECT count(*) FROM lexeme').first.columnAt(0));
       } finally {
-        src.dispose();
+        src.close();
       }
     } finally {
       dir.deleteSync(recursive: true);
@@ -94,7 +94,7 @@ void main() {
             'ORDER BY stable_id'))
           r.columnAt(0) as String,
       ];
-      src.dispose();
+      src.close();
       // Random tiers; unlisted lexemes are none by default.
       final rnd = Random(seed);
       final lines = <String>[];
@@ -128,7 +128,7 @@ void main() {
         for (final r in db.select('SELECT stable_id FROM lexeme')) {
           inPacks.add(r.columnAt(0) as String);
         }
-        db.dispose();
+        db.close();
       }
       expect(inPacks, selected);
       if (files.isEmpty) return;

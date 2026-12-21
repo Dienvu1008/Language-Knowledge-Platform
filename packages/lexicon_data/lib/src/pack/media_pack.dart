@@ -152,9 +152,9 @@ Future<SplitPack> writeMediaPack({
         link.execute([l.lexemeId, l.mediaAssetId, l.rank]);
       }
     } finally {
-      asset.dispose();
-      data.dispose();
-      link.dispose();
+      asset.close();
+      data.close();
+      link.close();
     }
     db.execute('INSERT INTO pack_info (pack_id, pack_version, language_code, '
         'tier, depends_on, source_release, format_version) '
@@ -184,7 +184,7 @@ Future<SplitPack> writeMediaPack({
         r.columnAt(0) as String,
     ];
   } finally {
-    db.dispose();
+    db.close();
   }
   final digest = await sha256.bind(file.openRead()).first;
   final info = PackInfo(

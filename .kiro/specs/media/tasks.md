@@ -32,4 +32,4 @@ Decisions M1 to M9 in `design.md` approved by the user on 2026-12-19.
   - _Requirements: 3.3, 5.2_
 - [x] 6. Documentation: ADR 0015, sources and licensing, SDK docs, CHANGELOG
   - _Requirements: 1.3, 5.3_
-- [ ] 7. Checkpoint: full suite passes locally and in CI; evidence in `docs/implementation-status.md`
+- [x] 7. Checkpoint: full suite passes locally (`C:\Users\Dienv\lkp-data\finish-media.ps1`) and in CI ([run #43](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/50465472690), commit `594b339`); evidence in `docs/implementation-status.md`

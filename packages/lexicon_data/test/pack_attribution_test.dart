@@ -12,7 +12,7 @@ import 'package:test/test.dart';
 void main() {
   test('shared texts move to source_attribution, distinct ones stay', () {
     final db = sqlite.sqlite3.openInMemory();
-    addTearDown(db.dispose);
+    addTearDown(db.close);
     db.execute('CREATE TABLE source_record (id TEXT PRIMARY KEY, '
         'source_name TEXT, license_id TEXT, attribution_text TEXT, '
         'language_code TEXT, dataset_version TEXT)');
@@ -68,7 +68,7 @@ void main() {
       final shared = db.select("SELECT 1 FROM source_record WHERE "
           "source_name = 'dict' GROUP BY license_id, language_code "
           'HAVING count(*) > 1');
-      db.dispose();
+      db.close();
       if (shared.isNotEmpty) break;
     }
     final split = await splitRelease(SplitConfig(
@@ -87,7 +87,7 @@ void main() {
             "SELECT id FROM source_record WHERE attribution_text = ''"))
           row.columnAt(0) as String,
       ];
-      db.dispose();
+      db.close();
       emptied += ids.length;
       final repos = (await KnowledgeRepositories.openReadOnly(p.file))
           .valueOrNull!;

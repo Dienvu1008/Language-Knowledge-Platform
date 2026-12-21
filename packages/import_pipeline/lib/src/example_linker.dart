@@ -160,8 +160,8 @@ final class ExampleLinker {
         }
       }
     } finally {
-      insCi.dispose();
-      lexemes.dispose();
+      insCi.close();
+      lexemes.close();
     }
     db.execute('CREATE INDEX temp.idx_lexeme_ci ON lexeme_ci '
         '(language_code, lemma_lc, stable_id)');
@@ -192,8 +192,8 @@ final class ExampleLinker {
         }
       }
     } finally {
-      scanKeys.dispose();
-      scanForms.dispose();
+      scanKeys.close();
+      scanForms.close();
     }
     keys.seal();
     onStep?.call('linker: lookup filter (${keys.length} keys)');
@@ -296,10 +296,10 @@ final class ExampleLinker {
         }
       }
     } finally {
-      exactStmt.dispose();
-      formStmt.dispose();
-      ciStmt.dispose();
-      insCand.dispose();
+      exactStmt.close();
+      formStmt.close();
+      ciStmt.close();
+      insCand.close();
     }
     onStep?.call('linker: matching ${corpus.length} sentences');
 

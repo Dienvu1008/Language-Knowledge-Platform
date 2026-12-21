@@ -86,7 +86,7 @@ void main() {
     expect((m['counts'] as Map)['translation'], 1);
 
     final db = sqlite.sqlite3.open(p.databaseFile.path, mode: sqlite.OpenMode.readOnly);
-    addTearDown(db.dispose);
+    addTearDown(db.close);
     final ids = db.select('SELECT stable_id FROM lexeme').map((r) => r.columnAt(0)).toList();
     expect(db.select('SELECT count(*) FROM lexeme_fts').first.columnAt(0), 2);
     expect(db.select("SELECT count(*) FROM lemma_trigram WHERE lemma_trigram MATCH 'cat'").first.columnAt(0), 1);
@@ -111,7 +111,7 @@ void main() {
     expect((p.manifest['idRemap'] as Map)['old-id'], target);
     expect(jsonDecode(p.idRemapFile.readAsStringSync()), {'old-id': target});
     final db = sqlite.sqlite3.open(p.databaseFile.path, mode: sqlite.OpenMode.readOnly);
-    addTearDown(db.dispose);
+    addTearDown(db.close);
     expect(db.select('SELECT new_stable_id FROM id_remap').first.columnAt(0), target);
 
     expect(() => _publish(Directory('${tmp.path}/c'), remap: {'old': 'missing'}),

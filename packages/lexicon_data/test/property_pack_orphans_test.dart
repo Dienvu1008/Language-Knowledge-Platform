@@ -17,7 +17,7 @@ Set<String> _senses(File f) {
         r.columnAt(0) as String,
     };
   } finally {
-    db.dispose();
+    db.close();
   }
 }
 

@@ -110,7 +110,7 @@ void main() {
     // The new languages arrive as data rows in the release.
     final db = sqlite.sqlite3.open(published!.databaseFile.path,
         mode: sqlite.OpenMode.readOnly);
-    addTearDown(db.dispose);
+    addTearDown(db.close);
     final rows = db
         .select('SELECT language_code, lemma FROM lexeme ORDER BY lemma')
         .map((r) => '${r['language_code']}:${r['lemma']}')

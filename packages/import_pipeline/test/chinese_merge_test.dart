@@ -97,7 +97,7 @@ void main() {
     db = sqlite3.open(r.published.databaseFile.path, mode: OpenMode.readOnly);
   });
   tearDownAll(() {
-    db.dispose();
+    db.close();
     tmp.deleteSync(recursive: true);
   });
 

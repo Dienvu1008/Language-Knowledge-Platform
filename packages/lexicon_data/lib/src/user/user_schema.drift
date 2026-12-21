@@ -1,13 +1,13 @@
 -- User_Database schema (read-write). Design: "User_Database schema".
---
--- Conventions:
---  * Every writable table carries `id` (stable record id, independent of
---    Knowledge_Database Stable_Identifiers) and `last_modified` (Req 20.6).
---  * `word_sense_stable_id` columns are plain TEXT with NO foreign key: the
---    Knowledge_Database is a separate SQLite file (Req 3.7).
---  * Foreign keys below only link tables inside this database. Deleting a saved
---    item is cascaded by the application (design: LearningEngine), not by
---    ON DELETE CASCADE, so no cascade actions are declared.
+-- Every writable table carries id (stable record id, independent of
+-- Knowledge_Database Stable_Identifiers) and last_modified (Req 20.6).
+-- word_sense_stable_id columns are plain TEXT with no foreign key: the
+-- Knowledge_Database is a separate SQLite file (Req 3.7).
+-- Foreign keys below only link tables inside this database. Deleting a saved
+-- item is cascaded by the application (design: LearningEngine), so no cascade
+-- actions are declared.
+-- The header uses no backticks: drift_dev 2.36 failed to parse the first
+-- statement after them (release-readiness task 1).
 
 CREATE TABLE saved_vocabulary_items (
     id TEXT NOT NULL PRIMARY KEY,

@@ -528,7 +528,7 @@ Trial of release 2026.12.18 (Windows, `C:\Users\Dienv\lkp-data\trial-2026.12.18.
 
 ### Media: illustrations (`.kiro/specs/media/`, ADR 0015)
 
-Tasks 1 to 6 are done; task 7 closes with the commit that records this and its CI run.
+Tasks 1 to 7 are done. Code in `594b339` ([CI run #43](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/50465472690) succeeded).
 
 | Criteria | Status | Evidence |
 |---|---|---|

@@ -157,7 +157,7 @@ class UserDatabaseMigrator {
     } catch (_) {
       return null;
     } finally {
-      raw?.dispose();
+      raw?.close();
     }
   }
 

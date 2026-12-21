@@ -82,5 +82,5 @@ void main(List<String> args) {
     }
     if (rows.isEmpty) stdout.writeln('(no linked sentences)');
   }
-  db.dispose();
+  db.close();
 }

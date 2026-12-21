@@ -105,7 +105,7 @@ void main() {
         mode: OpenMode.readOnly);
   });
   tearDownAll(() {
-    db.dispose();
+    db.close();
     tmp.deleteSync(recursive: true);
   });
 

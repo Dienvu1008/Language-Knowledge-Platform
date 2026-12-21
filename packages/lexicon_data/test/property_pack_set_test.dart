@@ -76,7 +76,7 @@ final class _Probe {
           LanguageCode(r.columnAt(0) as String),
       ];
     } finally {
-      db.dispose();
+      db.close();
     }
   }
 
@@ -158,7 +158,7 @@ Set<String> _idsIn(List<File> packs) {
         out.add(r.columnAt(0) as String);
       }
     } finally {
-      db.dispose();
+      db.close();
     }
   }
   return out;

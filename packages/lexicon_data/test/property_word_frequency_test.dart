@@ -32,7 +32,7 @@ void main() {
             "l.language_code = 'zh' AND f.kind = 'traditional'"))
           r.columnAt(0) as String,
       };
-      src.dispose();
+      src.close();
       final zipf = <String, double>{
         for (final w in zhWords)
           if (rnd.nextBool()) w: (100 + rnd.nextInt(600)) / 100,
@@ -95,7 +95,7 @@ void main() {
             }
           }
         } finally {
-          db.dispose();
+          db.close();
         }
       }
 

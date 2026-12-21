@@ -103,8 +103,8 @@ void main() {
     final release = sqlite3.open(r.published.databaseFile.path,
         mode: OpenMode.readOnly);
     addTearDown(() {
-      meta.dispose();
-      release.dispose();
+      meta.close();
+      release.close();
     });
     final house = release
         .select("SELECT stable_id FROM lexeme WHERE lemma = 'house'")

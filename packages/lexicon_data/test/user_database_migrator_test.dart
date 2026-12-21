@@ -26,7 +26,7 @@ void main() {
     try {
       return db.select('PRAGMA user_version').first.values.first as int;
     } finally {
-      db.dispose();
+      db.close();
     }
   }
 

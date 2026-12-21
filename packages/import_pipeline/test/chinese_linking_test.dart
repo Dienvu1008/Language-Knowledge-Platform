@@ -68,7 +68,7 @@ void main() {
       },
     );
     final db = openRelease(r.published);
-    addTearDown(db.dispose);
+    addTearDown(db.close);
     final links = linksOf(db);
     expect(links, containsAll([
       '研究生命起源。 -> 研究/noun #1',

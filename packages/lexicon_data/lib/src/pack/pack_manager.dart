@@ -80,7 +80,7 @@ final class PackManager {
     } on Object {
       return null;
     } finally {
-      db?.dispose();
+      db?.close();
     }
   }
 
@@ -202,7 +202,7 @@ final class PackManager {
       return await _resolver.resolveAcross(user, dbs);
     } finally {
       for (final db in dbs) {
-        db.dispose();
+        db.close();
       }
     }
   }

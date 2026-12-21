@@ -32,6 +32,6 @@ void main(List<String> args) {
       stdout.writeln(now.isEmpty ? 'new: (none)' : 'new: ${now.first}');
     }
   } finally {
-    db.dispose();
+    db.close();
   }
 }

@@ -895,7 +895,7 @@ Map<String, LanguageSelection> runSelection({
           '${(r.report['tiers'] as Map)['core']} (${sw.elapsed.inSeconds} s)');
     }
   } finally {
-    db.dispose();
+    db.close();
   }
 
   const json = JsonEncoder.withIndent('  ');

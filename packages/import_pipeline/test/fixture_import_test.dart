@@ -59,7 +59,7 @@ void main() {
     // Dataset_Release content and provenance.
     final db = sqlite.sqlite3
         .open(p.databaseFile.path, mode: sqlite.OpenMode.readOnly);
-    addTearDown(db.dispose);
+    addTearDown(db.close);
     final lemmas = db
         .select('SELECT lemma, part_of_speech FROM lexeme ORDER BY lemma, '
             'part_of_speech')

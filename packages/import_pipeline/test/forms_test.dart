@@ -170,7 +170,7 @@ void main() {
     test('$label: forms, links through forms, metadata', () async {
       final file = await build(label.replaceAll(' ', '_'), streaming: streaming);
       final db = sqlite.sqlite3.open(file.path, mode: sqlite.OpenMode.readOnly);
-      addTearDown(db.dispose);
+      addTearDown(db.close);
       expect(formsOf(db), [
         'color: colour (alternativeSpelling)',
         'house: houses (plural)',
@@ -199,7 +199,7 @@ void main() {
       final meta = sqlite.sqlite3.open(
           '${file.parent.path}/$releaseMetadataFileName',
           mode: sqlite.OpenMode.readOnly);
-      addTearDown(meta.dispose);
+      addTearDown(meta.close);
       final rows = {
         for (final r in db.select('SELECT stable_id, lemma FROM lexeme'))
           r.columnAt(0) as String: r.columnAt(1) as String,
@@ -226,8 +226,8 @@ void main() {
   test('streaming and in-memory builds give the same forms', () async {
     final a = sqlite.sqlite3.open((await build('a')).path);
     final b = sqlite.sqlite3.open((await build('b', streaming: false)).path);
-    addTearDown(a.dispose);
-    addTearDown(b.dispose);
+    addTearDown(a.close);
+    addTearDown(b.close);
     List<String> ids(sqlite.Database db) => [
           for (final r in db.select(
               'SELECT stable_id || lexeme_id || form_text FROM lexeme_form '

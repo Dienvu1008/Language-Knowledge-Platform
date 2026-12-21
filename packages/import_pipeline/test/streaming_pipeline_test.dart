@@ -122,7 +122,7 @@ void main() {
       try {
         return [for (final r in db.select(sql)) r.values];
       } finally {
-        db.dispose();
+        db.close();
       }
     }
 
@@ -206,7 +206,7 @@ void main() {
             "ON s.id = l.source_record_id WHERE l.lemma = 'beta'");
         expect(unchanged.single.columnAt(0), '[]');
       } finally {
-        db.dispose();
+        db.close();
       }
     } finally {
       previous.close();

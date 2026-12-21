@@ -102,7 +102,7 @@ Future<Set<String>> _loadWordFrequencies(sqlite.Database db, File file) async {
     }
     db.execute('COMMIT');
   } finally {
-    ins.dispose();
+    ins.close();
   }
   return languages;
 }
@@ -366,7 +366,7 @@ Future<SplitResult> splitRelease(SplitConfig config,
         }
         db.execute('COMMIT');
       } finally {
-        ins.dispose();
+        ins.close();
       }
     }
     final unknownTierIds = db
@@ -568,7 +568,7 @@ Future<SplitResult> splitRelease(SplitConfig config,
         catalogFile: catalogFile,
         unknownTierIds: unknownTierIds);
   } finally {
-    db.dispose();
+    db.close();
   }
 }
 
@@ -625,7 +625,7 @@ Future<Map<String, Object?>> _finishPack(File file, PackInfo info,
         r.columnAt(0) as String,
     ];
   } finally {
-    db.dispose();
+    db.close();
   }
   final digest = await sha256.bind(file.openRead()).first;
   return {
@@ -710,7 +710,7 @@ Map<String, int> unreferencedSourceRecords(File release) {
         r.columnAt(0) as String: r.columnAt(1) as int,
     };
   } finally {
-    db.dispose();
+    db.close();
   }
 }
 
@@ -777,7 +777,7 @@ Map<String, ({int missing, int extra})> compareSplit(
         if (parts.length == 2 && parts[1] != _none) ins.execute([parts[0]]);
       }
       db.execute('COMMIT');
-      ins.dispose();
+      ins.close();
       db.execute('CREATE TEMP TABLE sense (id TEXT NOT NULL PRIMARY KEY) '
           'WITHOUT ROWID');
       db.execute('INSERT INTO temp.sense SELECT stable_id FROM '
@@ -838,7 +838,7 @@ Map<String, ({int missing, int extra})> compareSplit(
     }
     return out;
   } finally {
-    db.dispose();
+    db.close();
   }
 }
 

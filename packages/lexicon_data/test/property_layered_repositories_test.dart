@@ -41,7 +41,7 @@ void main() {
             in raw.select('SELECT stable_id FROM word_sense ORDER BY 1'))
           StableId(r.columnAt(0) as String),
       ];
-      raw.dispose();
+      raw.close();
 
       final store = UserDictionaryStore(
           db: udb,

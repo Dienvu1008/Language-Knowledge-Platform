@@ -76,8 +76,8 @@ void main() {
       expect(translationsOf(db), translationsOf(da));
       expect(b.published.manifest['counts'], a.published.manifest['counts']);
     } finally {
-      da.dispose();
-      db.dispose();
+      da.close();
+      db.close();
     }
   });
 
@@ -143,7 +143,7 @@ void main() {
           'e.stable_id)');
       expect(unattached.first.columnAt(0), 0);
     } finally {
-      db.dispose();
+      db.close();
     }
   });
 

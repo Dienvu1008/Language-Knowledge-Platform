@@ -103,7 +103,7 @@ void main(List<String> args) {
         keys.add(lang, form);
       }
     }
-    forms.dispose();
+    forms.close();
     keys.seal();
     stdout.writeln('key filter: ${keys.length} keys (${t()})');
     var filtered = 0;
@@ -133,8 +133,8 @@ void main(List<String> args) {
     stdout.writeln('with the filter: $filtered queries for '
         '${sample2.length} sentences in ${t()}; about '
         '${(ms2 * corpus / sample2.length / 60000).round()} min');
-    exact.dispose();
-    form.dispose();
+    exact.close();
+    form.close();
 
     for (final (name, sql) in [
       (
@@ -169,7 +169,7 @@ void main(List<String> args) {
       stdout.writeln('$name: $c (${t()})');
     }
   } finally {
-    _exact?.dispose();
-    db.dispose();
+    _exact?.close();
+    db.close();
   }
 }

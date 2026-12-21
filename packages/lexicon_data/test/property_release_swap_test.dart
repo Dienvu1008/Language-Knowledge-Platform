@@ -61,7 +61,7 @@ void main() {
           remap.forEach((o, n) =>
               db.execute('INSERT INTO id_remap VALUES (?, ?)', [o, n]));
         }
-        db.dispose();
+        db.close();
 
         final result = await KnowledgeDatabaseInstaller().install(
           candidate: rel,

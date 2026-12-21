@@ -392,7 +392,7 @@ void main() {
         ['en-core', 'en-ext', 'vi-core', 'vi-ext']);
     final db = sqlite.sqlite3.open(split.packs.first.file.path,
         mode: sqlite.OpenMode.readOnly);
-    addTearDown(db.dispose);
+    addTearDown(db.close);
     expect(
         db.select("SELECT count(*) FROM lexeme WHERE lemma = 'ran'")
             .first

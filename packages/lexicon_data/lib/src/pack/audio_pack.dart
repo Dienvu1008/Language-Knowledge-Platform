@@ -123,8 +123,8 @@ Future<SplitPack> writeAudioPack({
         ]);
       }
     } finally {
-      asset.dispose();
-      clip.dispose();
+      asset.close();
+      clip.close();
     }
     db.execute('INSERT INTO pack_info (pack_id, pack_version, language_code, '
         'tier, depends_on, source_release, format_version) '
@@ -160,7 +160,7 @@ Future<SplitPack> writeAudioPack({
         r.columnAt(0) as String,
     ];
   } finally {
-    db.dispose();
+    db.close();
   }
   final digest = await sha256.bind(file.openRead()).first;
   final info = PackInfo(

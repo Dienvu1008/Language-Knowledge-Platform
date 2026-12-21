@@ -18,7 +18,7 @@ int _count(String file, String table) {
         ? db.select('SELECT count(*) FROM $table').first.columnAt(0) as int
         : 0;
   } finally {
-    db.dispose();
+    db.close();
   }
 }
 

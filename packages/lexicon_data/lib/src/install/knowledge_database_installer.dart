@@ -66,7 +66,7 @@ final class KnowledgeDatabaseInstaller {
       resolution = await _resolver.resolve(userDatabase, knowledge,
           remapJson: remapJson);
     } finally {
-      knowledge.dispose();
+      knowledge.close();
     }
     _logger.log(LogEvent(LogLevel.info, 'knowledge_installed', context: {
       'repointed': resolution.repointed,
@@ -133,7 +133,7 @@ final class KnowledgeDatabaseInstaller {
     } on Object {
       return false;
     } finally {
-      db?.dispose();
+      db?.close();
     }
   }
 

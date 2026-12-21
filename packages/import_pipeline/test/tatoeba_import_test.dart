@@ -34,7 +34,7 @@ void main() {
     expect(result.rejections, isEmpty);
     final p = result.published;
     final db = openRelease(p);
-    addTearDown(db.dispose);
+    addTearDown(db.close);
 
     // "look up" is one expression; "I" is exact; "US" must not match "us".
     expect(linksOf(db), [
@@ -100,8 +100,8 @@ void main() {
         '${tmp.path}/m', writeTatoeba(dir, sentences, links, cc0: {3}));
     final a = openRelease(streaming.published);
     final b = openRelease(memory);
-    addTearDown(a.dispose);
-    addTearDown(b.dispose);
+    addTearDown(a.close);
+    addTearDown(b.close);
     expect(linksOf(b), linksOf(a));
     expect(translationsOf(b), translationsOf(a));
     expect(memory.manifest['formatVersion'], greaterThanOrEqualTo(2));
@@ -129,7 +129,7 @@ void main() {
     );
     expect(result.rejections.single.sourceName, 'tatoeba');
     final db = openRelease(result.published);
-    addTearDown(db.dispose);
+    addTearDown(db.close);
     expect(db.select('SELECT count(*) FROM example_sentence').first.columnAt(0),
         0);
   });
@@ -148,7 +148,7 @@ void main() {
       configs: {'dict': configFor('dict', 'en')},
     );
     final db = openRelease(result.published);
-    addTearDown(db.dispose);
+    addTearDown(db.close);
     expect(db.select('SELECT count(*) FROM example_link').first.columnAt(0), 0);
     expect(db.select('PRAGMA user_version').first.columnAt(0), 1);
     expect(result.published.manifest['formatVersion'], greaterThanOrEqualTo(2));

@@ -74,6 +74,6 @@ void main(List<String> args) {
       }
     }
   } finally {
-    db.dispose();
+    db.close();
   }
 }

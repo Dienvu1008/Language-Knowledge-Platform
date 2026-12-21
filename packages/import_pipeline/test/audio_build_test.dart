@@ -138,7 +138,7 @@ void main() {
         .select("SELECT stable_id FROM lexeme WHERE lemma = 'house'")
         .single
         .columnAt(0) as String;
-    rel.dispose();
+    rel.close();
     // Only "house" is core.
     final tiers = File('${tmp.path}/tiers.tsv')..writeAsStringSync('$house\tcore\n');
     // Split first, so the audio pack joins a catalog and a core pack.

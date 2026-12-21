@@ -48,7 +48,7 @@ void main() {
             ['r_kind_$i', GermanSample.hausLexeme, 'l_tuer', t.name, 'src']);
       }
     } finally {
-      raw.dispose();
+      raw.close();
     }
     final repos = (await KnowledgeRepositories.openReadOnly(file)).valueOrNull!;
     try {
@@ -91,7 +91,7 @@ void main() {
             },
         };
       } finally {
-        db.dispose();
+        db.close();
       }
     }
 

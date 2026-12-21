@@ -209,7 +209,7 @@ Future<List<AudioPackReport>> buildAudioPacks({
           '(${sw.elapsed.inMinutes} min)');
     }
   } finally {
-    db.dispose();
+    db.close();
   }
   _updateCatalog(out, [for (final r in reports) if (r.pack != null) r.pack!]);
   File('${out.path}/audio_report.json').writeAsStringSync(

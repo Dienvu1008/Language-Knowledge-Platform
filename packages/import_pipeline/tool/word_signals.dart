@@ -51,5 +51,5 @@ void main(List<String> args) {
     }
     stdout.writeln('  sentences containing: $n');
   }
-  db.dispose();
+  db.close();
 }

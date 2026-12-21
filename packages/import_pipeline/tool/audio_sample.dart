@@ -58,7 +58,7 @@ Future<void> main(List<String> args) async {
           "JOIN lexeme l ON l.stable_id = f.lexeme_id WHERE f.kind = 'traditional'"))
         r.columnAt(0) as String: r.columnAt(1) as String,
     };
-    db.dispose();
+    db.close();
 
     final byWord = <String, Set<String>>{};
     final lemmasOfFile = <String, Set<String>>{};

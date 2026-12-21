@@ -115,7 +115,7 @@ final class FormLinker {
           }
         }
       } finally {
-        scan.dispose();
+        scan.close();
       }
       final ins = db.prepare('INSERT INTO temp.form_out VALUES (?, ?, ?)');
       try {
@@ -132,7 +132,7 @@ final class FormLinker {
           }
         }
       } finally {
-        ins.dispose();
+        ins.close();
       }
     }
     final resolved =
@@ -162,8 +162,8 @@ final class FormLinker {
         insFinal.execute([formId(lexemeId, text), lexemeId, text, kinds.first]);
       }
     } finally {
-      groups.dispose();
-      insFinal.dispose();
+      groups.close();
+      insFinal.close();
     }
     db.execute('INSERT OR IGNORE INTO main.lexeme_form (stable_id, lexeme_id, '
         'form_text, kind) SELECT stable_id, lexeme_id, form_text, kind '
@@ -271,8 +271,8 @@ int writeReleaseMetadata(sqlite.Database db, String path) {
         n++;
       }
     } finally {
-      rows.dispose();
-      ins.dispose();
+      rows.close();
+      ins.close();
     }
     // Recordings: one row per lexeme and file, first occurrence wins
     // (sources in run order, then entry order).
@@ -293,14 +293,14 @@ int writeReleaseMetadata(sqlite.Database db, String path) {
         audio.execute([r.columnAt(0), r.columnAt(1), r.columnAt(2), r.columnAt(3)]);
       }
     } finally {
-      audioRows.dispose();
-      audio.dispose();
+      audioRows.close();
+      audio.close();
     }
     out.execute('COMMIT');
     out.execute('PRAGMA journal_mode = DELETE');
     out.execute('VACUUM');
   } finally {
-    out.dispose();
+    out.close();
   }
   return n;
 }
