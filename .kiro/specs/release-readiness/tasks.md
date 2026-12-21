@@ -20,7 +20,7 @@ Decisions R1 to R8 in `design.md` approved by the user on 2026-12-19 (R4: everyt
   - [x] 4.1 CI `build` job for linux, apk, windows, macos and ios (`--no-codesign`); `phase-gate` needs it. Commit `7b75efc`, [CI run #48](https://github.com/Dienvu1008/Language-Knowledge-Platform/actions/runs/50742180114): all five builds pass.
   - [x] 4.2 Linux TTS, way A: `NoDeviceVoiceProvider` and `deviceVoiceProvider()` in the client; tests `linux_tts_test.dart` (message on the speaker) and `linux_tts_sdk_test.dart` (recording plays, other words fail with no voice).
   - [x] 4.3 `docs/device-checklist.md`; client `PACK_DIR` opens packs with `openBundledPacks`. Android (SM-N975F, Android 12, 16 packs): first start 45 s, later 1.1 s; found and fixed missing `uses-material-design` (icons drew as CJK glyphs) and doubled IPA slashes. The remaining manual steps (Android steps 5, 7, 8 and vi/de/zh; iOS, macOS, Windows, Linux devices) are recorded in the checklist as they are done; they are release steps, not code.
-- [ ] 5. `docs/privacy.md` and store checklist (R7)
+- [x] 5. `docs/privacy.md` and store checklist (R7): data flows per User_Database table; checked that no runtime package has network code, the release APK requests no permission and the macOS release entitlements have no network; OS backups (Android Auto Backup on by default, iCloud) left to the app owner with the settings; Google Play Data safety and Apple App Privacy definitions cited (read 2026-12-21).
 - [ ] 6. Quality: `PackManager` tests for audio and media packs; widget tests for TTS, save, history; device benchmark screen (R8)
 - [ ] 7. Release_Bundle of R4: add `pack_source` to its packs, checksums, sizes
 - [ ] 8. Versioning, open gaps, implementation status; checkpoint in CI

@@ -17,6 +17,9 @@
 | [learning-engine.md](learning-engine.md) | Saved vocabulary, flashcards, SRS |
 | [ai-engine.md](ai-engine.md) | AI boundaries |
 | [security-and-privacy.md](security-and-privacy.md) | Security and privacy |
+| [privacy.md](privacy.md) | Data flows of an app on the SDK; Google Play and App Store privacy checklist |
+| [shipping-packs.md](shipping-packs.md) | Shipping the packs with an app, per platform |
+| [device-checklist.md](device-checklist.md) | Manual check on a real device of each platform; results |
 | [performance-strategy.md](performance-strategy.md) | Performance budgets and benchmarks |
 | [roadmap.md](roadmap.md) | Phases |
 | [grammar-integration.md](grammar-integration.md) | Grammar and media integration points |

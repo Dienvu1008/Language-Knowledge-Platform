@@ -1,5 +1,7 @@
 # Security and Privacy
 
+Every data flow and the store privacy checklist: [privacy.md](privacy.md).
+
 ## Principles
 - Local-first. User data stays in the User_Database on the device. There is no Platform backend.
 - The private user dictionary (entries, meanings, translations and examples the user writes) is User_Database content: it is never written into a pack, never sent to an AI or speech provider by the SDK, and is included in backups ([ADR 0011](adr/0011-user-dictionary.md)).
