@@ -24,9 +24,11 @@ For each language with packs (en, vi, de, zh):
 6. **Picture.** Open a noun with a picture (en `apple`, vi `táo`, de `Apfel`, zh `苹果`); the picture and its credit show.
 7. **Save and history.** Save a sense; it appears under "My words". The history screen lists the looked-up words.
 8. **Credits.** The info button opens the credits with the sources of every open pack and the license texts.
+9. **Benchmark.** In a build with `--dart-define=BENCH=true`, the speed button opens the benchmark screen: enter the device, tap Run (about 3 minutes with the four languages). The report shows on screen (copy button) and in the log as lines starting with `BENCH`. Save it as `packages/reference_client/benchmark/results/device_<model>_<release>.md`. On Windows read the log with `adb exec-out logcat -d -s flutter > file`; PowerShell pipes break the UTF-8 of Vietnamese and Chinese inputs.
 
 ## Results
 
 | Date | Device | OS | Client commit | Packs | First start | Later start | Steps passed | Notes |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-21 | Samsung Galaxy Note10+ (SM-N975F), release APK | Android 12 | task 4 part A | 16 packs of 2026.12.18 (2.9 GB, `adb push` about 20 MB/s) | 45 s (splash screen only) | 1.1 to 1.2 s | 1, 2, 3, 4, 6 for en | Found and fixed: icons drew as CJK glyphs (`uses-material-design` missing); IPA shown as `//...//`. Open: en `house` lists about 25 IPA variants without region labels. Steps 5, 7, 8 and vi, de, zh to do by hand. |
+| 2026-12-21 | Same, release APK with `BENCH=true` | Android 12 | task 6 | Same | 1.2 to 1.4 s | — | 9 | [Benchmark](../packages/reference_client/benchmark/results/device_sm-n975f_2026.12.18.md): autocomplete p95 ≤ 3.2 ms; lookup p95 14 to 33 ms, de 65 ms (target 50); search p95 vi 30 ms, zh 14 ms, **en 429 ms and de 397 ms (target 100)**, slowest on common words ("the" 759 ms, "eine" 417 ms). |

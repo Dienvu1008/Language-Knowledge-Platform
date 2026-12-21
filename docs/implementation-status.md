@@ -78,7 +78,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 5.9 structured results | complete | `P/lexicon_search/test/property_result_structure_test.dart` |
 | 5.10 language filters | complete | `P/lexicon_search/test/search_unit_test.dart` (language filters group) |
 | 5.11 offline | complete | `P/lexicon_sdk/test/offline_test.dart` |
-| 5.12 100k Lexemes, 100 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: search p95 13.5 ms, autocomplete p95 20.5 ms. One device only; not an automated pass/fail test. CI runs only the smoke benchmark `tool/benchmark_smoke.dart`. On the real 1.6M-lexeme release (SSD, warm): search median 15 ms, max 114 ms over 17 queries; autocomplete max 3 ms (`docs/releases/2026.12.08.md`). Regression tests for the fixes this needed: `P/lexicon_search/test/search_real_data_regression_test.dart`, `P/lexicon_search/test/search_folded_collision_test.dart`. Task 19.3 (FTS ranking before joins, no trigram step for phrases): "người" ~460 -> 44 ms, "interested in" 299 -> 26 ms; `dictionary_cli.dart` `/bench` warm pass, 75 searches: median 7.1 ms, p95 79.8 ms, max 261 ms (before the fixes, first run: median 33.8 ms, p95 558 ms, max 8,644 ms). Test: `P/lexicon_search/test/search_common_terms_test.dart` |
+| 5.12 100k Lexemes, 100 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: search p95 13.5 ms, autocomplete p95 20.5 ms. **On a phone with the real 2026.12.18 packs the target is missed for en and de search** (Galaxy Note10+, `P/reference_client/benchmark/results/device_sm-n975f_2026.12.18.md`: search p95 en 429 ms, de 397 ms; vi 30 ms, zh 14 ms; autocomplete p95 ≤ 3.2 ms). The 100k fixture result is from one desktop only; not an automated pass/fail test. CI runs only the smoke benchmark `tool/benchmark_smoke.dart`. On the real 1.6M-lexeme release (SSD, warm): search median 15 ms, max 114 ms over 17 queries; autocomplete max 3 ms (`docs/releases/2026.12.08.md`). Regression tests for the fixes this needed: `P/lexicon_search/test/search_real_data_regression_test.dart`, `P/lexicon_search/test/search_folded_collision_test.dart`. Task 19.3 (FTS ranking before joins, no trigram step for phrases): "người" ~460 -> 44 ms, "interested in" 299 -> 26 ms; `dictionary_cli.dart` `/bench` warm pass, 75 searches: median 7.1 ms, p95 79.8 ms, max 261 ms (before the fixes, first run: median 33.8 ms, p95 558 ms, max 8,644 ms). Test: `P/lexicon_search/test/search_common_terms_test.dart` |
 | 5.13 empty query | complete | `P/lexicon_search/test/property_empty_query_test.dart` |
 
 ### Requirement 6: Interactive lookup
@@ -94,7 +94,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 | 6.9 not found | complete | `P/lexicon_interactive_text/test/property_not_found_test.dart` |
 | 6.10 no AI invoked | complete | `P/lexicon_sdk/test/property_ai_isolation_test.dart` |
 | 6.11 no Flutter | complete | `test/check_layering_property_test.dart`, `tool/check_layering.dart` |
-| 6.12 100k Lexemes, 50 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: lookup p95 0.294 ms. One device only. Real 2026.12.08 release, `/bench` warm pass: lookup median 2.3 ms, p95 5.5 ms over 57 calls |
+| 6.12 100k Lexemes, 50 ms p95 | complete (benchmark) | `P/lexicon_sdk/benchmark/results/search_lookup_100k.md`: lookup p95 0.294 ms. Galaxy Note10+ with the real packs: lookup p95 en 25 ms, vi 14 ms, zh 33 ms, **de 65 ms (missed)**. Real 2026.12.08 release, `/bench` warm pass: lookup median 2.3 ms, p95 5.5 ms over 57 calls |
 | 6.13 latency target applies only at exactly 100,000 Lexemes | n/a | Scoping clause with no behavior to test. The benchmark uses exactly 100,000 Lexemes |
 
 ### Requirement 7: Lookup session
@@ -217,7 +217,7 @@ Status values: `complete` (cited tests exist and passed in the local run), `part
 |---|---|---|
 | 17.1 only through SDK | complete | `test/dependency_policy_test.dart` (root): the Reference_Client depends on `flutter`, `lexicon_sdk` and `flutter_tts` only, and its `lib/` imports no other package |
 | 17.2 search, detail, lookup sheet | partial | Lookup sheet and detail attribution: `P/reference_client/test/reference_client_test.dart`. The search screen is exercised only in the offline "no local match" test |
-| 17.3 TTS, save, history actions | partial | Operations are tested at SDK level in `P/lexicon_sdk/test/offline_test.dart`. Widget tests do not tap the TTS, save or history screens (`P/reference_client/lib/src/history_screen.dart`) |
+| 17.3 TTS, save, history actions | complete | `P/reference_client/test/client_actions_test.dart` taps the speaker (device voice), the save button ("My words") and a word in an example, then opens it from `HistoryScreen`, over sample packs and a real User_Database; recordings: `audio_client_test.dart`; Linux without a voice: `linux_tts_test.dart`. SDK level: `P/lexicon_sdk/test/offline_test.dart` |
 | 17.4 offline operations | complete | `P/lexicon_sdk/test/offline_test.dart` (sockets and HTTP blocked), `P/reference_client/test/reference_client_test.dart` (offline tests) |
 | 17.5 source and license shown | complete | `P/reference_client/test/reference_client_test.dart` ("shows source and license attribution for lexeme and sense") |
 | 17.6, 17.7 offline limited to local content, no result when absent | complete | `P/reference_client/test/reference_client_test.dart` ("offline: lookup without a match shows no result in the sheet", "offline: search with no local match shows no result", "offline: unknown entry shows no result") |
@@ -497,7 +497,7 @@ Tasks 1 to 7 are done. Code in `47605d6`, `2fe247b` and `3a25436` (MP3 URL fix, 
 | 1.4 license, Credit and Commons page on every Clip | complete | `P/lexicon_data/test/property_audio_pack_test.dart` (AU2), `P/lexicon_sdk/test/audio_test.dart` |
 | 1.5 User-Agent, one request at a time, caches, resume | complete | `commons_metadata_test.dart` ("batches of 50, cached"), `audio_build_test.dart` ("caching every request", "a missing marker is retried when the URL changes"); the rebuild below reused every cached answer |
 | 2.1 one Audio_Pack per language, MP3 | complete | `audio_build_test.dart`; trial below |
-| 2.2 depends on core; installed and removed by `PackManager` | partial | dependency and opening through the Pack_Set: `audio_test.dart`, AU2; the generic `PackManager` tests do not use an audio pack |
+| 2.2 depends on core; installed and removed by `PackManager` | complete | `P/lexicon_data/test/pack_manager_audio_media_test.dart`: refused without en-core, installed with its checksum, opened through the Pack_Set, updated to a newer version, keeps en-core from removal, removed; a damaged file keeps the installed one; saved vocabulary untouched. Also `audio_test.dart`, AU2 |
 | 2.3 dictionary packs keep every row | complete | `compare_packs` (AU4) below |
 | 2.4 Pack_Set without Audio_Pack as before | complete | `audio_test.dart` ("without an audio pack") |
 | 3.1-3.3 clips, TTS chain order, no audio dependency in the SDK | complete | `audio_test.dart` (AU3), `test/dependency_policy_test.dart` |
@@ -538,7 +538,7 @@ Tasks 1 to 7 are done. Code in `594b339` ([CI run #43](https://github.com/Dienvu
 | 2.1-2.3 matching rule M4, exclusions, at most 3 per Lexeme | complete | `media_build_test.dart` (ME1 and unit tests) |
 | 2.4 counts and a 100-match review sample in the report | complete | `media_report.json` of the trial |
 | 3.1 one Media_Pack per language | complete | trial below |
-| 3.2 depends on core; opened like any pack | partial | `property_media_pack_test.dart` (refused without its core pack); the generic `PackManager` tests do not use a media pack |
+| 3.2 depends on core; opened like any pack | complete | `P/lexicon_data/test/pack_manager_audio_media_test.dart` (install, open, removal order, wrong file rejected, as for audio) and `property_media_pack_test.dart` (refused without its core pack) |
 | 3.3 dictionary and audio packs unchanged | complete | trial: SHA-256 of the 12 packs before and after |
 | 3.4 Pack_Set without a Media_Pack as before | complete | `P/lexicon_sdk/test/media_test.dart` (ME3) |
 | 4.1-4.2 SDK returns bytes, type and credit; no image dependency | complete | `media_test.dart`; `test/dependency_policy_test.dart` |

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lexicon_sdk/lexicon_sdk.dart';
 
+import 'benchmark_screen.dart';
 import 'credits_screen.dart';
 import 'history_screen.dart';
 import 'lexeme_detail_screen.dart';
@@ -9,9 +10,16 @@ import 'user_entry_screen.dart';
 /// Search screen. Results come from the SDK's local index only; a query with
 /// no local match shows "No result" (Requirements 17.4, 17.6, 17.7).
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.sdk});
+  const SearchScreen({
+    super.key,
+    required this.sdk,
+    this.showBenchmark = const bool.fromEnvironment('BENCH'),
+  });
 
   final LexiconSdk sdk;
+
+  /// Shows the button of the device benchmark screen.
+  final bool showBenchmark;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -79,6 +87,16 @@ class _SearchScreenState extends State<SearchScreen> {
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => HistoryScreen(sdk: widget.sdk))),
           ),
+          // Device benchmark, only in builds with --dart-define=BENCH=true.
+          if (widget.showBenchmark)
+            IconButton(
+              key: const Key('open-benchmark'),
+              tooltip: 'Benchmark',
+              icon: const Icon(Icons.speed),
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => BenchmarkScreen(sdk: widget.sdk))),
+            ),
           // Credits of the packs, with the license texts behind them.
           IconButton(
             key: const Key('open-licenses'),
