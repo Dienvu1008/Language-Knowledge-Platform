@@ -115,7 +115,8 @@ void main() {
         lex('look-up', 'look up'),
         lex('look', 'look'),
         lex('go', 'go'),
-      ], {'went': 'go', 'run': 'run'}),
+        lex('looked', 'looked'),
+      ], {'went': 'go', 'run': 'run', 'looked': 'look'}),
       senses: _Senses(),
     );
 
@@ -133,6 +134,15 @@ void main() {
       expect(r.candidates.single.matchKind, LookupMatchKind.inflectedForm);
       expect(r.isAmbiguous, isFalse);
       expect(r.isNotFound, isFalse);
+    });
+
+    test('a form that is also a lemma returns both (Requirement 6.6)', () async {
+      final r = await look('I looked at it', 'looked');
+      expect({for (final c in r.candidates) c.lexeme.id.value: c.matchKind}, {
+        'looked': LookupMatchKind.exactLemma,
+        'look': LookupMatchKind.inflectedForm,
+      });
+      expect(r.isAmbiguous, isTrue);
     });
 
     test('same-lemma homographs are ambiguous with all candidates kept', () async {

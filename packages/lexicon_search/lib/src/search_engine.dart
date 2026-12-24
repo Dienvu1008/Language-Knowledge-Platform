@@ -139,9 +139,14 @@ final class KnowledgeSearchEngine implements SearchEngine {
       ...await _headwords(q, folded, sourceLanguage, targetLanguage, limit),
       if (q.runes.any(isHanRune))
         ...await _traditional(q, sourceLanguage, targetLanguage, limit),
+      ...await _forms(q, sourceLanguage, targetLanguage, limit),
     ];
+    // A form match does not count: the query may still be a typo of a
+    // headword (as in MultiPackSearchEngine).
     final hasExactHeadword = headwords.any((r) =>
-        r.matchKind == MatchKind.exact || r.matchKind == MatchKind.exactFolded);
+        r.matchedField == MatchedField.headword &&
+        (r.matchKind == MatchKind.exact ||
+            r.matchKind == MatchKind.exactFolded));
     final candidates = <SearchResult>[
       ...headwords,
       ...await _translations(q, folded, sourceLanguage, targetLanguage, limit),
@@ -286,6 +291,53 @@ final class KnowledgeSearchEngine implements SearchEngine {
           matchKind: r.read<String>('form_text') == q
               ? MatchKind.exact
               : MatchKind.prefix,
+          stableId: StableId(r.read<String>('stable_id')),
+          lexemeId: StableId(r.read<String>('stable_id')),
+          headword: r.read<String>('lemma'),
+          gloss: _short(r.readNullable<String>('gloss')),
+          languageCode: LanguageCode(r.read<String>('language_code')),
+        ),
+    ];
+  }
+
+  /// Lexemes with a form equal to the query ("children" -> child, "Häuser"
+  /// -> Haus, "went" -> go), as exact [MatchedField.form] matches: after
+  /// exact headwords, before prefixes. Lemma forms are headword matches and
+  /// Traditional spellings have their own path ([_traditional]). The query
+  /// is compared as typed, in lower case and with a capital first letter
+  /// (German nouns); `lexeme_form` has no folded column.
+  Future<List<SearchResult>> _forms(String q, LanguageCode? source,
+      LanguageCode? target, int limit) async {
+    final lower = q.toLowerCase();
+    final capital = lower.isEmpty
+        ? lower
+        : '${String.fromCharCode(lower.runes.first).toUpperCase()}'
+            '${lower.substring(String.fromCharCode(lower.runes.first).length)}';
+    final spellings = {q, lower, capital}.toList();
+    final vars = <Object>[...spellings];
+    final where = StringBuffer(
+        'f.form_text IN (${List.filled(spellings.length, '?').join(',')}) '
+        "AND f.kind NOT IN ('lemma', 'traditional') "
+        'AND lower(l.lemma) <> ?');
+    vars.add(lower);
+    _addFilters(where, vars, source, target);
+    vars.add(limit);
+    final rows = await _select(
+        'SELECT DISTINCT l.stable_id, l.lemma, l.language_code, '
+        '(SELECT ws.definition_text FROM word_sense ws '
+        'WHERE ws.lexeme_id = l.stable_id ORDER BY ws.sense_order LIMIT 1) '
+        'AS gloss '
+        // CROSS JOIN keeps lexeme_form outermost (form_text index), as in
+        // [_traditional].
+        'FROM lexeme_form f CROSS JOIN lexeme l ON l.stable_id = f.lexeme_id '
+        'WHERE $where ORDER BY l.lemma, l.stable_id LIMIT ?',
+        vars);
+    return [
+      for (final r in rows)
+        SearchResult(
+          entityType: SearchEntityType.lexeme,
+          matchedField: MatchedField.form,
+          matchKind: MatchKind.exact,
           stableId: StableId(r.read<String>('stable_id')),
           lexemeId: StableId(r.read<String>('stable_id')),
           headword: r.read<String>('lemma'),

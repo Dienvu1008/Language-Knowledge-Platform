@@ -27,6 +27,7 @@ See [ADR 0011](adr/0011-user-dictionary.md).
 - `sdk.userDictionary` creates, edits and deletes the user's entries, senses, translations and examples. A sense can also be added to a dataset Lexeme, and a translation to a dataset WordSense. Dataset records are never changed.
 - `SdkCapability.userDictionary` is available when a User_Database is open.
 - User content is returned by `sdk.knowledge`, search, autocomplete and lookup together with the packs, and can be saved and studied like dataset senses. User results rank first within the same match kind. A multiword entry is one token for tap-to-look-up right after it is created.
+- Search also matches inflected and alternative forms (`MatchedField.form`, since 0.10.0): "children" finds `child`, after exact headwords and before prefix matches.
 - User content has ids starting with `u-` (`UserContentIds`), and its attribution says "Added by you" with `ContentOrigin.userCreated`.
 - Deleting a saved user sense keeps the saved item, marked orphaned with its snapshot.
 
@@ -81,4 +82,4 @@ Rules:
 7. Adding a TTS, ASR or AI provider adapter is a MINOR (or no) change to the SDK and never changes Lookup_Engine or Learning_Engine interfaces.
 8. Each version gets a git tag `sdk-vMAJOR.MINOR.PATCH` on the commit of its changelog entry.
 
-Current version: **0.9.0** (2026-12-21), for the first commercial app; it becomes 1.0.0 when that app is released (release-readiness R8). How the app depends on it (a checkout of the tag, a `git` dependency or published packages) is decided when the app's repository is set up; the workspace packages use `resolution: workspace` and path dependencies between them, which a `git` dependency must be tested with first.
+Current version: **0.10.0** (2026-12-24; 0.9.0 on 2026-12-21), for the first commercial app; it becomes 1.0.0 when that app is released (release-readiness R8). How the app depends on it (a checkout of the tag, a `git` dependency or published packages) is decided when the app's repository is set up; the workspace packages use `resolution: workspace` and path dependencies between them, which a `git` dependency must be tested with first.

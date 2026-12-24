@@ -6,6 +6,32 @@ lockstep with the SDK.
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-24
+
+Two changes asked for by Quick Lookup (its proposals L9a and L10). The SDK and its internal
+packages are 0.10.0 (lockstep); git tag `sdk-v0.10.0`. Same pack formats as 0.9.0.
+
+### Breaking
+
+- `MatchedField` has a new value `form`. An exhaustive `switch` over `MatchedField` needs a
+  case for it (before 1.0.0 a MINOR version may break, versioning rule 2).
+
+### Added
+
+- Search matches inflected and alternative forms (`LexemeForm` other than `lemma` and
+  `traditional`): "children" finds `child`, "Häuser" `Haus`, "went" `go`. Such hits have
+  `matchedField` `form` and `matchKind` `exact`; they rank after exact headwords and before
+  prefix matches. The query is compared as typed, in lower case and with a capital first letter.
+  A form match does not suppress spelling suggestions (Requirement 5.3); `MultiPackSearchEngine`
+  already behaved this way and the single-pack engine now does too.
+
+### Fixed
+
+- `lookupToken` returns the inflected-form candidate also when the token is a lemma of its own
+  (Requirement 6.6): "looked" gives the adjective `looked` and the verb `look`, ordered as
+  before by relevance and then by sense count. Forms were read only when nothing else matched,
+  except for Chinese.
+
 ## 0.9.0 - 2026-12-21
 
 The first versioned SDK, for the first commercial app (release-readiness R8). It collects every

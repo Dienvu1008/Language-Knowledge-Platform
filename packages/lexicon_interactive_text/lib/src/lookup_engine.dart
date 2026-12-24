@@ -252,13 +252,15 @@ final class DefaultLookupEngine implements LookupEngine {
     }
     final multiwordCount = found.length;
 
-    // (2) exact lemma, else (3) inflected form resolved to its lemma.
+    // (2) exact lemma and (3) inflected form resolved to its lemma. Forms
+    // are read even after an exact match: a form can also be a lemma of its
+    // own, the adjective "looked" and the past tense of "look", or a
+    // Traditional spelling that is another Word's Simplified lemma (乾).
+    // Reading them only when nothing matched hid "look" (Requirement 6.6).
     final exact = await byLemma(token.text);
     await add(exact, LookupMatchKind.exactLemma);
-    // Chinese: a Traditional spelling may also be another Word's
-    // Simplified lemma (乾), so forms are read even after an exact match.
     final segmented = strategy is ChineseStrategy;
-    if (found.length == multiwordCount || segmented) {
+    {
       final norm = strategy.normalize(token.text);
       final forms = [
         ...await _lexemes.findByForm(token.text, languageCode: sourceLanguage)

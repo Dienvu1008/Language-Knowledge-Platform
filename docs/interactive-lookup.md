@@ -23,7 +23,7 @@ abstract class LookupEngine {
 ## Resolution order in `lookupToken`
 1. Multiword match containing the token in the surrounding text.
 2. Exact lemma match.
-3. Inflected-form match, resolved to its lemma through `LexemeForm`.
+3. Inflected-form match, resolved to its lemma through `LexemeForm`. Forms are read even after an exact lemma match, since a form can also be a lemma of its own: "looked" is an adjective and the past tense of "look", and both are returned.
 4. German only: the separable verb the token belongs to.
 5. German only, when nothing matched: the parts of a compound.
 6. Chinese only: each character of a Word of two or more characters that is itself a Word.
@@ -38,7 +38,7 @@ Relevance counts the content words a sense's definition shares with the surround
 
 ## Chinese ([ADR 0013](adr/0013-chinese.md))
 - **Segmentation** (`ChineseStrategy`, `ChineseSegmenter` in `lexicon_core`): runs of Han characters are split by the most probable path over the installed Words; a Word scores its Zipf value minus 9 (from the packs' `word_frequency`, 3 for a User_Entry or a Word without a value), a character that is no Word −12. Ties go to fewer tokens, then to the longer first token. "研究生命起源" → 研究 | 生命 | 起源. Latin words and digits in Chinese text stay whole.
-- **Traditional spelling.** A token in Traditional script resolves through its `traditional` LexemeForm (step 3). For Chinese, forms are read even after an exact lemma match, since a Traditional spelling can be another Word's lemma (乾).
+- **Traditional spelling.** A token in Traditional script resolves through its `traditional` LexemeForm (step 3). Since forms are read even after an exact lemma match, a Traditional spelling that is another Word's lemma (乾) returns both.
 - **Character parts** (step 6): `LookupMatchKind.characterPart`, after the Word, in the order of the characters, by lemma or Traditional form. They do not make the result ambiguous.
 
 ## Lookup_Session
