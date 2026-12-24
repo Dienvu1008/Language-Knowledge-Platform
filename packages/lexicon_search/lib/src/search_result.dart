@@ -4,7 +4,15 @@ import 'package:lexicon_core/lexicon_core.dart';
 enum SearchEntityType { lexeme, wordSense }
 
 /// Field of the stored data that matched the query.
-enum MatchedField { headword, translation, definition }
+enum MatchedField {
+  headword,
+  translation,
+  definition,
+
+  /// An inflected or alternative form of the headword (`LexemeForm`), for
+  /// example "children" for `child`. Added in 0.10.0.
+  form,
+}
 
 /// How a result matched. Declaration order is the base ranking order
 /// (earlier is better); Task 8.2 refines ordering using this and `bm25`.

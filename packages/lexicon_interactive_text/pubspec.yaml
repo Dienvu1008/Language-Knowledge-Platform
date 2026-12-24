@@ -1,7 +1,7 @@
 name: lexicon_interactive_text
 description: lexicon_interactive_text package of the Language Knowledge Platform.
 publish_to: none
-version: 0.9.0
+version: 0.10.0
 resolution: workspace
 environment:
   sdk: ^3.6.0
