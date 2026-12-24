@@ -104,7 +104,7 @@ Checked on each source's site on 2026-12-21; the user confirms the list before a
 | Unicode CLDR, emoji-test.txt | [cldr-json LICENSE](https://github.com/unicode-org/cldr-json/blob/49.0.0/LICENSE) | Unicode License v3 | Yes |
 
 ## Distribution (ADR 0016)
-The user decided on 2026-12-19 to distribute the dictionary packs share-alike under CC BY-SA 4.0 ([ADR 0016](adr/0016-share-alike-distribution.md)); no legal review was made. Audio and media packs are collections whose items keep their own licenses.
+The user decided on 2026-12-19 to distribute the dictionary packs share-alike under CC BY-SA 4.0 ([ADR 0016](adr/0016-share-alike-distribution.md)); no legal review was made. Audio and media packs are collections whose items keep their own licenses. The code of this repository is licensed separately under the Apache License 2.0 ([ADR 0017](adr/0017-code-license.md), `LICENSE`, `NOTICE`); that license does not cover the data.
 
 ## Obligations carried into the product
 - Every record keeps `license_id` and `attribution_text` in `SOURCE_RECORD`. Every `MediaAsset` keeps license and attribution.

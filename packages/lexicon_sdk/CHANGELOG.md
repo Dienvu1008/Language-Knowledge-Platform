@@ -6,6 +6,8 @@ lockstep with the SDK.
 
 ## Unreleased
 
+- The code is licensed under the Apache License 2.0 (`LICENSE`, `NOTICE` at the repository root, ADR 0017). The data packs keep CC BY-SA 4.0 (ADR 0016).
+
 ## 0.10.0 - 2026-12-24
 
 Two changes asked for by Quick Lookup (its proposals L9a and L10). The SDK and its internal

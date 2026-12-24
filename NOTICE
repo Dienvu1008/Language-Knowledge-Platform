@@ -1,0 +1,21 @@
+Language Knowledge Platform
+Copyright 2026 Dien Vu
+
+The source code in this repository (the Dart and Flutter packages under
+packages/, the tools under tool/ and test/, and the documentation) is
+licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The dictionary data is not covered by that license. The Dataset_Releases and
+packs built by the import pipeline are distributed under the Creative Commons
+Attribution-ShareAlike 4.0 license with the attribution of every data source;
+recordings and pictures in the audio and media packs keep their own licenses
+(docs/adr/0016-share-alike-distribution.md,
+docs/data-sources-and-licensing.md). No dataset release is stored in this
+repository; the small test fixtures were written for the tests.
+
+package:lexicon_sdk/licenses.dart contains the license texts that apps must
+show with the data; those texts belong to their authors (Creative Commons,
+the Free Software Foundation and others) and are reproduced unchanged.
+
+Third-party Dart and Flutter packages used by these packages keep their own
+licenses.
