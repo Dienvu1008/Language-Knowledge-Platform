@@ -158,6 +158,29 @@ void main() {
       expect(r.candidates.map((c) => c.lexeme.lemma), contains('look'));
     });
 
+    test('Vietnamese forms are read only when no lemma matches', () async {
+      final vi = LanguageCode('vi');
+      Lexeme viLex(String id, String lemma) => Lexeme(
+          id: StableId(id),
+          lemma: lemma,
+          languageCode: vi,
+          partOfSpeech: 'x',
+          sourceRecordId: src);
+      final viEngine = DefaultLookupEngine(
+        strategies: strategies,
+        lexemes: _Lexemes([viLex('cai', 'cái'), viLex('bong', 'bóng')],
+            {'cái': 'bong', 'bong2': 'bong'}),
+        senses: _Senses(),
+      );
+      Future<LookupResult> viLook(String word) {
+        final token = Token(text: word, start: 0, end: word.length, language: vi);
+        return viEngine.lookupToken(token, word, vi,
+            LookupContext(token: token, surroundingText: word, sourceLanguage: vi, kind: LookupContextKind.example));
+      }
+      expect([for (final c in (await viLook('cái')).candidates) c.lexeme.id.value], ['cai']);
+      expect((await viLook('bong2')).candidates.single.matchKind, LookupMatchKind.inflectedForm);
+    });
+
     test('unknown word is not found and not ambiguous', () async {
       final r = await look('a qqq b', 'qqq');
       expect(r.isNotFound, isTrue);

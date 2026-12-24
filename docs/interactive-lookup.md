@@ -23,7 +23,7 @@ abstract class LookupEngine {
 ## Resolution order in `lookupToken`
 1. Multiword match containing the token in the surrounding text.
 2. Exact lemma match.
-3. Inflected-form match, resolved to its lemma through `LexemeForm`. Forms are read even after an exact lemma match, since a form can also be a lemma of its own: "looked" is an adjective and the past tense of "look", and both are returned.
+3. Inflected-form match, resolved to its lemma through `LexemeForm`. Forms are read even after an exact lemma match, since a form can also be a lemma of its own: "looked" is an adjective and the past tense of "look", and both are returned. Not for Vietnamese (`uninflectedLanguages`), whose packs store combining words as `inflection` forms: there forms are read only when nothing else matched.
 4. German only: the separable verb the token belongs to.
 5. German only, when nothing matched: the parts of a compound.
 6. Chinese only: each character of a Word of two or more characters that is itself a Word.

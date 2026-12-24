@@ -18,7 +18,10 @@ Future<KnowledgeDatabase> _withForms() async {
         "('f-run','lex-run','run','lemma'),"
         "('f-runs','lex-run','runs','inflection'),"
         "('f-runners','lex-runner','runners','plural'),"
-        "('f-haeuser','lex-haus','Häuser','plural')",
+        "('f-haeuser','lex-haus','Häuser','plural'),"
+        // Vietnamese packs store combining words as inflections.
+        "('f-cai','lex-meo','con','inflection'),"
+        "('f-meo2','lex-meo','mieo','alternativeSpelling')",
   ]) {
     await db.customStatement(s);
   }
@@ -78,6 +81,16 @@ void main() {
     expect(r.first.headword, 'run');
     expect(r.first.matchedField, MatchedField.form);
     expect(r.skip(1).map((x) => x.matchKind), contains(MatchKind.fuzzy));
+  });
+
+  test('Vietnamese matches alternative spellings, not inflections', () async {
+    expect(
+      (await engine.search('con')).where((x) => x.matchedField == MatchedField.form),
+      isEmpty,
+    );
+    final r = await engine.search('mieo');
+    expect(r.first.headword, 'mèo');
+    expect(r.first.matchedField, MatchedField.form);
   });
 
   test('multi-pack search keeps form matches', () async {

@@ -257,10 +257,15 @@ final class DefaultLookupEngine implements LookupEngine {
     // own, the adjective "looked" and the past tense of "look", or a
     // Traditional spelling that is another Word's Simplified lemma (乾).
     // Reading them only when nothing matched hid "look" (Requirement 6.6).
+    // Vietnamese does not inflect; its packs hold words that combine with
+    // a lemma as `inflection` forms ("cái" is a form of 919 lexemes in
+    // 2026.12.18), so for Vietnamese forms are read only when nothing
+    // else matched, as before 0.10.0.
     final exact = await byLemma(token.text);
     await add(exact, LookupMatchKind.exactLemma);
     final segmented = strategy is ChineseStrategy;
-    {
+    if (found.length == multiwordCount ||
+        !uninflectedLanguages.contains(sourceLanguage.language)) {
       final norm = strategy.normalize(token.text);
       final forms = [
         ...await _lexemes.findByForm(token.text, languageCode: sourceLanguage)

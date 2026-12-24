@@ -320,6 +320,15 @@ final class KnowledgeSearchEngine implements SearchEngine {
         "AND f.kind NOT IN ('lemma', 'traditional') "
         'AND lower(l.lemma) <> ?');
     vars.add(lower);
+    // Alternative spellings only for languages that do not inflect; see
+    // [uninflectedLanguages] ("cái" would find 919 Vietnamese lexemes).
+    if (uninflectedLanguages.isNotEmpty) {
+      where.write(' AND NOT (l.language_code IN '
+          '(${List.filled(uninflectedLanguages.length, '?').join(',')}) '
+          "AND f.kind IN ('plural', 'inflection', 'comparative', "
+          "'superlative'))");
+      vars.addAll(uninflectedLanguages);
+    }
     _addFilters(where, vars, source, target);
     vars.add(limit);
     final rows = await _select(

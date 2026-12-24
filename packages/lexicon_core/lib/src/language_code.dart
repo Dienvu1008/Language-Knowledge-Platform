@@ -121,3 +121,10 @@ final class LanguageCode {
   @override
   String toString() => tag;
 }
+
+/// Primary language subtags whose words do not inflect. Their packs hold
+/// words that combine with a lemma as `inflection` LexemeForms (Vietnamese
+/// "cái" is such a form of 919 lexemes in Dataset_Release 2026.12.18), so
+/// search does not match those forms and lookup reads them only when nothing
+/// else matched (0.10.0).
+const Set<String> uninflectedLanguages = {'vi'};
