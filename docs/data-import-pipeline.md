@@ -78,6 +78,7 @@ lemma and part of speech are merged into one entry across sources; see
 See [ADR 0010](adr/0010-vocabulary-selection.md) and `.kiro/specs/vocabulary-selection/`.
 
 - **Forms and metadata at publish.** The Kaikki adapter turns form-of senses ("ran", form of "run") into `lexeme_form` rows of the target lemma (`FormLinker`). Sense tags and the form-of and proper-noun flags go to `release_metadata.sqlite` next to the release. Source records that no row references are deleted.
+- **Form kinds** (`KaikkiAdapter.formKindFor`, [ADR 0019](adr/0019-vietnamese-forms.md)). A form tagged `classifier` is never written (Vietnamese classifiers such as "cái" for "nhà"). For a language without inflection (`uninflectedLanguages`, Vietnamese) only alternative spellings are written, case variants included; reduplications and other tagged words are not forms. `tool/form_kind_report.dart <packs dir>` counts forms by language and kind and fails when such a language has another kind.
 - **Selection.** `bin/select_vocabulary.dart --release <file> --config <selection.json> --out <dir>` scores every Word (distinct lemma) of each configured language and writes:
   - `tiers.tsv`, the Tier_Assignment (`<lexeme id>\t<core|ext>`);
   - `selection_<lang>.json`, with tier sizes, the first and last 50 Words of each tier and their Scores, signal counts and Coverage;
