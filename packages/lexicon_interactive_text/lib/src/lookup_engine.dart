@@ -1,6 +1,7 @@
 import 'package:lexicon_core/lexicon_core.dart';
 
 import 'german.dart';
+import 'language_strategies.dart' show EnglishStrategy;
 import 'stop_words.dart';
 
 /// A lookup-able span of text (Requirement 6.1): surface text, character
@@ -131,6 +132,7 @@ final class LookupResult {
     required List<LookupCandidate> candidates,
     required this.isAmbiguous,
     this.compound,
+    this.phrase,
   }) : candidates = List.unmodifiable(candidates);
 
   final Token token;
@@ -138,6 +140,14 @@ final class LookupResult {
 
   /// The split of [token] when the candidates are its compound parts.
   final CompoundSplit? compound;
+
+  /// The span of the surrounding text that the [LookupMatchKind.multiword]
+  /// candidates belong to, when it is longer than [token]: the multiword
+  /// expression containing the token, or a phrasal verb with an inflected
+  /// verb ("looked up" for the token "looked" or "up", "picked it up"
+  /// including its object). Null otherwise; in particular when [token] is
+  /// itself the whole expression ("give up"). An app can highlight it.
+  final Token? phrase;
 
   /// Candidates ordered: multiword first, then by context relevance.
   final List<LookupCandidate> candidates;
@@ -245,10 +255,36 @@ final class DefaultLookupEngine implements LookupEngine {
       return out;
     }
 
+    // Lexemes having a form, read once per text within this lookup: (1b)
+    // and (3) ask for the same words.
+    final formCache = <String, Future<List<Lexeme>>>{};
+    Future<List<Lexeme>> formsOf(String text) => formCache[text] ??=
+        _lexemes.findByForm(text, languageCode: sourceLanguage);
+
     // (1) multiword expression containing the token in the surrounding text.
+    Token? phrase;
     final multiword = _enclosingMultiword(strategy, token, surroundingText);
     if (multiword != null) {
-      await add(await byLemma(multiword), LookupMatchKind.multiword);
+      await add(await byLemma(multiword.$1), LookupMatchKind.multiword);
+      phrase = _span(surroundingText, multiword.$2, multiword.$3, token);
+    } else if (strategy is EnglishStrategy) {
+      // (1b) English phrasal verb whose verb is inflected ("looked up",
+      // "gave up", "picked it up"), Quick Lookup L9b. Contiguous base forms
+      // are already one token (the tokenizer merges "give up").
+      final verb = await _inflectedPhrasalVerb(
+          strategy, token, surroundingText, sourceLanguage, formsOf);
+      if (verb != null) {
+        final before = found.length;
+        // The phrase was found through a verb: its verb entries only
+        // ("give up" is also an adjective, "pick up" a noun).
+        await add([
+          for (final lx in await byLemma(verb.$1))
+            if (lx.partOfSpeech == 'verb') lx,
+        ], LookupMatchKind.multiword);
+        if (found.length > before) {
+          phrase = _span(surroundingText, verb.$2, verb.$3, token);
+        }
+      }
     }
     final multiwordCount = found.length;
 
@@ -267,13 +303,8 @@ final class DefaultLookupEngine implements LookupEngine {
     if (found.length == multiwordCount ||
         !uninflectedLanguages.contains(sourceLanguage.language)) {
       final norm = strategy.normalize(token.text);
-      final forms = [
-        ...await _lexemes.findByForm(token.text, languageCode: sourceLanguage)
-      ];
-      if (norm != token.text) {
-        forms.addAll(
-            await _lexemes.findByForm(norm, languageCode: sourceLanguage));
-      }
+      final forms = [...await formsOf(token.text)];
+      if (norm != token.text) forms.addAll(await formsOf(norm));
       await add(forms, LookupMatchKind.inflectedForm);
     }
 
@@ -364,7 +395,162 @@ final class DefaultLookupEngine implements LookupEngine {
       candidates: ordered,
       isAmbiguous: main.length > 1 || senseCount > 1,
       compound: compound,
+      phrase: phrase,
     );
+  }
+
+  /// [start]..[end] of [text] as a token in [token]'s language, or null when
+  /// it is [token] itself.
+  static Token? _span(String text, int start, int end, Token token) =>
+      start == token.start && end == token.end
+          ? null
+          : Token(
+              text: text.substring(start, end),
+              start: start,
+              end: end,
+              language: token.language);
+
+  /// English particles and prepositions that follow the verb of a phrasal
+  /// verb. A tapped word other than the verb must be one of them for (1b)
+  /// to look back for a verb; this keeps the extra queries to taps that can
+  /// be part of a phrasal verb. Which phrases exist is decided by the
+  /// packs' multiword headwords, not by this list.
+  static const englishParticles = {
+    'about', 'across', 'after', 'ahead', 'along', 'apart', 'around', 'aside',
+    'at', 'away', 'back', 'behind', 'by', 'down', 'for', 'forth', 'forward',
+    'from', 'in', 'into', 'of', 'off', 'on', 'onto', 'out', 'over', 'past',
+    'round', 'through', 'to', 'together', 'under', 'up', 'upon', 'with',
+    'without', //
+  };
+
+  /// Object pronouns that may stand between a verb and its particle
+  /// ("picked it up"). A noun phrase there ("picked the book up") is not
+  /// recognized.
+  static const englishObjectPronouns = {
+    'it', 'them', 'him', 'her', 'me', 'us', 'you', 'this', 'that', 'one', //
+  };
+
+  /// The phrasal verb in [surroundingText] that [token] belongs to, with its
+  /// verb inflected or, when an object pronoun stands between verb and
+  /// particle, in its base form: `(lemma, start, end)` of the whole span,
+  /// or null (Quick Lookup L9b, ADR 0018).
+  ///
+  /// The verb is either the token's first word, or, when that word is one
+  /// of [englishParticles], a word one or two words before it, with only
+  /// particles or one of [englishObjectPronouns] in between. The verb's
+  /// lemmas come from `LexemeForm` ([formsOf], shared with step (3)), and,
+  /// with a pronoun in between, from the word itself as a lemma; only verb
+  /// lexemes count. Each lemma followed by the next words of the clause
+  /// (without the pronoun) is checked against the strategy's multiword
+  /// headwords, longest first, and must reach the token's first word.
+  /// Words must be separated by whitespace only.
+  Future<(String, int, int)?> _inflectedPhrasalVerb(
+      EnglishStrategy strategy,
+      Token token,
+      String surroundingText,
+      LanguageCode language,
+      Future<List<Lexeme>> Function(String text) formsOf) async {
+    final words = _wordRe.allMatches(surroundingText).toList();
+    final at = _firstWordOf(words, token, surroundingText);
+    if (at < 0) return null;
+    bool joined(int i) =>
+        i + 1 < words.length &&
+        surroundingText
+            .substring(words[i].end, words[i + 1].start)
+            .trim()
+            .isEmpty;
+    String lower(int i) => strategy.normalize(words[i].group(0)!);
+    bool pronounGapAfter(int v) =>
+        v + 2 < words.length &&
+        joined(v) &&
+        joined(v + 1) &&
+        englishObjectPronouns.contains(lower(v + 1)) &&
+        englishParticles.contains(lower(v + 2));
+
+    // Verb positions to try, nearest first: (index, pronoun after it).
+    final verbs = <(int, bool)>[
+      if (joined(at)) (at, false),
+      if (pronounGapAfter(at)) (at, true),
+    ];
+    if (englishParticles.contains(lower(at))) {
+      for (var v = at - 1; v >= 0 && v >= at - 2; v--) {
+        if (!joined(v)) break;
+        final between = [for (var i = v + 1; i < at; i++) lower(i)];
+        if (between.every(englishParticles.contains)) {
+          verbs.add((v, false));
+        } else if (between.length == 1 &&
+            englishObjectPronouns.contains(between.single)) {
+          // Both readings, as for a tap on the verb, so that the verb and
+          // the particle give the same phrase.
+          verbs
+            ..add((v, true))
+            ..add((v, false));
+        }
+      }
+    }
+    if (verbs.isEmpty) return null;
+
+    Future<Set<String>> verbLemmas(int i, {required bool base}) async {
+      final word = words[i].group(0)!;
+      final low = word.toLowerCase();
+      final lexemes = [
+        ...await formsOf(word),
+        if (low != word) ...await formsOf(low),
+        // A contiguous base form is one token already ("give up"); with a
+        // pronoun in between ("pick it up") the word itself is the lemma.
+        if (base) ...await _lexemes.findByLemma(low, languageCode: language),
+      ];
+      return {
+        for (final lx in lexemes)
+          if (lx.partOfSpeech == 'verb') strategy.normalize(lx.lemma),
+      };
+    }
+
+    // Every reading's longest phrase; the one reaching furthest wins, and on
+    // a tie the reading with the pronoun as object ("picked it up" is
+    // "pick up", not the headword "pick it up", "to go faster").
+    final maxRest = strategy.maxWords - 1;
+    (String, int, int, bool)? best;
+    for (final (v, pronoun) in verbs) {
+      final firstRest = v + (pronoun ? 2 : 1);
+      if (firstRest >= words.length) continue;
+      // The rest of the clause after the verb (and the pronoun).
+      var last = firstRest;
+      while (last + 1 < firstRest + maxRest && joined(last)) {
+        last++;
+      }
+      for (final head in await verbLemmas(v, base: pronoun)) {
+        for (var end = last; end >= firstRest && end >= at; end--) {
+          final rest = [for (var i = firstRest; i <= end; i++) lower(i)];
+          final candidate = '$head ${rest.join(' ')}';
+          final spans = strategy.tokenize(candidate);
+          if (spans.length != 1 || spans.single.text != candidate) continue;
+          final b = best;
+          if (b == null ||
+              words[end].end > b.$3 ||
+              (words[end].end == b.$3 && pronoun && !b.$4)) {
+            best = (candidate, words[v].start, words[end].end, pronoun);
+          }
+          break; // Longest for this head.
+        }
+      }
+    }
+    final b = best;
+    return b == null ? null : (b.$1, b.$2, b.$3);
+  }
+
+  /// Index in [words] of the first word of [token] in [text], or -1.
+  static int _firstWordOf(List<RegExpMatch> words, Token token, String text) {
+    var start = token.start;
+    final fits = start >= 0 &&
+        token.end <= text.length &&
+        start < token.end &&
+        text.substring(start, token.end) == token.text;
+    if (!fits) {
+      start = text.indexOf(token.text);
+      if (start < 0) return -1;
+    }
+    return words.indexWhere((m) => m.start >= start);
   }
 
   /// Words around the token considered for a separable verb.
@@ -440,9 +626,10 @@ final class DefaultLookupEngine implements LookupEngine {
         .length;
   }
 
-  /// Normalized text of the multiword span in [surroundingText] that contains
-  /// [token] (and is longer than it), or null.
-  String? _enclosingMultiword(
+  /// Normalized text, start and end of the multiword span in
+  /// [surroundingText] that contains [token] (and is longer than it), or
+  /// null.
+  (String, int, int)? _enclosingMultiword(
       LanguageStrategy strategy, Token token, String surroundingText) {
     var start = token.start;
     var end = token.end;
@@ -460,7 +647,9 @@ final class DefaultLookupEngine implements LookupEngine {
       if (span.start <= start && span.end >= end) {
         final isMulti = (span.end - span.start) > (end - start) &&
             span.text.contains(RegExp(r'\s'));
-        return isMulti ? strategy.normalize(span.text) : null;
+        return isMulti
+            ? (strategy.normalize(span.text), span.start, span.end)
+            : null;
       }
     }
     return null;
