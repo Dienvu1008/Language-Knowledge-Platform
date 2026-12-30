@@ -285,7 +285,7 @@ class KaikkiAdapter implements ImportAdapter {
     // the entry's inflection table, its form-of targets, its sense tags and
     // flags. They feed release_metadata.sqlite and lexeme_form only.
     final forms = [
-      for (final f in _forms(entry['forms'], word))
+      for (final f in _forms(entry['forms'], word, langRaw))
         if (f.first != lemma) f,
       if (traditional != null) [traditional, 'traditional'],
       if (pinyin != null) [pinyin, 'romanization'],
@@ -307,7 +307,10 @@ class KaikkiAdapter implements ImportAdapter {
       if (!isFormOf && !isAltOf) continue;
       formOfSenses++;
       if (senseTags.any(skipFormOfTags.contains)) continue;
-      final kind = isAltOf ? 'alternativeSpelling' : _formKind(senseTags);
+      final kind = isAltOf
+          ? 'alternativeSpelling'
+          : formKindFor(langRaw, senseTags);
+      if (kind == null) continue;
       for (final key in [if (isFormOf) 'form_of', if (isAltOf) 'alt_of']) {
         for (final t in _list(s[key])) {
           final target = _str(t['word']);
@@ -561,10 +564,38 @@ class KaikkiAdapter implements ImportAdapter {
     return 'inflection';
   }
 
+  /// Tags of `forms` items and form-of senses that name another word used
+  /// with the entry, not a form of it: the classifiers of a Vietnamese noun
+  /// ("cái", "căn", "ngôi" for "nhà"), 4,370 items in the English
+  /// edition's Vietnamese entries (L11, ADR 0019).
+  static const notAFormTags = {'classifier'};
+
+  /// The `lexeme_form` kind of a form with [tags] of an entry in the
+  /// language [lang], or null when it is no form of the entry
+  /// (L11, ADR 0019):
+  /// - a classifier ([notAFormTags]) is never a form;
+  /// - a language without inflection (`uninflectedLanguages`, Vietnamese)
+  ///   keeps only alternative spellings, case variants ("A" for "a")
+  ///   included; its reduplications ("đo đỏ" for "đỏ") and other tagged
+  ///   words are not forms. Its packs then hold no `inflection`, `plural`,
+  ///   `comparative` or `superlative` form.
+  /// Other languages get [_formKind] unchanged.
+  static String? formKindFor(String lang, Set<String> tags) {
+    if (tags.any(notAFormTags.contains)) return null;
+    final kind = _formKind(tags);
+    if (!uninflectedLanguages.contains(lang)) return kind;
+    if (kind == 'alternativeSpelling' ||
+        tags.contains('lowercase') ||
+        tags.contains('uppercase')) {
+      return 'alternativeSpelling';
+    }
+    return null;
+  }
+
   /// An entry's inflection table as sorted `[form, kind]` pairs, without the
   /// lemma itself, template rows, romanizations and periphrastic forms
   /// ("more free").
-  List<List<String>> _forms(Object? raw, String word) {
+  List<List<String>> _forms(Object? raw, String word, String lang) {
     final out = <String, String>{};
     final singleWord = !word.contains(' ');
     for (final f in _list(raw)) {
@@ -576,7 +607,9 @@ class KaikkiAdapter implements ImportAdapter {
           if (t is String) t,
       };
       if (tags.any(_skipFormTags.contains)) continue;
-      out.putIfAbsent(form, () => _formKind(tags));
+      final kind = formKindFor(lang, tags);
+      if (kind == null) continue;
+      out.putIfAbsent(form, () => kind);
     }
     return [
       for (final k in out.keys.toList()..sort()) [k, out[k]!],

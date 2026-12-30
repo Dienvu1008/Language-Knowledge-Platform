@@ -31,12 +31,22 @@ it take seconds.
 If you already have the file elsewhere, skip the download and pass
 `--db <path>` to the examples, or set `LKP_KNOWLEDGE_DB`.
 
-Newer data: [`data-2026.12.18`](https://github.com/Dienvu1008/Language-Knowledge-Platform/releases/tag/data-2026.12.18)
-has English, Vietnamese, German and Chinese as 16 packs (plain SQLite, open
-them with `LexiconSdkBuilder.openPacks`), and
-[`data-2026.12.18-full`](https://github.com/Dienvu1008/Language-Knowledge-Platform/releases/tag/data-2026.12.18-full)
-the full release in parts (see `docs/releases/2026.12.18.md`).
-`download_release.dart` handles the single-file 2026.12.08 release only.
+Newer data, English, Vietnamese, German and Chinese (`docs/releases/2026.12.18.md`):
+
+```
+# Packs, plain SQLite; open them with LexiconSdkBuilder.openPacks.
+dart run example/download_release.dart --tag data-2026.12.18 --languages en,vi
+dart run example/download_release.dart --tag data-2026.12.18 --packs de-core
+# The full release (5.5 GB in 3 parts, 11.4 GB on disk); then pass --db.
+dart run example/download_release.dart --tag data-2026.12.18-full
+```
+
+For packs, `--languages` takes every pack of a language (core, ext, audio,
+media), `--packs` single packs; dependencies are added (`en-ext` needs
+`en-core`) and each file is checked against `catalog.json`. Without either
+option all 16 packs are downloaded (2.94 GB). The parts of the full release
+are checked against `SHA256SUMS.txt` and the database against
+`release_manifest.json`. Every download resumes when run again.
 
 ## 2. Run the basic example
 
