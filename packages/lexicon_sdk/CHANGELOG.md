@@ -6,6 +6,10 @@ lockstep with the SDK.
 
 ## Unreleased
 
+- Example `download_release.dart` downloads every published layout: the packs of
+  `data-2026.12.18` (`--languages`, `--packs`, dependencies added, each pack checked against
+  `catalog.json`), and full releases in one `.gz` file or in `.gz` parts (checked against
+  `SHA256SUMS.txt` and `release_manifest.json`). The default is still `data-2026.12.08`.
 - The code is licensed under the Apache License 2.0 (`LICENSE`, `NOTICE` at the repository root, ADR 0017). The data packs keep CC BY-SA 4.0 (ADR 0016).
 
 ## 0.10.0 - 2026-12-24
