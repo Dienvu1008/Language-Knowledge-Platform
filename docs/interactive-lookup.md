@@ -22,6 +22,8 @@ abstract class LookupEngine {
 
 ## Resolution order in `lookupToken`
 1. Multiword match containing the token in the surrounding text.
+   1b. English only, when step 1 found nothing: a phrasal verb whose verb is inflected ([ADR 0018](adr/0018-inflected-phrasal-verbs.md)). "I looked up the word": a tap on "looked" or on "up" gives "look up" first, with kind `multiword`; "gave up" gives "give up"; "picked it up" gives "pick up" (one object pronoun between verb and particle). The verb's lemmas come from `LexemeForm`, and the phrase must be a multiword headword of the packs; only its verb entries are returned. The tokenizer is unchanged: "looked" and "up" stay two tokens.
+   `LookupResult.phrase` is the span of the surrounding text the multiword candidates belong to ("looked up", "picked it up") when it is longer than the token, for highlighting.
 2. Exact lemma match.
 3. Inflected-form match, resolved to its lemma through `LexemeForm`. Forms are read even after an exact lemma match, since a form can also be a lemma of its own: "looked" is an adjective and the past tense of "look", and both are returned. Not for Vietnamese (`uninflectedLanguages`), whose packs store combining words as `inflection` forms: there forms are read only when nothing else matched.
 4. German only: the separable verb the token belongs to.

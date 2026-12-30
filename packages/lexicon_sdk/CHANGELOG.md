@@ -6,6 +6,20 @@ lockstep with the SDK.
 
 ## Unreleased
 
+### Added
+- `lookupToken` recognizes English phrasal verbs with an inflected verb (Quick Lookup L9b,
+  ADR 0018): in "I looked up the word" a tap on "looked" or on "up" gives `look up` first
+  (`LookupMatchKind.multiword`), "gave up" gives `give up`, "picked it up" gives `pick up` (one
+  object pronoun between verb and particle). The verb's lemma comes from `LexemeForm` and the
+  phrase must be a multiword headword of the packs; only its verb entries are returned. The
+  exact lemma and the inflected form follow as before ("looked" still gives `look`). The
+  tokenizer is unchanged. English only.
+- `LookupResult.phrase`: the span of the surrounding text the multiword candidates belong to
+  ("looked up", "picked it up"), when longer than the token; also set for a multiword
+  expression containing the token. Optional constructor parameter, so existing code compiles.
+- `DefaultLookupEngine.englishParticles` and `englishObjectPronouns`.
+- `tool/lookup_bench.dart`: times `lookupToken` on real packs and prints the first candidates.
+
 - The code is licensed under the Apache License 2.0 (`LICENSE`, `NOTICE` at the repository root, ADR 0017). The data packs keep CC BY-SA 4.0 (ADR 0016).
 
 ## 0.10.0 - 2026-12-24
