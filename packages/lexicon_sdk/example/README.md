@@ -31,6 +31,13 @@ it take seconds.
 If you already have the file elsewhere, skip the download and pass
 `--db <path>` to the examples, or set `LKP_KNOWLEDGE_DB`.
 
+Newer data: [`data-2026.12.18`](https://github.com/Dienvu1008/Language-Knowledge-Platform/releases/tag/data-2026.12.18)
+has English, Vietnamese, German and Chinese as 16 packs (plain SQLite, open
+them with `LexiconSdkBuilder.openPacks`), and
+[`data-2026.12.18-full`](https://github.com/Dienvu1008/Language-Knowledge-Platform/releases/tag/data-2026.12.18-full)
+the full release in parts (see `docs/releases/2026.12.18.md`).
+`download_release.dart` handles the single-file 2026.12.08 release only.
+
 ## 2. Run the basic example
 
 ```
